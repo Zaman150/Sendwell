@@ -30,6 +30,8 @@ const { tags, rows, statusState, confirm, cloudRows, warmupUpdate, warmupStart }
     ].map((row) => ({ ...row, name: row.id, status: "active", provider: "gmail", campaign_limit: 50 })) as Inbox[],
 }));
 
+// These cover the table view; Sendwell opens on cards, so they pick the table.
+vi.mock("@/sendwell/mailboxes/useMailboxLayout", () => ({ useMailboxLayout: () => ["table", () => undefined] }));
 vi.mock("@/hooks/context/user", async (original) => ({
     ...await original<typeof UserModule>(),
     useUserProfile: () => ({ user: { id: "tag-order-user", tags } }),

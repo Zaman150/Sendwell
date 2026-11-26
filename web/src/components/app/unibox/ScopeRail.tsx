@@ -98,6 +98,7 @@ import { UNIBOX_VIEWS, viewCategories, type UniboxViewId } from "@/lib/unibox/vi
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { shortcutLabel } from "@/components/ui/shortcut-tooltip";
 import { useAnchoredMenu } from "@/hooks/useAnchoredMenu";
+import { ShortcutLegend } from "@/sendwell/inbox/ShortcutLegend";
 
 export type UniboxScope =
   | { kind: "all" }
@@ -720,6 +721,7 @@ export function ScopeRail({ scope, onChange, browseKey = "desktop", social }: Sc
               </motion.div>
             ))}
           </AnimatePresence>
+          {!readOnly && <ShortcutLegend />}
         </motion.nav>
       </LayoutGroup>
     </MotionConfig>

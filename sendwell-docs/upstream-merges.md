@@ -46,3 +46,16 @@ make fmt && make lint
 
 `go test ./internal/sendwell/` fails if any visible text still says Warmbly or
 if a recipient-facing surface names it.
+
+## Design hooks (Phase 3)
+
+Upstream files with a small Sendwell hook into `web/src/sendwell/` or
+`internal/pkg/tmplvars/sendwell_fallback.go`:
+
+- `web/src/global.css` (imports `sendwell/theme.css`), `web/index.html` (`data-accent`), `web/src/lib/portalTheme.ts` (keeps the accent on)
+- `web/src/components/layout/AppShell.tsx`, `AppNav.tsx`, `AppHeader.tsx`, `OrgSwitcher.tsx` (the sidebar)
+- `web/src/router.tsx` and `routeLoaders.ts` (the Dashboard route)
+- `web/src/app/app/emails/page.tsx` (cards view), `web/src/components/app/unibox/ScopeRail.tsx` (shortcut legend)
+- `web/src/app/app/campaigns/[id]/steps/page.tsx` and `layout.tsx` (Sequence tab)
+- `web/src/hooks/useHeaderBreadcrumbs.ts` (Mailboxes, Sequence)
+- `internal/pkg/tmplvars/normalize.go` (expands `{{field|fallback}}` at each entry point)

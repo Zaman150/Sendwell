@@ -108,6 +108,9 @@ import {
     TopbarAction,
 } from "@/components/layout/Page";
 import AccountsTrendStrip, { type WarmupToday } from "@/components/app/emails/AccountsTrendStrip";
+import { MailboxCards, MailboxSummary } from "@/sendwell/mailboxes/MailboxViews";
+import { useMailboxLayout } from "@/sendwell/mailboxes/useMailboxLayout";
+import { MailboxLayoutToggle } from "@/sendwell/mailboxes/MailboxLayoutToggle";
 
 const DefaultFolder = {
     title: "All accounts",
@@ -505,6 +508,9 @@ export default function AddressesPage() {
     }, [emailsData.emails, statusById, warmupFor]);
 
     const statusPending = statusChecking ? "Checking…" : statusUnavailable ? "Unavailable" : undefined;
+    // Sendwell: the design's card view, beside the table kept for bulk work.
+    const [layout, setLayout] = useMailboxLayout();
+    const cardRows = useMemo(() => (emailsData.emails ?? []).map((e) => ({ mailbox: e, status: statusById.get(e.id), warmup: warmupFor(e) })), [emailsData.emails, statusById, warmupFor]);
     const warmupToday = useMemo<WarmupToday>(() => {
         const out: WarmupToday = { state: statusChecking ? "checking" : statusUnavailable ? "unavailable" : "ready", sent: 0, target: 0, mailboxes: 0, inCampaign: 0 };
         for (const e of emailsData.emails ?? []) {
@@ -609,7 +615,7 @@ export default function AddressesPage() {
     return (
         <Page>
             <PageTopbar
-                eyebrow="Accounts"
+                eyebrow="Mailboxes"
                 subtitle={
                     emailsData.isPending
                         ? "Loading…"
@@ -629,7 +635,7 @@ export default function AddressesPage() {
                 <AddAccountMenu onConnect={() => p?.setAddEmail(true)} />
             </PageTopbar>
 
-            <AccountsTrendStrip warmup={warmupToday} filtered={!!query || !!tag} />
+            {layout === "cards" ? <MailboxSummary rows={cardRows} /> : <AccountsTrendStrip warmup={warmupToday} filtered={!!query || !!tag} />}
 
             <SectionBar
                 label="Mailboxes"
@@ -642,6 +648,7 @@ export default function AddressesPage() {
                     </>
                 }
             >
+                <MailboxLayoutToggle value={layout} onChange={setLayout} />
                 <SearchInput
                     value={query}
                     onChange={setQuery}
@@ -746,6 +753,8 @@ export default function AddressesPage() {
                         }
                     />
                     ) : null
+                ) : layout === "cards" ? (
+                    <MailboxCards rows={cardRows} onOpen={(id) => openDetail(id, "overview")} />
                 ) : (
                     // table-fixed like the Leads list: every column but Mailbox
                     // carries a width, so one long address never widens the table.

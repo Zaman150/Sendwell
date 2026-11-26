@@ -1,7 +1,7 @@
 import { useMatches, useRouter } from "@tanstack/react-router";
 
 const labelMap: Record<string, string> = {
-    emails: "Accounts",
+    emails: "Mailboxes",
     domains: "Sending domains",
     buy: "Buy mailboxes",
     unibox: "Inbox",
@@ -29,7 +29,7 @@ const labelMap: Record<string, string> = {
     social: "Social accounts",
     preferences: "Preferences",
     schedule: "Schedule",
-    steps: "Steps",
+    steps: "Sequence",
     placement: "Placement tests",
     "ai-skills": "AI skills",
     "warmbly-cloud": "Warmbly Cloud",

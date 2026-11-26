@@ -1,6 +1,6 @@
 import React from "react";
 import { useCampaign } from "@/hooks/context/campaign";
-import CampaignFlow from "@/components/app/campaigns/sequences/CampaignFlow";
+import SendwellSequence from "@/sendwell/campaign/SendwellSequence";
 
 export default function CampaignSteps() {
     const campaign = useCampaign();
@@ -13,7 +13,7 @@ export default function CampaignSteps() {
     // one seeded from the previous campaign.
     return (
         <React.Suspense fallback={<StepsSkeleton />}>
-            <CampaignFlow key={campaign.id} campaignId={campaign.id} />
+            <SendwellSequence key={campaign.id} campaignId={campaign.id} />
         </React.Suspense>
     );
 }

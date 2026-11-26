@@ -191,7 +191,7 @@ describe("campaign tabs", { timeout: 30_000 }, () => {
         await mountDashboard();
         await settle();
 
-        await clickTab(/Steps/i);
+        await clickTab(/Sequence/i);
         await settle();
         const main = document.querySelector("main");
         expect(main?.querySelector(".animate-pulse")).toBeTruthy();

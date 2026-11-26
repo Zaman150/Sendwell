@@ -26,9 +26,9 @@ ready.
 
 ## Colours
 
-The accent is `#F67F23`, sampled from the design file
-(`web/src/sendwell/brand.ts`). The full colour system for light and dark mode
-arrives with the UI redesign.
+Every colour is a token in `web/src/sendwell/theme.css`, for light and dark
+mode. The accent is `#F67F23`, sampled from the design file; replace the values
+there when the brand hex codes are confirmed.
 
 ## What a workspace can brand itself
 

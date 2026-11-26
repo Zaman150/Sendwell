@@ -4,6 +4,29 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 3: design
+
+- **Design tokens.** `web/src/sendwell/theme.css` lays the Kindwell palette
+  (sampled from the Sendwell UI design) over the dashboard's own colour
+  variables, in light and dark: orange accent, warm neutrals, Manrope headings.
+  Filled accent buttons carry dark text, because white on the orange is 2.6:1.
+- **Shell.** A full-height dark sidebar with the design's items (Dashboard,
+  Inbox, Campaigns, Leads, Mailboxes, Lead finder, Analytics) and every other
+  section under More; the workspace switcher and an Ask Sendwell AI card live
+  in it. A slim bar above the page keeps search, notifications and presence.
+- **Dashboard.** A new home at `/app/dashboard` (and `/app`): this week's sends,
+  replies, interested replies and bounce rate with week-over-week change, a
+  replies chart against the previous period, drafts waiting for approval,
+  campaigns and mailbox health. Every number comes from existing endpoints.
+- **Mailboxes.** A summary card, a domains card with SPF, DKIM and DMARC, and a
+  card per mailbox, with a Cards/Table switch; the table stays for bulk work.
+- **Inbox.** The design's shortcut legend under the rail, listing real keys.
+- **Campaign editor.** The Sequence tab is a linear list of steps with the step
+  composer beside it, a stats row and a Before it sends check. An Advanced flow
+  switch opens the branching flow builder; campaigns with branches open there.
+- **Merge shorthand.** `{{firstName|there}}` works as `{{.FirstName | default
+  "there"}}` and is stored in the long form, so an older release renders it.
+
 ## Phase 2: rebrand
 
 - **Product name.** Visible text says Sendwell instead of Warmbly in the
