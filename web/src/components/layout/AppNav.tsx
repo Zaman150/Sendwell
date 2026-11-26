@@ -77,6 +77,9 @@ import useCrmProvider from "@/hooks/useCrmProvider";
 import { CrmMark } from "@/components/app/crm/crmProviders";
 import useCloudPool from "@/hooks/useCloudPool";
 import { resolveMailboxWarmup, warmupUnknown } from "@/lib/mailboxWarmup";
+import { LayoutGridIcon } from "lucide-react";
+import { sendwellNav } from "@/sendwell/nav";
+import { AskAiCard, SidebarHeader } from "@/sendwell/SidebarParts";
 
 // Stable (module-level) empty contacts search so the sidebar's contact-count
 // query key never changes identity between renders (which would refetch-loop).
@@ -203,6 +206,9 @@ const sections: NavSection[] = [
         ],
     },
 ];
+
+// Sendwell's sidebar order: the design's items, then everything else under More.
+const sendwell = sendwellNav(topItems, sections, { title: "Dashboard", url: "/app/dashboard", icon: LayoutGridIcon, scoped: true, exact: true });
 
 // NavTip wraps a rail row in the themed tooltip, so an icon-only row still
 // says what it is. The trigger stays mounted in both modes (only the content
@@ -1318,7 +1324,7 @@ export function AppNav({ open = false, onClose }: { open?: boolean; onClose?: ()
                 data-tour-nav
                 className={cn(
                     // Mobile: off-canvas drawer that slides in from the left.
-                    "fixed inset-y-0 left-0 z-50 w-64 flex flex-col text-slate-900 bg-white shadow-2xl transition-transform duration-300 ease-out",
+                    "sw-sidebar fixed inset-y-0 left-0 z-50 w-64 flex flex-col text-slate-900 bg-white shadow-2xl transition-transform duration-300 ease-out",
                     open ? "translate-x-0" : "-translate-x-full",
                     // >=md: static sidebar column over the chrome, no transform/shadow.
                     "md:static md:z-auto md:translate-x-0 md:bg-transparent md:shadow-none shrink-0",
@@ -1358,6 +1364,8 @@ export function AppNav({ open = false, onClose }: { open?: boolean; onClose?: ()
                     </button>
                 </div>
 
+            <SidebarHeader collapsed={iconOnly} />
+
             <LivePanelSlot collapsed={iconOnly} />
 
             {/* overflow-x-hidden: mid-animation the rail is narrower than the
@@ -1367,15 +1375,15 @@ export function AppNav({ open = false, onClose }: { open?: boolean; onClose?: ()
                 above the first row's corner, which the scroller would clip. */}
             <nav className={cn("flex-1 overflow-y-auto overflow-x-hidden pb-3 transition-[padding] duration-200 ease-out", iconOnly && "pt-1")}>
                 <div className="space-y-px">
-                    {topItems.map((it) => (
+                    {sendwell.top.map((it) => (
                         <NavRow key={it.url + it.title} item={it} collapsed={iconOnly} />
                     ))}
                 </div>
-                {sections.map((s, i) => (
+                {sendwell.sections.map((s, i) => (
                     <Section
                         key={s.id}
                         section={s}
-                        first={i === 0 && topItems.length === 0}
+                        first={i === 0 && sendwell.top.length === 0}
                         collapsed={iconOnly}
                     />
                 ))}
@@ -1388,6 +1396,8 @@ export function AppNav({ open = false, onClose }: { open?: boolean; onClose?: ()
                 />
                 <CollapseToggle collapsed={iconOnly} onToggle={toggleSidebar} />
             </div>
+
+            <AskAiCard collapsed={iconOnly} />
 
             <div className="border-t border-slate-200/60 shrink-0">
                 <UserNav collapsed={iconOnly} />

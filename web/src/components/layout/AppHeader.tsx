@@ -74,12 +74,12 @@ export function AppHeader({ onMenu }: { onMenu?: () => void }) {
                     title={`Back to ${backTo.name}`}
                     className={cn(
                         "h-full flex items-center gap-2 shrink-0 min-w-0 group pl-2 pr-2 md:transition-[width,padding] md:duration-200 md:ease-out",
-                        navCollapsed ? "md:w-14 md:px-0 md:justify-center" : "md:w-64 md:px-4",
+                        "md:px-4",
                     )}
                 >
-                    <ArrowLeftIcon className={cn("w-3.5 h-3.5 shrink-0 text-slate-400 group-hover:text-slate-700 transition-colors", navCollapsed && "md:hidden")} />
+                    <ArrowLeftIcon className="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover:text-slate-700 transition-colors" />
                     <AgencyBrandMark agencyId={backTo.id} name={backTo.name} />
-                    <span className={cn("min-w-0 truncate text-[13px] font-semibold text-slate-900 group-hover:text-slate-700", navCollapsed ? "hidden" : "hidden md:inline")}>
+                    <span className={cn("min-w-0 truncate text-[13px] font-semibold text-slate-900 group-hover:text-slate-700", "hidden md:inline")}>
                         {backTo.name}
                     </span>
                 </Link>
@@ -87,8 +87,8 @@ export function AppHeader({ onMenu }: { onMenu?: () => void }) {
             <Link
                 to="/app/emails"
                 className={cn(
-                    "h-full flex items-center gap-2.5 shrink-0 group pl-2 pr-3 md:transition-[width,padding] md:duration-200 md:ease-out",
-                    navCollapsed ? "md:w-14 md:px-0 md:justify-center" : "md:w-64 md:px-5",
+                    // The mark lives in the sidebar on desktop.
+                    "h-full flex items-center gap-2.5 shrink-0 group pl-2 pr-3 md:hidden",
                 )}
             >
                 {/* Cool blue-leaning gray at rest; deeper blue-gray on hover.
@@ -112,16 +112,16 @@ export function AppHeader({ onMenu }: { onMenu?: () => void }) {
             {/* Breadcrumb: org switcher (always) > section > subpages. The
                 section crumbs are redundant with each page's own title on a
                 phone, so they only show on >=md. */}
-            <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2 md:pr-4">
-                {backTo && <ChevronRight aria-hidden="true" className="w-3.5 h-3.5 text-slate-300 shrink-0" />}
-                <div className="min-w-0 md:shrink-0 max-w-32 lg:max-w-48">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2 md:pl-6 md:pr-4">
+                {backTo && <ChevronRight aria-hidden="true" className="w-3.5 h-3.5 text-slate-300 shrink-0 md:hidden" />}
+                <div className="min-w-0 md:hidden max-w-32">
                     <OrgSwitcher />
                 </div>
                 <nav aria-label="Breadcrumb" className="hidden md:block min-w-0">
                     <ol className="flex items-center gap-2 min-w-0">
                         {crumbs.map(({ label, to, current }, index) => (
                             <li key={to} className="flex items-center gap-2 min-w-0">
-                                <ChevronRight aria-hidden="true" className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                                <ChevronRight aria-hidden="true" className={cn("w-3.5 h-3.5 text-slate-300 shrink-0", index === 0 && "md:hidden")} />
                                 {current ? (
                                     <span aria-current="page" title={label} className="text-[13px] font-medium text-slate-900 truncate">
                                         {label}

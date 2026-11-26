@@ -114,6 +114,7 @@ func isFunc(name string) bool {
 // are never touched. The error names a reference that can never resolve; the
 // returned source is usable either way, so a renderer may ignore it.
 func Normalize(src string) (string, error) {
+	src = ExpandFallbacks(src)
 	w, rewritten, _ := analyze(src)
 	if w == nil {
 		return rewritten, nil // the compiler reports a syntax error itself
@@ -126,6 +127,9 @@ func Normalize(src string) (string, error) {
 // their canonical names, so the previous release renders it too. Dotted aliases
 // and everything outside actions are kept as written.
 func Canonicalize(src string) string {
+	if expanded := ExpandFallbacks(src); expanded != src {
+		return Canonicalize(expanded)
+	}
 	w, _, spans := analyze(src)
 	if w == nil || w.err != nil || len(w.edits) == 0 {
 		return src
@@ -152,6 +156,7 @@ func CanonicalizeAll(fields ...*string) {
 
 // References lists the canonical built-in fields src reads from the contact.
 func References(src string) map[string]bool {
+	src = ExpandFallbacks(src)
 	w, _, _ := analyze(src)
 	if w == nil {
 		return nil
@@ -163,6 +168,7 @@ func References(src string) map[string]bool {
 // whether it reads anything else of it: a custom field, or the whole record
 // handed to a function. ok is false when src does not parse.
 func ContactReads(src string) (builtins map[string]bool, other bool, ok bool) {
+	src = ExpandFallbacks(src)
 	if !strings.Contains(src, "{{") {
 		return map[string]bool{}, false, true
 	}
@@ -217,6 +223,7 @@ func blank(s string) string {
 // Check reports whether campaign copy compiles as written, naming the problem
 // and its line when it does not.
 func Check(src string) error {
+	src = ExpandFallbacks(src)
 	if src == "" {
 		return nil
 	}
@@ -233,6 +240,7 @@ func Check(src string) error {
 // CheckHTML reports an HTML body the HTML renderer refuses although it parses,
 // such as branches ending in different contexts or an escaper before a pipe.
 func CheckHTML(src string) error {
+	src = ExpandFallbacks(src)
 	if !strings.Contains(src, "{{") {
 		return nil
 	}

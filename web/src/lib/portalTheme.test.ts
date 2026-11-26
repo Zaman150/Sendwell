@@ -178,7 +178,7 @@ describe("applyBrandTheme", () => {
         expect(root.style.getPropertyValue("--wb-sky-600")).toBe("");
         expect(root.style.getPropertyValue("--radius")).toBe("");
         expect(root.style.getPropertyValue("--wb-font")).toBe("");
-        expect(root.hasAttribute("data-accent")).toBe(false);
+        expect(root.hasAttribute("data-accent")).toBe(true); // Sendwell keeps its own accent on
     });
 
     it("drops what the next brand does not set", () => {
@@ -187,13 +187,13 @@ describe("applyBrandTheme", () => {
         expect(root.style.getPropertyValue("--wb-sky-600")).toBe("");
         expect(root.style.getPropertyValue("--radius")).toBe("");
         expect(root.style.getPropertyValue("--wb-font")).toBe(FONT_STACKS.system);
-        expect(root.hasAttribute("data-accent")).toBe(false);
+        expect(root.hasAttribute("data-accent")).toBe(true); // Sendwell keeps its own accent on
     });
 
     it("ignores an accent that is not a colour and a theme of unknown choices", () => {
         applyBrandTheme({ accent_color: "red;}", theme: { corners: "huge" as never, font: "comic" as never } });
         expect(root.getAttribute("style") ?? "").not.toContain("--wb-");
-        expect(root.hasAttribute("data-accent")).toBe(false);
+        expect(root.hasAttribute("data-accent")).toBe(true); // Sendwell keeps its own accent on
     });
 
     it("leaves an unbranded page untouched", () => {

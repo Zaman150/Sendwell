@@ -78,7 +78,10 @@ export function AppShell() {
         <div className="fixed inset-0 flex flex-col">
             <SkyChrome />
 
-            <div className="relative z-10 flex flex-col h-full">
+            {/* Sendwell: the sidebar runs full height on the left; notices, the slim header and the page sit beside it. */}
+            <div className="relative z-10 flex h-full">
+                <AppNav open={navOpen} onClose={() => setNavOpen(false)} />
+                <div className="flex-1 min-w-0 flex flex-col h-full">
                 {/* Sits above the header so it can't be missed. Only
                     renders when the current workspace or the user's
                     own account is scheduled for deletion. */}
@@ -92,8 +95,6 @@ export function AppShell() {
                 <AppHeader onMenu={() => setNavOpen(true)} />
 
                 <div className="flex-1 flex min-h-0">
-                    <AppNav open={navOpen} onClose={() => setNavOpen(false)} />
-
                     {/* Content panel — pure white work surface. The inner
                         corner is softened (rounded-tl-2xl) only on >=md, where
                         the sidebar sits beside it; on mobile the panel is
@@ -118,6 +119,7 @@ export function AppShell() {
                         </GlobalCursorsProvider>
                     </main>
                 </div>
+            </div>
             </div>
 
             <Suspense fallback={null}>

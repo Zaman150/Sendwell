@@ -289,6 +289,7 @@ export const campaignScheduleLoader = pageLoader((qc) => [qc.prefetchQuery(curre
 export const campaignStepsLoader = pageLoader((qc, { params }) => [!!params.id && qc.prefetchQuery(sequencesQuery(params.id))]);
 
 export const analyticsLoader = pageLoader((qc) => [can("VIEW_ANALYTICS") && qc.prefetchQuery(dashboardQuery("7d"))]);
+export const sendwellDashboardLoader = pageLoader((qc) => [can("VIEW_ANALYTICS") && qc.prefetchQuery(dashboardQuery("30d")), can("VIEW_ANALYTICS") && qc.prefetchQuery(dashboardQuery("7d"))]);
 
 // Mirrors the deliverability page's persisted window.
 function deliverabilityRange(): "7d" | "30d" | "90d" {

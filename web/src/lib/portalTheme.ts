@@ -212,8 +212,8 @@ export function applyBrandTheme(brand: ThemedBrand | null, ownAddress = false) {
     for (const [name, value] of Object.entries(variables)) root.style.setProperty(name, value);
     applied = Object.keys(variables);
 
-    if (accent) root.dataset.accent = "";
-    else delete root.dataset.accent;
+    // Sendwell always carries its own accent (sendwell/theme.css), so the attribute stays on.
+    root.dataset.accent = "";
 
     void loadThemeFont(theme.font);
     if (ownAddress) setDefaultTheme(theme.appearance || null, true);

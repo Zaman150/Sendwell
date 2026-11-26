@@ -62,7 +62,8 @@ function OrgAvatar({ org, size }: { org: Pick<Organization, "name" | "avatar" | 
     );
 }
 
-export function OrgSwitcher() {
+/** card draws the trigger as the sidebar's workspace card, with a line under the name. */
+export function OrgSwitcher({ card = false }: { card?: boolean } = {}) {
     const navigate = useNavigate();
     const organizations = useAppStore((s) => s.organizations);
     const currentOrganization = useAppStore((s) => s.currentOrganization);
@@ -125,11 +126,18 @@ export function OrgSwitcher() {
             <PopoverMenuTrigger asChild>
                 <button
                     type="button"
-                    className="group w-full flex items-center gap-2 pl-1 pr-2 h-8 rounded-md hover:bg-slate-200/60 transition-colors text-left"
+                    className={card
+                        ? "group w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-100/60 hover:bg-slate-100 transition-colors text-left"
+                        : "group w-full flex items-center gap-2 pl-1 pr-2 h-8 rounded-md hover:bg-slate-200/60 transition-colors text-left"}
                 >
-                    {currentOrganization ? <OrgAvatar org={currentOrganization} size="md" /> : <OrgAvatar org={{ name }} size="md" />}
-                    <span className="text-[12.5px] font-medium text-slate-900 truncate flex-1 min-w-0">
-                        {name}
+                    {!card && (currentOrganization ? <OrgAvatar org={currentOrganization} size="md" /> : <OrgAvatar org={{ name }} size="md" />)}
+                    <span className={cn("truncate flex-1 min-w-0", card ? "flex flex-col" : "text-[12.5px] font-medium text-slate-900")}>
+                        {card ? <span className="text-[13px] font-semibold text-slate-900 truncate">{name}</span> : name}
+                        {card && (
+                            <span className="text-[11.5px] text-slate-500 truncate">
+                                {workspaceAgency ? `Managed by ${workspaceAgency.name}` : agencies.length > 0 ? `Agency · ${organizations.length} workspaces` : `${organizations.length} ${organizations.length === 1 ? "workspace" : "workspaces"}`}
+                            </span>
+                        )}
                     </span>
                     <ChevronDownIcon className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-slate-700 transition-colors" />
                 </button>

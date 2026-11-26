@@ -50,6 +50,7 @@ declare module "@tanstack/react-router" {
 // Dashboard pages, also warmed in the background once the app is idle so the
 // first click on any nav entry never waits on a chunk.
 export const dashboardPages = {
+    sendwellDashboard: () => import("./sendwell/pages/DashboardPage"),
     emails: () => import("./app/app/emails/page"),
     domains: () => import("./app/app/emails/domains/page"),
     buy: () => import("./app/app/emails/buy/page"),
@@ -325,7 +326,8 @@ const dash = <TParent extends AnyRoute, TPath extends string>(
 ) => createRoute({ getParentRoute: () => parent, path, component: page(load), staticData: title ? { title } : {}, loader });
 
 // Keeps the query string, so /app?agent_session=… still opens the assistant.
-const appIndex = forward(appRoute, "/", "/app/emails", true);
+const appIndex = forward(appRoute, "/", "/app/dashboard", true);
+const dashboardHomeRoute = dash(appRoute, "dashboard", dashboardPages.sendwellDashboard, "Dashboard", loaders.sendwellDashboardLoader);
 
 const emailsRoute = createRoute({ getParentRoute: () => appRoute, path: "emails" });
 const emailsIndex = dash(emailsRoute, "/", dashboardPages.emails, "Mailboxes", loaders.emailsLoader);
@@ -527,6 +529,7 @@ const routeTree = rootRoute.addChildren([
     oauthRoute.addChildren([oauthAuthorize]),
     appRoute.addChildren([
         appIndex,
+        dashboardHomeRoute,
         emailsRoute.addChildren([emailsIndex, domainsRoute, buyRoute.addChildren([buyIndex, buyOrderRoute]), buyOrdersRoute]),
         contactsRoute.addChildren([
             contactsIndex,

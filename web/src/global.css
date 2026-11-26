@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./styles/theme-accent.css";
 @import "./styles/theme-dark.css";
+@import "./sendwell/theme.css";
 
 @custom-variant dark (&:is(.dark *));
 
