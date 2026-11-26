@@ -84,7 +84,7 @@ export default function VerificationCard({
         ? ""
         : overview.provider !== "builtin" && !overview.provider_error
           ? PROVIDER_LABELS[overview.provider as IntegrationProvider] ?? overview.provider
-          : "Warmbly's built-in check";
+          : "Sendwell's built-in check";
 
     async function reverify() {
         try {

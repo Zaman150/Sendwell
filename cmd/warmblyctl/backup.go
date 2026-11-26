@@ -269,7 +269,7 @@ func runRestore(ctx context.Context, args []string) error {
 		return err
 	}
 	if m.Version != bundleVersion {
-		return fmt.Errorf("this bundle is layout version %d and this warmblyctl reads version %d. Restore it with the Warmbly it was written by (%s).", m.Version, bundleVersion, m.AppVersion)
+		return fmt.Errorf("this bundle is layout version %d and this warmblyctl reads version %d. Restore it with the Sendwell it was written by (%s).", m.Version, bundleVersion, m.AppVersion)
 	}
 
 	dsn, err := directDBEndpoint(ctx)
@@ -286,7 +286,7 @@ func runRestore(ctx context.Context, args []string) error {
 	}
 
 	fmt.Printf("Bundle    %s\n", *file)
-	fmt.Printf("  written   %s by Warmbly %s\n", m.CreatedAt.Local().Format(time.RFC1123), m.AppVersion)
+	fmt.Printf("  written   %s by Sendwell %s\n", m.CreatedAt.Local().Format(time.RFC1123), m.AppVersion)
 	if m.AppURL != "" {
 		fmt.Printf("  from      %s\n", m.AppURL)
 	}
@@ -856,7 +856,7 @@ func openBundle(path string) (*os.File, *gzip.Reader, *tar.Reader, error) {
 	gz, gerr := gzip.NewReader(bufio.NewReaderSize(f, 1<<20))
 	if gerr != nil {
 		_ = f.Close()
-		return nil, nil, nil, fmt.Errorf("%s is not a Warmbly bundle (it is not gzip): %w", path, gerr)
+		return nil, nil, nil, fmt.Errorf("%s is not a Sendwell bundle (it is not gzip): %w", path, gerr)
 	}
 	return f, gz, tar.NewReader(gz), nil
 }
@@ -875,7 +875,7 @@ func openBundleEntry(path, want string) (io.Reader, func(), error) {
 		hdr, nerr := tr.Next()
 		if nerr == io.EOF {
 			closeFn()
-			return nil, func() {}, fmt.Errorf("%s holds no %s; it is not a Warmbly bundle", path, want)
+			return nil, func() {}, fmt.Errorf("%s holds no %s; it is not a Sendwell bundle", path, want)
 		}
 		if nerr != nil {
 			closeFn()
@@ -935,7 +935,7 @@ func renderKeys(keys map[string]string) string {
 	}
 	sort.Strings(names)
 	b := strings.Builder{}
-	b.WriteString("# Warmbly instance keys. These belong in the destination's .env BEFORE the\n")
+	b.WriteString("# Sendwell instance keys. These belong in the destination's .env BEFORE the\n")
 	b.WriteString("# restore runs; warmblyctl restore refuses to run without them and says so.\n")
 	for _, k := range names {
 		b.WriteString(k + "=" + keys[k] + "\n")

@@ -14,7 +14,7 @@ export function SidebarBrand() {
     return (
         <div className="flex min-w-0 items-center gap-2">
             <SidebarMark />
-            <span className="truncate text-[13px] font-semibold text-sidebar-accent-foreground">Warmbly</span>
+            <span className="truncate text-[13px] font-semibold text-sidebar-accent-foreground">Sendwell</span>
             <span className="rounded-[4px] bg-sidebar-accent px-1 py-px text-[10.5px] font-medium text-sidebar-foreground">
                 Admin
             </span>

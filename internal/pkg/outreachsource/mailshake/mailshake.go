@@ -56,7 +56,7 @@ func (p *provider) Info() outreachsource.Info {
 			"Mailshake's API returns each email's subject but not its body, delay or sending hours, so campaigns need their emails written before they start.",
 			"Drip and on-click emails are not brought over.",
 			"The unsubscribe list cannot be read through Mailshake's API; export it in Mailshake and upload the CSV.",
-			"Senders are connected again in Warmbly.",
+			"Senders are connected again in Sendwell.",
 			"Mailshake meters its API by the hour, so a large team can take a few hours to read.",
 		},
 	}

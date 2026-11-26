@@ -304,7 +304,7 @@ func (s *Service) requireBuyer(ctx context.Context, orgID uuid.UUID) error {
 		return err
 	}
 	if !ok {
-		return errx.NewWithIdentifier(errx.PaymentRequired, CodePlanRequired, "Buying domains and mailboxes needs a Warmbly plan. Choose a plan to continue.")
+		return errx.NewWithIdentifier(errx.PaymentRequired, CodePlanRequired, "Buying domains and mailboxes needs a Sendwell plan. Choose a plan to continue.")
 	}
 	return nil
 }

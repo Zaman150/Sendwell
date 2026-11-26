@@ -202,7 +202,7 @@ export default function BulkWarmupDialog({
                                             <Label>Folder name</Label>
                                             <TextInput
                                                 value={folder}
-                                                placeholder="Warmbly"
+                                                placeholder="Sendwell"
                                                 maxLength={64}
                                                 onChange={(v) => setFolder(v.replace(/[/\\.%*"]/g, ""))}
                                                 className="w-full h-9 max-w-[320px]"

@@ -73,7 +73,7 @@ func newErr(code errx.Code, ident, msg string) *errx.Error {
 
 var (
 	errUnavailable     = newErr(errx.ServiceUnavailable, CodeUnavailable, "Social accounts are not available on this instance.")
-	errPlanRequired    = newErr(errx.PaymentRequired, CodePlanRequired, "Connecting a social account needs a Warmbly plan. Choose a plan, or link your own GraphKit workspace.")
+	errPlanRequired    = newErr(errx.PaymentRequired, CodePlanRequired, "Connecting a social account needs a Sendwell plan. Choose a plan, or link your own GraphKit workspace.")
 	errPartnerManaged  = newErr(errx.Forbidden, store.CodeManagedByPartner, "This workspace's social seats are bought through its partner.")
 	errAcknowledgement = newErr(errx.BadRequest, CodeAcknowledgementRequired, "Accept the terms for automating a social account to continue.")
 	errNotFound        = errx.NewWithIdentifier(errx.NotFound, "not_found", "Not found.")

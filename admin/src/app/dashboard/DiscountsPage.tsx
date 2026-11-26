@@ -356,7 +356,7 @@ export default function DiscountsPage() {
         <div>
             <PageHeader
                 title="Promo codes"
-                description="Codes customers type at checkout or on their billing page. Warmbly validates the code and mints a matching one-off Stripe coupon per redemption, so codes are never created in the Stripe dashboard."
+                description="Codes customers type at checkout or on their billing page. Sendwell validates the code and mints a matching one-off Stripe coupon per redemption, so codes are never created in the Stripe dashboard."
             >
                 {canManage && (
                     <Button size="sm" onClick={() => setBuilder({ existing: null })}>

@@ -30,7 +30,7 @@ function counts(crm: CrmInfo) {
 // What each pull row is called, where the object name alone would not say.
 const CURSOR_LABELS: Record<string, string> = {
     webhooks: "Instant updates",
-    fields: "Warmbly fields",
+    fields: "Sendwell fields",
     persons: "People",
 };
 
@@ -71,7 +71,7 @@ export default function SyncHealthCard({ canManage }: { canManage: boolean }) {
     return (
         <Card
             title="Sync health"
-            description={`Warmbly sends its changes to ${crm.name} as they happen and pulls ${crm.name}'s changes back on its own.`}
+            description={`Sendwell sends its changes to ${crm.name} as they happen and pulls ${crm.name}'s changes back on its own.`}
             actions={
                 canManage && failures.length > 0 ? (
                     <>
@@ -187,7 +187,7 @@ export default function SyncHealthCard({ canManage }: { canManage: boolean }) {
                     ) : (
                         <p className="text-[12px] text-emerald-700 inline-flex items-center gap-1.5">
                             <CheckCircle2Icon className="w-3.5 h-3.5" />
-                            Nothing failed. Everything Warmbly changed is in {crm.name}.
+                            Nothing failed. Everything Sendwell changed is in {crm.name}.
                         </p>
                     )}
                 </>

@@ -35,7 +35,7 @@ func GoogleOAuthAppName() string {
 	if v := strings.TrimSpace(os.Getenv("BOX_GOOGLE_APP_NAME")); v != "" {
 		return v
 	}
-	return "Warmbly"
+	return "Sendwell"
 }
 
 // GoogleOAuthClientID is the deployment's Google mailbox sign-in client, "" when Google sign-in is off.

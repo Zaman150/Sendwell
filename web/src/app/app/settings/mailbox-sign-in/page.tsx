@@ -21,7 +21,7 @@ import {
 import type { MailboxOAuthApp, MailboxOAuthProvider } from "@/lib/api/models/app/emails/MailboxOAuthApp";
 
 import HelpLink from "@/components/shared/HelpLink";
-const GUIDE_PAGE = "https://docs.warmbly.com/guides/partnership/";
+const GUIDE_PAGE = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs";
 const GUIDE = GUIDE_PAGE + "#your-own-oauth-app";
 
 const PROVIDERS: { id: MailboxOAuthProvider; label: string; clientHint: string; anchor: string }[] = [
@@ -40,7 +40,7 @@ export default function MailboxSignInPage() {
     if (!access.loading && !partner && apps.isSuccess && !keeps) {
         return (
             <SectionShell title="Mailbox sign-in" description="Your own Google and Microsoft OAuth apps.">
-                <Section eyebrow="Partnership plan" description="Signing mailboxes in through your own OAuth app is part of the Partnership plan. Ask Warmbly to offer it to this workspace.">
+                <Section eyebrow="Partnership plan" description="Signing mailboxes in through your own OAuth app is part of the Partnership plan. Ask Sendwell to offer it to this workspace.">
                     <span />
                 </Section>
             </SectionShell>

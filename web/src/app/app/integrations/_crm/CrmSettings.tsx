@@ -141,11 +141,11 @@ export default function CrmSettings({
 
     function stopUsingCrm() {
         confirm.show(
-            `Stop using ${crm.name} as your CRM? Warmbly goes back to its own deals, tasks and notes. Records already mirrored stay in Warmbly, nothing is deleted in ${crm.name}, and activity stops being logged there.`,
+            `Stop using ${crm.name} as your CRM? Sendwell goes back to its own deals, tasks and notes. Records already mirrored stay in Sendwell, nothing is deleted in ${crm.name}, and activity stops being logged there.`,
             async () => {
                 try {
                     await update.mutateAsync({ provider: "native" });
-                    toast.success("Back on Warmbly's own CRM");
+                    toast.success("Back on Sendwell's own CRM");
                 } catch (err) {
                     toast.error(errMessage(err, "Could not switch back"));
                 }
@@ -242,7 +242,7 @@ export default function CrmSettings({
                                     ? `Nothing reaches ${crm.name} until it is connected again.`
                                     : account?.missing_scopes?.length
                                       ? `${crm.name} has not granted every permission CRM mode needs. Reconnect and approve the request.`
-                                      : `${crm.name} stopped accepting Warmbly's access. Reconnect to pick up where it left off.`}
+                                      : `${crm.name} stopped accepting Sendwell's access. Reconnect to pick up where it left off.`}
                             </p>
                         </div>
                         <button
@@ -277,7 +277,7 @@ export default function CrmSettings({
                         )}
                         <Card
                             title={pd ? "People and fields" : "Contacts and fields"}
-                            description={`How Warmbly contacts and ${crm.name} ${crm.words.contacts} stay in step.`}
+                            description={`How Sendwell contacts and ${crm.name} ${crm.words.contacts} stay in step.`}
                             badge={<CrmBadge provider={crm.id} />}
                         >
                             <ContactsEditor config={draft} patch={patch} disabled={disabled} />
@@ -304,8 +304,8 @@ export default function CrmSettings({
                             title="Activity"
                             description={
                                 pd
-                                    ? "Which Warmbly events are logged as activities on the Pipedrive person."
-                                    : "Which Warmbly events are logged on the HubSpot contact timeline."
+                                    ? "Which Sendwell events are logged as activities on the Pipedrive person."
+                                    : "Which Sendwell events are logged on the HubSpot contact timeline."
                             }
                         >
                             <ActivityEditor config={draft} patch={patch} disabled={disabled} />
@@ -335,12 +335,12 @@ export default function CrmSettings({
                         <div className="grid md:grid-cols-2 gap-4">
                             <Card
                                 title="Pipelines to mirror"
-                                description={`The ${crm.name} deal pipelines that show up in Warmbly. Leave it on all pipelines unless some belong to another team.`}
+                                description={`The ${crm.name} deal pipelines that show up in Sendwell. Leave it on all pipelines unless some belong to another team.`}
                             >
                                 <PipelinesEditor config={draft} patch={patch} metadata={metadata.data} disabled={disabled} />
                             </Card>
                             <Card
-                                title="Contact properties shown in Warmbly"
+                                title="Contact properties shown in Sendwell"
                                 description={
                                     pd
                                         ? "Extra Pipedrive fields shown on contacts and inbox threads, next to Owner, Label and Organization."
@@ -366,8 +366,8 @@ export default function CrmSettings({
                             <div className="min-w-0 flex-1">
                                 <h3 className="text-[12.5px] font-semibold text-rose-700">Stop using {crm.name} as your CRM</h3>
                                 <p className="text-[11.5px] text-slate-500 mt-0.5 leading-relaxed">
-                                    Warmbly goes back to its own deals, tasks and notes. Everything already mirrored stays in
-                                    Warmbly, and nothing is deleted in {crm.name}. {crm.name} stays connected for automations.
+                                    Sendwell goes back to its own deals, tasks and notes. Everything already mirrored stays in
+                                    Sendwell, and nothing is deleted in {crm.name}. {crm.name} stays connected for automations.
                                 </p>
                             </div>
                             <button
@@ -376,7 +376,7 @@ export default function CrmSettings({
                                 disabled={update.isPending}
                                 className="h-7 px-3 rounded-md border border-rose-200 text-[12px] font-medium text-rose-600 hover:bg-rose-50 hover:border-rose-300 inline-flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-60"
                             >
-                                Switch back to Warmbly CRM
+                                Switch back to Sendwell CRM
                             </button>
                         </div>
                     </section>
@@ -423,7 +423,7 @@ function BackfillCard() {
     return (
         <Card
             title="Warmbly-only records"
-            description={`${joinList(items.map(([k, one]) => plural(p?.[k] ?? 0, one)))} exist only in Warmbly. Copy them into ${crm.name} once; nothing is copied twice.`}
+            description={`${joinList(items.map(([k, one]) => plural(p?.[k] ?? 0, one)))} exist only in Sendwell. Copy them into ${crm.name} once; nothing is copied twice.`}
             actions={
                 <button
                     type="button"

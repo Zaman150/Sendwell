@@ -7,6 +7,9 @@ import { PERMISSION_BITS } from "@/lib/permissions";
 import { useAppStore } from "@/stores";
 import { AppNav } from "./AppNav";
 
+// These cover Warmbly Cloud warmup counts, which Sendwell hides; they run with that switch on.
+vi.mock("@/sendwell/brand", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), UPSTREAM_CLOUD_ENABLED: true }));
+
 const fixture = vi.hoisted(() => ({
     emails: Array.from({ length: 8 }, (_, i) => ({ id: `mailbox-${i}`, email: `sender-${i}@example.test`, status: "active", tags: [], campaign_limit: 50, warmup: i < 6 ? "2026-10-01T00:00:00Z" : null, warmup_paused_at: null })),
     states: [] as string[],

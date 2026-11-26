@@ -1,4 +1,5 @@
 import { RiFireLine } from "@remixicon/react";
+import { UPSTREAM_CLOUD_ENABLED } from "@/sendwell/brand";
 
 // Warmup builds sender reputation by having mailboxes exchange mail with each
 // other. Self-hosted, the pool is just this instance's own mailboxes, so it has
@@ -64,15 +65,15 @@ export default function WarmupCoverageNotice({
                         Add mailboxes
                     </button>
                     <span className="text-amber-800/90">
-                        {hasIdle ? " (or turn warmup on for the ones you already have)" : ""}, or let{" "}
+                        {hasIdle ? " (or turn warmup on for the ones you already have)" : ""}{UPSTREAM_CLOUD_ENABLED ? ", or let " : "."}
                     </span>
-                    {onConnectCloud ? (
+                    {!UPSTREAM_CLOUD_ENABLED ? null : onConnectCloud ? (
                         <button type="button" onClick={onConnectCloud} className="font-medium underline underline-offset-2 hover:text-amber-950">
                             Warmbly Cloud
                         </button>
                     ) : (
                         <a
-                            href="https://docs.warmbly.com/guides/warmbly-cloud/"
+                            href="https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-medium underline underline-offset-2 hover:text-amber-950"
@@ -80,7 +81,7 @@ export default function WarmupCoverageNotice({
                             Warmbly Cloud
                         </a>
                     )}
-                    <span className="text-amber-800/90"> warm them against its large shared pool.</span>
+                    {UPSTREAM_CLOUD_ENABLED && <span className="text-amber-800/90"> warm them against its large shared pool.</span>}
                 </div>
             </div>
         </div>

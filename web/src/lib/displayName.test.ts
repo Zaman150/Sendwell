@@ -45,16 +45,16 @@ describe("nameError", () => {
 });
 
 describe("appNameError", () => {
-    it.each(["Warmbly", "Warmbly Support", "HubSpot for warmbly", "W a r m b l y", "WarmbIy", "Warrnbly", "VVarmbly", "Wаrmbly", "Ｗａｒｍｂｌｙ"])(
+    it.each(["Sendwell", "Sendwell Support", "HubSpot for warmbly", "W a r m b l y", "WarmbIy", "Warrnbly", "VVarmbly", "Wаrmbly", "Ｗａｒｍｂｌｙ"])(
         "refuses %s",
-        (v) => expect(appNameError("Name", v)).toMatch(/cannot include Warmbly/),
+        (v) => expect(appNameError("Name", v)).toMatch(/cannot include Sendwell/),
     );
 
     it.each(["Acme Sync", "Warm Leads", "Swarm"])("accepts %s", (v) => expect(appNameError("Name", v)).toBeNull());
 
     it("keeps an existing name editable", () => {
-        expect(appNameError("Name", "Warmbly Sync", "Warmbly Sync")).toBeNull();
-        expect(appNameError("Name", "Warmbly Sync 2", "Warmbly Sync")).toMatch(/cannot include Warmbly/);
+        expect(appNameError("Name", "Sendwell Sync", "Sendwell Sync")).toBeNull();
+        expect(appNameError("Name", "Sendwell Sync 2", "Sendwell Sync")).toMatch(/cannot include Sendwell/);
     });
 });
 

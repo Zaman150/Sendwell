@@ -108,8 +108,8 @@ func seedUnibox(ctx context.Context, pool *pgxpool.Pool, _ *Result) error {
 		{
 			id: UniboxOwnerWelcomeID, userID: UserOwnerID, emailID: EmailOwnerSelfID,
 			threadID: "seed-thread-owner-welcome", messageID: "<seed-owner-welcome@warmbly.local>",
-			uid: 401, flags: []string{}, from: []string{"Warmbly <team@warmbly.com>"},
-			to: []string{"Owner Inbox <owner@warmbly.local>"}, subject: "Welcome to Warmbly",
+			uid: 401, flags: []string{}, from: []string{"Sendwell <team@warmbly.com>"},
+			to: []string{"Owner Inbox <owner@warmbly.local>"}, subject: "Welcome to Sendwell",
 			snippet:      "Your account is ready. Connect another mailbox or start a campaign whenever you are.",
 			seen:         false,
 			internalDate: "2026-05-30T07:00:00Z",
@@ -117,7 +117,7 @@ func seedUnibox(ctx context.Context, pool *pgxpool.Pool, _ *Result) error {
 		{
 			id: UniboxOwnerDigestID, userID: UserOwnerID, emailID: EmailOwnerSelfID,
 			threadID: "seed-thread-owner-digest", messageID: "<seed-owner-digest@warmbly.local>",
-			uid: 402, flags: []string{"\\Seen"}, from: []string{"Warmbly Digest <team@warmbly.com>"},
+			uid: 402, flags: []string{"\\Seen"}, from: []string{"Sendwell Digest <team@warmbly.com>"},
 			to: []string{"Owner Inbox <owner@warmbly.local>"}, subject: "Your weekly deliverability digest",
 			snippet:      "Inbox placement held steady across both connected mailboxes this week. No complaints, no hard bounces.",
 			seen:         true,

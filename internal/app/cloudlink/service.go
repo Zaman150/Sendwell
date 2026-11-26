@@ -79,7 +79,7 @@ func instanceName() string {
 	if host, err := os.Hostname(); err == nil && host != "" {
 		return host
 	}
-	return "Self-hosted Warmbly"
+	return "Self-hosted Sendwell"
 }
 
 // PendingConnect is an in-flight device-code handshake, held in memory.

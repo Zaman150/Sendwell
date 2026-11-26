@@ -93,12 +93,12 @@ func (s *Service) companyOrg(ctx context.Context, companyID string) (*org, *errx
 	}
 	if len(ids) == 0 {
 		return nil, errx.NewWithIdentifier(errx.NotFound, "crm_not_connected",
-			"This Pipedrive company is not connected to a Warmbly workspace in Pipedrive mode.")
+			"This Pipedrive company is not connected to a Sendwell workspace in Pipedrive mode.")
 	}
 	// A company must name exactly one workspace, or nothing is chosen for it.
 	if len(ids) > 1 {
 		return nil, errx.New(errx.Conflict,
-			"This Pipedrive company is connected to more than one Warmbly workspace in Pipedrive mode. Keep Pipedrive mode on in one of them.")
+			"This Pipedrive company is connected to more than one Sendwell workspace in Pipedrive mode. Keep Pipedrive mode on in one of them.")
 	}
 	o, err := s.resolve(ctx, ids[0])
 	if err != nil || o == nil {
@@ -116,10 +116,10 @@ func (s *Service) appMember(ctx context.Context, o *org, userID string, perm mod
 	}
 	if member == nil {
 		return "", errx.New(errx.Forbidden,
-			"Your Pipedrive user is not matched to a Warmbly member. Ask a workspace admin to match you under Users on the Pipedrive page in Warmbly.")
+			"Your Pipedrive user is not matched to a Sendwell member. Ask a workspace admin to match you under Users on the Pipedrive page in Sendwell.")
 	}
 	if !perms.HasPermission(perm) {
-		return "", errx.New(errx.Forbidden, "Your Warmbly role does not allow this. Ask a workspace admin for access.")
+		return "", errx.New(errx.Forbidden, "Your Sendwell role does not allow this. Ask a workspace admin for access.")
 	}
 	return member.String(), nil
 }
@@ -250,7 +250,7 @@ func (s *Service) AppPanel(ctx context.Context, call AppCall) (*Panel, *errx.Err
 	}
 	link := s.contactLink(c.ID)
 	if link != "" {
-		out.ExternalLink = &PanelExternalLink{URL: link, Label: "Open in Warmbly"}
+		out.ExternalLink = &PanelExternalLink{URL: link, Label: "Open in Sendwell"}
 	}
 	var states []models.ContactCampaignState
 	if s.d.Leads != nil {
@@ -261,12 +261,12 @@ func (s *Service) AppPanel(ctx context.Context, call AppCall) (*Panel, *errx.Err
 		status = rec.Properties[statusKey]
 	}
 	summary := PanelRow{
-		ID: 1, Header: "Warmbly",
+		ID: 1, Header: "Sendwell",
 		Status:   &PanelLabel{Color: firstNonEmpty(statusColors[status], "grey"), Label: status},
 		Progress: campaignCount(len(states)),
 	}
 	if link != "" {
-		summary.Open = &PanelLink{Label: "Open in Warmbly", Value: link, External: true}
+		summary.Open = &PanelLink{Label: "Open in Sendwell", Value: link, External: true}
 	}
 	out.Data = append(out.Data, summary)
 	for i, st := range states {
@@ -476,7 +476,7 @@ func (s *Service) AppSetPaused(ctx context.Context, call AppCall, paused bool) *
 		return s.userError(ctx, o, err)
 	}
 	if c == nil {
-		return errx.New(errx.NotFound, "This person is not in Warmbly.")
+		return errx.New(errx.NotFound, "This person is not in Sendwell.")
 	}
 	if paused {
 		if s.d.Holds != nil {

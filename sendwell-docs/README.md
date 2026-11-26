@@ -1,0 +1,20 @@
+# Sendwell docs
+
+Sendwell is Kindwell Solutions' self-hosted cold email platform: campaigns sent
+from mailboxes you connect, a shared inbox for replies, warmup, deliverability
+checks and lead tools. It is a modified fork of the open-source Warmbly project
+(Apache-2.0); see `NOTICE` and `CHANGES.md` in the repository root.
+
+These pages cover what is specific to Sendwell. Deeper reference material for
+features Sendwell inherits unchanged still lives in the upstream source tree
+under `docs/content/docs/`, which is not published.
+
+| Page | What it covers |
+|------|----------------|
+| [Getting started](getting-started.md) | Run Sendwell locally and sign in |
+| [Branding](branding.md) | Where the name, logo and colours come from, and how to change them |
+| [Upstream merges](upstream-merges.md) | How to bring in upstream changes without losing the rebrand |
+| [What recipients see](recipient-facing.md) | The surfaces a lead sees, and the check that keeps them clean |
+
+Nothing in Sendwell or in these docs is legal advice. Have a lawyer review how
+you collect leads and send cold email before you rely on it.

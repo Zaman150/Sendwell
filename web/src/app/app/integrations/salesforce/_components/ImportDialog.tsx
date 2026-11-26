@@ -254,7 +254,7 @@ export default function ImportDialog({ connectionId, onClose }: { connectionId: 
                                     <TextInput value={name} onChange={setName} placeholder={sourceLabel} maxLength={200} className="w-full" />
                                 </div>
                                 <div>
-                                    <Label>Add to a Warmbly campaign (optional)</Label>
+                                    <Label>Add to a Sendwell campaign (optional)</Label>
                                     <CampaignPicker
                                         campaignId={campaignId}
                                         campaignName={campaignName}
@@ -434,7 +434,7 @@ function SourceStep({
                     />
                 )}
                 <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
-                    People without an email address are skipped. Anyone already in Warmbly is updated and linked, never
+                    People without an email address are skipped. Anyone already in Sendwell is updated and linked, never
                     duplicated.
                 </p>
             </div>
@@ -491,7 +491,7 @@ function PreviewStep({
                 {preview.sample.length > 0 && (
                     <span className="text-[11.5px] text-slate-500">
                         Showing {preview.sample.length}. {noEmail > 0 ? `${noEmail} of them have no email and will be skipped. ` : ""}
-                        {linked > 0 ? `${linked} are already linked to Warmbly contacts.` : ""}
+                        {linked > 0 ? `${linked} are already linked to Sendwell contacts.` : ""}
                     </span>
                 )}
             </div>
@@ -615,7 +615,7 @@ export function EditImportDialog({
                     <TextInput value={name} onChange={setName} maxLength={200} className="w-full" />
                 </div>
                 <div>
-                    <Label>Add to a Warmbly campaign</Label>
+                    <Label>Add to a Sendwell campaign</Label>
                     <CampaignPicker
                         campaignId={campaignId}
                         campaignName={campaignName}

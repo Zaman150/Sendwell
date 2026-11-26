@@ -51,8 +51,8 @@ func (p *provider) Info() outreachsource.Info {
 			outreachsource.KindMailboxes, outreachsource.KindCampaigns, outreachsource.KindLeads,
 		},
 		Notes: []string{
-			"Apollo's API does not return a sequence's steps or email copy, so sequences come over with their settings and their emails are written again in Warmbly.",
-			"Apollo mailboxes are linked Google or Microsoft accounts, so each one is connected again in Warmbly.",
+			"Apollo's API does not return a sequence's steps or email copy, so sequences come over with their settings and their emails are written again in Sendwell.",
+			"Apollo mailboxes are linked Google or Microsoft accounts, so each one is connected again in Sendwell.",
 			"Apollo has no readable blocklist. Contacts marked unsubscribed in Apollo come over unsubscribed.",
 			"Apollo's contact search stops at 50,000 contacts, so a larger account brings over the first 50,000.",
 		},

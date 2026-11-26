@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { connectErrorMessage, isPlanRequired, refusedRegistrantFields, repricedQuote, storeErrorMessage } from "./errors";
 
 describe("storeErrorMessage", () => {
-    it("speaks Warmbly's words for a known code, whatever the server said", () => {
+    it("speaks Sendwell's words for a known code, whatever the server said", () => {
         expect(storeErrorMessage({ status: 409, code: "price_changed", message: "upstream said something", error: "Conflict" })).toBe(
             "Prices updated since you started. Review the new total.",
         );
@@ -57,7 +57,7 @@ describe("plan and connect errors", () => {
     it("recognises the plan refusal", () => {
         expect(isPlanRequired({ status: 402, code: "plan_required", error: "x", message: "x" })).toBe(true);
         expect(isPlanRequired({ status: 402, code: "insufficient_balance", error: "x", message: "x" })).toBe(false);
-        expect(storeErrorMessage({ status: 402, code: "plan_required", error: "x", message: "raw" })).toMatch(/needs a Warmbly plan/);
+        expect(storeErrorMessage({ status: 402, code: "plan_required", error: "x", message: "raw" })).toMatch(/needs a Sendwell plan/);
     });
 
     it("explains why a domain cannot be connected from details.reason", () => {
@@ -71,12 +71,12 @@ describe("plan and connect errors", () => {
 });
 
 describe("partner and state refusals", () => {
-    it("names the partner path and a conflicting state in Warmbly's words", () => {
+    it("names the partner path and a conflicting state in Sendwell's words", () => {
         expect(storeErrorMessage({ status: 403, code: "store_managed_by_partner", error: "x", message: "raw" })).toMatch(/through its partner/);
         expect(storeErrorMessage({ status: 409, code: "store_state_conflict", error: "x", message: "raw" })).toMatch(/Refresh/);
     });
 
     it("still reads a reason sent in details", () => {
-        expect(connectErrorMessage({ status: 409, code: "domain_unavailable", error: "x", message: "x", details: { reason: "registered" } })).toMatch(/bought through Warmbly/);
+        expect(connectErrorMessage({ status: 409, code: "domain_unavailable", error: "x", message: "x", details: { reason: "registered" } })).toMatch(/bought through Sendwell/);
     });
 });

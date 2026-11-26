@@ -93,7 +93,7 @@ func (s *Service) autoSwitchGroup(ctx context.Context, g switchGroup) {
 	if xerr != nil {
 		reason = xerr.Message
 		if xerr.Code == errx.Internal {
-			reason = "Warmbly could not start the reconnect. It tries again in a week."
+			reason = "Sendwell could not start the reconnect. It tries again in a week."
 		}
 	}
 	for _, m := range out {

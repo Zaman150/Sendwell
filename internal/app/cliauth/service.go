@@ -120,7 +120,7 @@ func clip(s string, n int) string {
 
 func (s *service) StartCode(ctx context.Context, req models.CLIAuthStartRequest) (*models.CLIAuthStartResponse, *errx.Error) {
 	// Both are shown on the approval screen, so they follow the naming rules.
-	req.ClientName = displayname.CleanOr(req.ClientName, displayname.Workspace, "Warmbly CLI")
+	req.ClientName = displayname.CleanOr(req.ClientName, displayname.Workspace, "Sendwell CLI")
 	// The machine's own label is enough to tell keys apart and is never a link.
 	machine, _, _ := strings.Cut(strings.TrimSpace(req.Hostname), ".")
 	req.Hostname = displayname.CleanOr(machine, displayname.Workspace, "")

@@ -191,4 +191,4 @@ export function importSourceName(job: { source: string; filename: string; vendor
 }
 
 /** Where an operator turns admin connections (Google delegation, Microsoft admin consent) on. */
-export const ADMIN_CONNECTIONS_DOCS = "https://docs.warmbly.com/development/configuration/#mailbox-connections";
+export const ADMIN_CONNECTIONS_DOCS = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs";

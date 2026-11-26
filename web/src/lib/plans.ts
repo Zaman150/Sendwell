@@ -65,11 +65,11 @@ export const PLAN_CATALOG: Record<PlanID, PlanDef> = {
     partnership: {
         id: "partnership",
         label: "Partnership",
-        description: "The premium warmup pool and no mailbox cap, offered by Warmbly to partners.",
+        description: "The premium warmup pool and no mailbox cap, offered by Sendwell to partners.",
         priceMonthly: 90,
         priceAnnual: null,
         sendsPerDay: 0,
-        bullets: ["Premium warmup pool", "Every mailbox, no cap", "Offered by Warmbly"],
+        bullets: ["Premium warmup pool", "Every mailbox, no cap", "Offered by Sendwell"],
         accent: "sky",
         isolatedSending: false,
     },

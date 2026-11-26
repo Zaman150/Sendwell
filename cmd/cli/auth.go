@@ -24,7 +24,7 @@ func newAuthCmd(f *Factory) *cobra.Command {
 		Use:     "auth <command>",
 		Short:   "Sign in, sign out, and see who you are",
 		GroupID: groupCore,
-		Long: `Sign the CLI in to a Warmbly instance.
+		Long: `Sign the CLI in to a Sendwell instance.
 
 Signing in through the browser creates one API key named for this machine. It
 appears under Settings > API keys and can be revoked there or with
@@ -77,8 +77,8 @@ func newAuthLoginCmd(f *Factory) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "login",
-		Short: "Sign in to a Warmbly instance",
-		Long: `Sign in to a Warmbly instance.
+		Short: "Sign in to a Sendwell instance",
+		Long: `Sign in to a Sendwell instance.
 
 With no flags this asks which instance, then how: a browser approval that
 creates a key for this machine, or pasting a key you already have.`,
@@ -233,7 +233,7 @@ func resolveAPIBase(ctx context.Context, f *Factory, host, explicit string) (str
 			return base, nil
 		}
 	}
-	return "", fmt.Errorf("could not find a Warmbly API for %s. Tried:\n  %s\nPass --api-url with the instance's API base URL (the API_PUBLIC_URL it is configured with).", host, strings.Join(candidates, "\n  "))
+	return "", fmt.Errorf("could not find a Sendwell API for %s. Tried:\n  %s\nPass --api-url with the instance's API base URL (the API_PUBLIC_URL it is configured with).", host, strings.Join(candidates, "\n  "))
 }
 
 // deploymentConfig is the slice of GET /auth/config the CLI uses: enough to
@@ -284,7 +284,7 @@ func loginWithToken(ctx context.Context, f *Factory, base string) (*config.Host,
 		return nil, fmt.Errorf("no key was given")
 	}
 	if !strings.HasPrefix(token, apikey.KeyPrefix) {
-		return nil, fmt.Errorf("that does not look like a Warmbly API key: it should start with %q", apikey.KeyPrefix)
+		return nil, fmt.Errorf("that does not look like a Sendwell API key: it should start with %q", apikey.KeyPrefix)
 	}
 
 	entry := &config.Host{APIURL: base, Token: token, AddedAt: time.Now().UTC()}

@@ -465,7 +465,7 @@ func (s *Service) logEvent(ctx context.Context, o *org, p map[string]any) error 
 		props[propStatus] = statusUnsubscribed
 		props[propUnsubscribed] = "true"
 		if o.Config.Activity.Unsubscribes {
-			note := map[string]string{"hs_note_body": "Unsubscribed from Warmbly outreach.", "hs_timestamp": at}
+			note := map[string]string{"hs_note_body": "Unsubscribed from Sendwell outreach.", "hs_timestamp": at}
 			if _, err := o.Client.Create(ctx, "notes", note, []Assoc{{ToID: ext, TypeID: assocNoteToContact}}); err != nil {
 				return err
 			}

@@ -74,7 +74,7 @@ func TestRemoveFromSpamLeavesAMessageThatIsNotInJunk(t *testing.T) {
 		t.Fatalf("RemoveFromSpam: %v", err)
 	}
 	if rt.moved() {
-		t.Error("a message outside Junk must not be moved: that undoes the Warmbly foldering")
+		t.Error("a message outside Junk must not be moved: that undoes the Sendwell foldering")
 	}
 	if newID != "" {
 		t.Errorf("new id = %q, want empty (nothing moved)", newID)

@@ -49,7 +49,7 @@ func (p *provider) Info() outreachsource.Info {
 		Workspaces: true,
 		Notes: []string{
 			"One QuickMail key reads every workspace in the agency.",
-			"QuickMail does not return mailbox passwords, so every inbox is connected again in Warmbly.",
+			"QuickMail does not return mailbox passwords, so every inbox is connected again in Sendwell.",
 			"QuickMail's API does not say which workspace an inbox belongs to, so the agency's inboxes are listed for every workspace.",
 			"QuickMail's API does not return a campaign's sending schedule, inboxes or tracking settings; set them on the imported campaign.",
 			"QuickMail's API does not say how far each lead got in a campaign, so leads already in a campaign are restarted or skipped, never continued.",

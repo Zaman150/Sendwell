@@ -17,7 +17,7 @@ import (
 
 // docsBase mirrors DOCS_BASE in admin/src/lib/docs.ts: a check carries a site
 // relative path, so the CLI is the one that turns it into something clickable.
-const docsBase = "https://docs.warmbly.com"
+const docsBase = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs"
 
 // transportTimeout bounds building the mail transport. It dials nothing, but it
 // still reads configuration that can sit behind a network call.

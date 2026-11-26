@@ -87,7 +87,7 @@ func domainUnavailable(reason string) *errx.Error {
 	case "already_added":
 		msg = "This domain is already in your workspace."
 	case "registered":
-		msg = "This domain was bought through Warmbly by another workspace."
+		msg = "This domain was bought through Sendwell by another workspace."
 	case "connected_elsewhere":
 		msg = "Another workspace is already connecting this domain."
 	}
@@ -207,9 +207,9 @@ func (s *Service) upstream(_ context.Context, op string, err error) *errx.Error 
 		if !dnsOp {
 			return id(errx.Conflict, CodeDNSRecordConflict, "Records on this domain clash with the mail records it needs. Remove them first.")
 		}
-		return id(errx.Conflict, CodeDNSRecordConflict, "This record clashes with one Warmbly keeps for mail. Change its name or type.")
+		return id(errx.Conflict, CodeDNSRecordConflict, "This record clashes with one Sendwell keeps for mail. Change its name or type.")
 	case graphkit.CodeDNSRecordManaged:
-		return id(errx.Conflict, CodeDNSRecordManaged, "Warmbly keeps this record for mail delivery, so it can't be changed here.")
+		return id(errx.Conflict, CodeDNSRecordManaged, "Sendwell keeps this record for mail delivery, so it can't be changed here.")
 	case graphkit.CodeCredentialsUnavailable:
 		return id(errx.Conflict, CodeSignInUnavailable, "This mailbox has no sign-in to show.")
 	case graphkit.CodeStateConflict:
@@ -325,11 +325,11 @@ func cleanForwarding(raw string) (string, *errx.Error) {
 // PurchasedMailboxPaused refuses removing a purchased mailbox while GraphKit is not configured, when it cannot be cancelled either.
 func PurchasedMailboxPaused() *errx.Error {
 	return errx.NewWithIdentifier(errx.Forbidden, CodePurchasedMailbox,
-		"This mailbox was bought through Warmbly and is still billed by its provider. It can be cancelled once your instance operator reconnects the store.")
+		"This mailbox was bought through Sendwell and is still billed by its provider. It can be cancelled once your instance operator reconnects the store.")
 }
 
 // PurchasedMailboxLocked refuses removing or reconnecting a purchased mailbox the workspace still pays for.
 func PurchasedMailboxLocked() *errx.Error {
 	return errx.NewWithIdentifier(errx.Forbidden, CodePurchasedMailbox,
-		"This mailbox was bought through Warmbly and stays billed while you have it. Cancel it under Subscription in its settings to stop it at the end of the paid month, or switch it off to pause it.")
+		"This mailbox was bought through Sendwell and stays billed while you have it. Cancel it under Subscription in its settings to stop it at the end of the paid month, or switch it off to pause it.")
 }

@@ -89,7 +89,7 @@ function SocialAccounts() {
             : canAdd
               ? undefined
               : s.buy_blocked_reason === "plan_required"
-                ? "Adding a social account needs a Warmbly plan, or a linked GraphKit workspace."
+                ? "Adding a social account needs a Sendwell plan, or a linked GraphKit workspace."
                 : "Your partner adds social accounts for this workspace.";
 
     const openConnect = (reconnect: SocialAccount | null = null, channel: SocialChannel | null = null) => setConnect({ open: true, reconnect, channel });

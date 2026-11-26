@@ -304,7 +304,7 @@ func tokenError(provider string, err error) *errx.Error {
 		switch {
 		case strings.Contains(code, "unauthorized_client"):
 			return errx.NewWithIdentifier(errx.BadRequest, ErrIDGoogleUnauthorized,
-				"Google refused the delegation. In the Google Admin console, under Security > Access and data control > API controls > Domain-wide delegation, add Warmbly's client ID with exactly the scopes shown, then try again. Changes can take a few minutes to apply.")
+				"Google refused the delegation. In the Google Admin console, under Security > Access and data control > API controls > Domain-wide delegation, add Sendwell's client ID with exactly the scopes shown, then try again. Changes can take a few minutes to apply.")
 		case strings.Contains(code, "invalid_grant"):
 			return errx.NewWithIdentifier(errx.BadRequest, ErrIDMailboxUnreachable,
 				"Google does not know this address in the domain, or the account is suspended.")
@@ -314,7 +314,7 @@ func tokenError(provider string, err error) *errx.Error {
 	switch {
 	case microsoftConsentCodes(code):
 		return errx.NewWithIdentifier(errx.BadRequest, ErrIDMicrosoftConsent,
-			"This Microsoft 365 organization has not approved Warmbly. Ask a Global Administrator to connect it with admin consent.")
+			"This Microsoft 365 organization has not approved Sendwell. Ask a Global Administrator to connect it with admin consent.")
 	case strings.Contains(code, "AADSTS90002"):
 		return errx.NewWithIdentifier(errx.BadRequest, ErrIDMicrosoftConsent, "Microsoft does not know this organization.")
 	}

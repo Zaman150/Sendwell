@@ -19,7 +19,7 @@ describe("purchaseState", () => {
         expect(storeMailboxEnded("active")).toBe(false);
     });
 
-    it("explains the purchased_mailbox refusal in Warmbly's words", () => {
+    it("explains the purchased_mailbox refusal in Sendwell's words", () => {
         expect(storeErrorMessage({ status: 403, code: "purchased_mailbox", message: "raw", error: "Forbidden" })).toBe(PURCHASED_LOCKED);
     });
 });

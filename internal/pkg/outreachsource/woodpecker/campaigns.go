@@ -267,7 +267,7 @@ func mapSequence(camp *outreachsource.Campaign, full wpCampaign) {
 			names = append(names, d)
 		}
 		sort.Strings(names)
-		camp.UnmappedNotes = append(camp.UnmappedNotes, "Removed merge tokens Warmbly fills itself: "+strings.Join(names, ", ")+".")
+		camp.UnmappedNotes = append(camp.UnmappedNotes, "Removed merge tokens Sendwell fills itself: "+strings.Join(names, ", ")+".")
 	}
 }
 

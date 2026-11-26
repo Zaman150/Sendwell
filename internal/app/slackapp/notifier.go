@@ -108,7 +108,7 @@ func noticeMessage(n notification.SlackNotice) Message {
 		Text: truncateRunes(title, maxFallbackText),
 		Blocks: blocks(
 			sectionBlock(text),
-			buttonsBlock(urlButton("Open in Warmbly", appURL(n.Link)), draft),
+			buttonsBlock(urlButton("Open in Sendwell", appURL(n.Link)), draft),
 		),
 	}
 }

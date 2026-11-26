@@ -73,7 +73,7 @@ function SkipFoldersSection({ mailboxId, listed, skipped }: { mailboxId: string;
     // asks first; following a folder again does not.
     const skip = (name: string) =>
         confirm.show(
-            `Stop syncing "${name}"? Mail already imported from it is removed from Warmbly. It stays in your mailbox, and is not imported again if you turn the folder back on.`,
+            `Stop syncing "${name}"? Mail already imported from it is removed from Sendwell. It stays in your mailbox, and is not imported again if you turn the folder back on.`,
             () => save([...skipped, name]),
         );
     const toggle = (name: string) => {
@@ -95,7 +95,7 @@ function SkipFoldersSection({ mailboxId, listed, skipped }: { mailboxId: string;
         <div className="mt-4">
             <div className="text-[10px] uppercase tracking-[0.14em] text-slate-400 font-medium">Folders not synced</div>
             <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
-                Mail in a folder ticked here never reaches Warmbly, and what was already imported from it is removed. Use it
+                Mail in a folder ticked here never reaches Sendwell, and what was already imported from it is removed. Use it
                 for a folder another tool fills, such as a second warmup service. Inbox, sent, drafts, spam, trash and archive
                 always sync.
             </p>
@@ -257,7 +257,7 @@ export default function SyncStatusCard({ mailboxId, provider }: { mailboxId: str
             {(state?.folders_skipped_cap ?? 0) > 0 && (
                 <p className="mt-1 text-[11.5px] text-amber-700">
                     {state!.folders_skipped_cap!.toLocaleString()} folder{state!.folders_skipped_cap === 1 ? " is" : "s are"} not synced: this mailbox has more
-                    folders than Warmbly follows. Your inbox, sent, drafts, archive, spam and trash are always included.
+                    folders than Sendwell follows. Your inbox, sent, drafts, archive, spam and trash are always included.
                 </p>
             )}
 

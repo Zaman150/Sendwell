@@ -1,8 +1,8 @@
 {
   "display_information": {
     "background_color": "#0c4a6e",
-    "description": "Ask Warmbly about your outreach, work inbox replies and get notified, all from Slack.",
-    "name": "Warmbly"
+    "description": "Ask Sendwell about your outreach, work inbox replies and get notified, all from Slack.",
+    "name": "Sendwell"
   },
   "features": {
     "app_home": {
@@ -11,7 +11,7 @@
       "messages_tab_read_only_enabled": false
     },
     "assistant_view": {
-      "assistant_description": "Ask about your campaigns, replies, contacts and mailboxes. Warmbly answers as you, with your workspace permissions.",
+      "assistant_description": "Ask about your campaigns, replies, contacts and mailboxes. Sendwell answers as you, with your workspace permissions.",
       "suggested_prompts": [
         {
           "message": "Summarize the replies my campaigns got today and flag anything that needs an answer.",
@@ -33,13 +33,13 @@
     },
     "bot_user": {
       "always_online": true,
-      "display_name": "Warmbly"
+      "display_name": "Sendwell"
     },
     "shortcuts": [
       {
         "callback_id": "ask_warmbly_about_message",
-        "description": "Start a Warmbly assistant thread about this message",
-        "name": "Ask Warmbly about this",
+        "description": "Start a Sendwell assistant thread about this message",
+        "name": "Ask Sendwell about this",
         "type": "message"
       }
     ]

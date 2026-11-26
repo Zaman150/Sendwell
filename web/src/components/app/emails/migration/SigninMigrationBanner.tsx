@@ -86,7 +86,7 @@ export default function SigninMigrationBanner({ total, groups, onOpen }: { total
                 <AlertTriangleIcon className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                 <p className="text-[12px] text-amber-900 min-w-0">
                     {total === 1 ? "1 mailbox connects" : `${total.toLocaleString()} mailboxes connect`} with the older Google sign-in.
-                    You can reconnect with the new Google sign-in once your Workspace admin trusts Warmbly, or switch to an app
+                    You can reconnect with the new Google sign-in once your Workspace admin trusts Sendwell, or switch to an app
                     password, without losing history.
                 </p>
             </div>

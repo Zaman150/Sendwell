@@ -184,11 +184,11 @@ export default function OAuthConsentPage() {
                 <div className="mx-6 mt-5 flex gap-2.5 rounded-lg bg-amber-50 px-3 py-2.5 ring-1 ring-amber-200">
                     <ShieldAlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                     <div className="text-[12px] leading-relaxed text-amber-800">
-                        <p className="font-medium text-amber-900">Not affiliated with Warmbly</p>
+                        <p className="font-medium text-amber-900">Not affiliated with Sendwell</p>
                         <p>
                             {info.self_registered
-                                ? "This app registered itself and chose its own name, so Warmbly cannot say who made it."
-                                : "Someone outside Warmbly made this app, and Warmbly has not reviewed it."}{" "}
+                                ? "This app registered itself and chose its own name, so Sendwell cannot say who made it."
+                                : "Someone outside Sendwell made this app, and Sendwell has not reviewed it."}{" "}
                             Approve only if you started this connection yourself.
                         </p>
                     </div>

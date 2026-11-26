@@ -174,7 +174,7 @@ export default function ConnectDialog({
     const partnerBlocked = !accountId && status?.can_buy === false && status?.buy_blocked_reason === "partner_managed";
 
     const priceBlocker = planBlocked
-        ? "A Warmbly plan is needed first."
+        ? "A Sendwell plan is needed first."
         : partnerBlocked
           ? "Your partner adds social accounts for this workspace."
           : quote.isPending
@@ -494,7 +494,7 @@ function PriceStep({
                     <LayersIcon className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-slate-900">Social accounts need a Warmbly plan</p>
+                    <p className="text-[13px] font-semibold text-slate-900">Social accounts need a Sendwell plan</p>
                     <p className="mt-1 text-[12px] text-slate-500 leading-relaxed">
                         An account runs your {name} outreach next to your email campaigns, which a plan covers. You can also use your own GraphKit workspace on any plan.
                     </p>
@@ -620,7 +620,7 @@ function AckStep({
                     <div className="min-w-0 space-y-1.5 text-[12px] text-amber-950 leading-relaxed">
                         <p className="font-medium">Automating {name} carries a risk to the account</p>
                         <p>
-                            {name}&apos;s terms do not allow tools that act on an account for you. Warmbly keeps to modest daily limits, your working hours and a slow
+                            {name}&apos;s terms do not allow tools that act on an account for you. Sendwell keeps to modest daily limits, your working hours and a slow
                             start, but {name} can still ask the account to verify itself, limit what it can do, or restrict it.
                         </p>
                         <p>Connect an account you control and are comfortable using this way. You can pause or remove it at any time.</p>
@@ -755,7 +755,7 @@ function SignInStep({
             </div>
         );
     }
-    if (methods.length === 0) return <Notice tone="error">{name} offers no sign-in Warmbly can use right now. Try again later.</Notice>;
+    if (methods.length === 0) return <Notice tone="error">{name} offers no sign-in Sendwell can use right now. Try again later.</Notice>;
 
     return (
         <form
@@ -828,14 +828,14 @@ function SignInStep({
 
             {method === "qr" && (
                 <Heading icon={QrCodeIcon} title={`Scan a code with ${name}`}>
-                    Warmbly shows a QR code next. Open {name} on the phone, go to linked devices and scan it. Keep this window open until it moves on.
+                    Sendwell shows a QR code next. Open {name} on the phone, go to linked devices and scan it. Keep this window open until it moves on.
                 </Heading>
             )}
 
             {method === "pairing_code" && (
                 <div className="space-y-2.5">
                     <Heading icon={SmartphoneIcon} title={`Link with a code instead of scanning`}>
-                        Enter the account&apos;s phone number with the country code. Warmbly shows a code to type into {name} under linked devices.
+                        Enter the account&apos;s phone number with the country code. Sendwell shows a code to type into {name} under linked devices.
                     </Heading>
                     <div>
                         <Label htmlFor="social-phone">Phone number</Label>
@@ -857,7 +857,7 @@ function SignInStep({
             {(method === "password" || method === "cookie") && (
                 <p className="flex items-start gap-1.5 text-[11px] text-slate-500 leading-relaxed">
                     <LockIcon className="w-3 h-3 mt-0.5 shrink-0" />
-                    What you enter goes to {name} once to sign in. Warmbly does not keep your password or cookies.
+                    What you enter goes to {name} once to sign in. Sendwell does not keep your password or cookies.
                 </p>
             )}
 
@@ -1036,7 +1036,7 @@ function CheckpointStep({
                 }}
             >
                 <Heading icon={HistoryIcon} title={`Unlock the ${name} chat history`}>
-                    {name} keeps end-to-end encrypted chats behind a PIN or a recovery code. Pick how to unlock them and enter it, so replies show up in Warmbly.
+                    {name} keeps end-to-end encrypted chats behind a PIN or a recovery code. Pick how to unlock them and enter it, so replies show up in Sendwell.
                 </Heading>
                 <ChoiceList choices={choices} value={choice} onChange={setChoice} label="How to unlock" />
                 {choices.length === 0 && <p className="text-[12px] text-slate-500">{name} offered no way to unlock the history. Sign in again.</p>}
@@ -1222,7 +1222,7 @@ function CheckpointStep({
 
     return (
         <div className="space-y-3">
-            <Heading icon={AlertCircleIcon} title={`${name} asked for a check Warmbly cannot complete`}>
+            <Heading icon={AlertCircleIcon} title={`${name} asked for a check Sendwell cannot complete`}>
                 Sign in once in the {name} app or a browser to clear it, or sign in another way.
             </Heading>
             <div className="flex justify-end">

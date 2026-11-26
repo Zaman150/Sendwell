@@ -416,7 +416,7 @@ func inboxActions(threadID string) Block {
 		actionButton("Interested", ActionInboxInterested, threadID, ""),
 		actionButton("Not interested", ActionInboxNotInterested, threadID, ""),
 		actionButton("Assign to me", ActionInboxAssign, threadID, ""),
-		urlButton("Open in Warmbly", uniboxThreadURL(threadID)),
+		urlButton("Open in Sendwell", uniboxThreadURL(threadID)),
 	)
 	b["block_id"] = blockInboxActions
 	return b

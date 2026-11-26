@@ -24,7 +24,7 @@ import { errorMessage } from "@/lib/errors/message";
 import HelpLink from "@/components/shared/HelpLink";
 import { helpLink } from "@/lib/helpLink";
 
-const LINKING_DOCS = "https://docs.warmbly.com/guides/slack/#link-your-slack-account";
+const LINKING_DOCS = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs";
 
 export default function SlackLinkPage() {
     if (!getToken()) {
@@ -45,7 +45,7 @@ function SlackLinkInner() {
     function onError(err: unknown) {
         const e = err as AppError;
         if (e?.status === 404 || e?.code === "slack_link_invalid") {
-            toast.error("This link has expired. Ask Warmbly in Slack for a new one.");
+            toast.error("This link has expired. Ask Sendwell in Slack for a new one.");
             void preview.refetch();
             return;
         }
@@ -81,7 +81,7 @@ function SlackLinkInner() {
     let content: React.ReactNode;
     if (!code) {
         key = "missing";
-        content = <Problem title="This link is missing its code" body="Open the link from the message Warmbly sent you in Slack, or mention @Warmbly to get a new one." />;
+        content = <Problem title="This link is missing its code" body="Open the link from the message Sendwell sent you in Slack, or mention @Sendwell to get a new one." />;
     } else if (linked) {
         key = "done";
         content = <Done link={linked} p={preview.data} />;
@@ -99,7 +99,7 @@ function SlackLinkInner() {
         content = (
             <Problem
                 title={expired ? "This link has expired" : "Could not open this link"}
-                body={expired ? "Links from Slack work once, for 15 minutes. Mention @Warmbly in Slack and it will send you a fresh one." : errorMessage(e, "Try again in a moment.")}
+                body={expired ? "Links from Slack work once, for 15 minutes. Mention @Sendwell in Slack and it will send you a fresh one." : errorMessage(e, "Try again in a moment.")}
             />
         );
     } else if (!preview.data.is_member) {
@@ -185,9 +185,9 @@ function Review({ p, connecting, verifying, onConnect, onVerify }: { p: SlackLin
     return (
         <div>
             <Pair avatar={p.slack_user_avatar} />
-            <h1 className="mt-6 text-center text-[22px] sm:text-[24px] font-semibold tracking-[-0.03em] leading-[1.15] text-slate-900">Connect Slack to Warmbly</h1>
+            <h1 className="mt-6 text-center text-[22px] sm:text-[24px] font-semibold tracking-[-0.03em] leading-[1.15] text-slate-900">Connect Slack to Sendwell</h1>
             <p className="mt-2 text-center text-[13.5px] text-slate-500 leading-relaxed max-w-sm mx-auto">
-                Warmbly will answer you in Slack as yourself, with your permissions in <span className="font-medium text-slate-700">{p.organization_name}</span>.
+                Sendwell will answer you in Slack as yourself, with your permissions in <span className="font-medium text-slate-700">{p.organization_name}</span>.
             </p>
 
             <div className="mt-6 rounded-xl border border-slate-200 divide-y divide-slate-100">
@@ -209,8 +209,8 @@ function Review({ p, connecting, verifying, onConnect, onVerify }: { p: SlackLin
                             <Logo className="w-4 text-white" />
                         </span>
                     }
-                    label="Warmbly"
-                    title={p.user_email || "Your Warmbly account"}
+                    label="Sendwell"
+                    title={p.user_email || "Your Sendwell account"}
                     sub={p.organization_name}
                 />
             </div>
@@ -239,10 +239,10 @@ function Review({ p, connecting, verifying, onConnect, onVerify }: { p: SlackLin
                 )}
                 <p className="mt-3 text-center text-[12px] text-slate-500 leading-relaxed">
                     {p.email_matches
-                        ? "Your Slack and Warmbly emails match."
+                        ? "Your Slack and Sendwell emails match."
                         : p.verify_available
                           ? "Your Slack email is different, so Slack will confirm this account is yours. It takes one click."
-                          : "Your Slack email is not the one you use for Warmbly. Sign in to Warmbly with the email on your Slack profile to link."}
+                          : "Your Slack email is not the one you use for Sendwell. Sign in to Sendwell with the email on your Slack profile to link."}
                 </p>
             </div>
 
@@ -278,7 +278,7 @@ function Done({ link, p }: { link: SlackUserLink; p?: SlackLinkPreview }) {
             <h1 className="mt-5 text-[22px] sm:text-[24px] font-semibold tracking-[-0.03em] leading-[1.15] text-slate-900">You're connected</h1>
             <p className="mt-2.5 text-[13.5px] text-slate-500 leading-relaxed max-w-sm">
                 <span className="font-medium text-slate-700">{p?.slack_user_name || "Your Slack account"}</span> is linked to{" "}
-                <span className="font-medium text-slate-700">{p?.organization_name || "your Warmbly workspace"}</span>. Warmbly sent you a confirmation in Slack and will answer
+                <span className="font-medium text-slate-700">{p?.organization_name || "your Sendwell workspace"}</span>. Sendwell sent you a confirmation in Slack and will answer
                 anything you asked while linking.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-2">

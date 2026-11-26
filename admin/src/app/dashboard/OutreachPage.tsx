@@ -271,7 +271,7 @@ export default function OutreachPage() {
         <div>
             <PageHeader
                 title="Outreach"
-                description="Send platform email from the Warmbly noreply address with a configurable Reply-To. Every message is audit-logged below."
+                description="Send platform email from the Sendwell noreply address with a configurable Reply-To. Every message is audit-logged below."
             />
 
             <Section title="Compose" description="Sent from the platform noreply address. Replies go to the Reply-To when one is set.">

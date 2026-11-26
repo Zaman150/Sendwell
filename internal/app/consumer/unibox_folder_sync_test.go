@@ -21,7 +21,7 @@ func TestFolderUpdateFollowsOnlyProviderMoves(t *testing.T) {
 		{"archived in Gmail", models.FolderInbox, models.FolderInbox, models.FolderArchive, models.FolderArchive},
 		{"trashed in Gmail", models.FolderInbox, models.FolderInbox, models.FolderTrash, models.FolderTrash},
 		{"moved back to the inbox in Gmail", models.FolderArchive, models.FolderArchive, models.FolderInbox, models.FolderInbox},
-		{"filed in Warmbly, still in the Gmail inbox", models.FolderArchive, models.FolderInbox, models.FolderInbox, ""},
+		{"filed in Sendwell, still in the Gmail inbox", models.FolderArchive, models.FolderInbox, models.FolderInbox, ""},
 		{"unknown folder", models.FolderInbox, models.FolderInbox, "elsewhere", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

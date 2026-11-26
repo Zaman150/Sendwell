@@ -34,7 +34,7 @@ export default function ConnectPage() {
                         Warmbly Cloud no longer links self-hosted instances
                     </h1>
                     <p className="mt-3 text-[13.5px] leading-relaxed text-slate-500">
-                        Connections made earlier keep working, and Settings shows them under Linked instances. To warm mailboxes in the Warmbly pool,
+                        Connections made earlier keep working, and Settings shows them under Linked instances. To warm mailboxes in the Sendwell pool,
                         connect them to a workspace here.
                     </p>
                     <div className="mt-6 flex flex-wrap items-center gap-2">

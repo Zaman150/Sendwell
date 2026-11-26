@@ -86,15 +86,15 @@ export function VersionPill() {
     let tone = available ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-white/70 text-slate-500 border-slate-200";
     let title = available
         ? isAdmin
-            ? `Warmbly ${latest ?? "newer"} is available; this instance runs ${running}. Click to update.`
+            ? `Sendwell ${latest ?? "newer"} is available; this instance runs ${running}. Click to update.`
             : needsMFA
-              ? `Warmbly ${latest ?? "newer"} is available; this instance runs ${running}. Updating needs a session with two-factor authentication.`
-              : `Warmbly ${latest ?? "newer"} is available; this instance runs ${running}. Ask a platform admin to update.`
+              ? `Sendwell ${latest ?? "newer"} is available; this instance runs ${running}. Updating needs a session with two-factor authentication.`
+              : `Sendwell ${latest ?? "newer"} is available; this instance runs ${running}. Ask a platform admin to update.`
         : isAdmin
-          ? `Warmbly ${running}, up to date. Click for details.`
+          ? `Sendwell ${running}, up to date. Click for details.`
           : needsMFA
-            ? `Warmbly ${running}, up to date. Update details need a session with two-factor authentication.`
-            : `Warmbly ${running}, up to date.`;
+            ? `Sendwell ${running}, up to date. Update details need a session with two-factor authentication.`
+            : `Sendwell ${running}, up to date.`;
 
     if (isAdmin && (updating || restarting)) {
         label = restarting ? "Reconnecting" : "Updating";

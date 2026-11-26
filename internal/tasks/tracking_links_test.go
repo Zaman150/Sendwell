@@ -168,7 +168,7 @@ func TestTrackLinksOnlyTouchesAnchors(t *testing.T) {
 func TestCampaignUTMDefaults(t *testing.T) {
 	c := &models.Campaign{Name: "Q3 Outbound: Fintech!", UTMTracking: true}
 	p := CampaignUTM(c)
-	if p == nil || p.Source != "warmbly" || p.Medium != "email" || p.Campaign != "q3_outbound_fintech" {
+	if p == nil || p.Source != "sendwell" || p.Medium != "email" || p.Campaign != "q3_outbound_fintech" {
 		t.Fatalf("unexpected defaults: %+v", p)
 	}
 	c.UTMSource, c.UTMCampaign = " acme ", "launch"

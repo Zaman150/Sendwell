@@ -249,7 +249,7 @@ func mapCampaign(c campaign) outreachsource.Campaign {
 	if len(c.Sequences) > 0 {
 		for _, s := range c.Sequences[0].Steps {
 			if s.Type != "" && s.Type != "email" {
-				out.UnmappedNotes = append(out.UnmappedNotes, fmt.Sprintf("A %q step was left out because Warmbly sends email steps only.", s.Type))
+				out.UnmappedNotes = append(out.UnmappedNotes, fmt.Sprintf("A %q step was left out because Sendwell sends email steps only.", s.Type))
 			}
 		}
 	}
@@ -273,16 +273,16 @@ func mapCampaign(c campaign) outreachsource.Campaign {
 	}
 	out.Schedule = mapSchedule(c, &out)
 	if len(dropped) > 0 {
-		out.UnmappedNotes = append(out.UnmappedNotes, "The {{accountSignature}} token was removed because Warmbly adds each mailbox's signature itself.")
+		out.UnmappedNotes = append(out.UnmappedNotes, "The {{accountSignature}} token was removed because Sendwell adds each mailbox's signature itself.")
 	}
 	if liquid {
-		out.UnmappedNotes = append(out.UnmappedNotes, "Liquid conditions ({% %}) were copied as written and need rewriting in Warmbly's template syntax.")
+		out.UnmappedNotes = append(out.UnmappedNotes, "Liquid conditions ({% %}) were copied as written and need rewriting in Sendwell's template syntax.")
 	}
 	if leftover {
 		out.UnmappedNotes = append(out.UnmappedNotes, "Some nested spintax or chained fallbacks could not be translated and need checking.")
 	}
 	if c.FirstEmailTextOnly != nil && *c.FirstEmailTextOnly && !out.PlainText {
-		out.UnmappedNotes = append(out.UnmappedNotes, "The first email was sent as plain text in Instantly; Warmbly sends it like the other steps.")
+		out.UnmappedNotes = append(out.UnmappedNotes, "The first email was sent as plain text in Instantly; Sendwell sends it like the other steps.")
 	}
 	if c.StopForCompany != nil && *c.StopForCompany {
 		out.UnmappedNotes = append(out.UnmappedNotes, "Stopping the whole company when one lead replies was not brought over.")

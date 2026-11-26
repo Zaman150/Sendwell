@@ -32,7 +32,7 @@ const (
 	reactWorking     = "eyes"
 	reactDone        = "white_check_mark"
 	// The dashboard gates the assistant on use_ai; Slack answers to the same rule.
-	errNoAIAnswer = "Your Warmbly role does not include the AI assistant. Ask a workspace admin for AI access."
+	errNoAIAnswer = "Your Sendwell role does not include the AI assistant. Ask a workspace admin for AI access."
 )
 
 // agentTurn is one assistant run inside a Slack thread.
@@ -114,7 +114,7 @@ func (s *Service) getDraft(ctx context.Context, orgID uuid.UUID, threadID string
 // runTurn answers one message in a thread, one run per thread at a time.
 func (s *Service) runTurn(ctx context.Context, t agentTurn) {
 	if s.agent == nil {
-		s.say(ctx, t.token, t.channel, t.threadTS, "The Warmbly assistant is not available on this Warmbly instance.")
+		s.say(ctx, t.token, t.channel, t.threadTS, "The Sendwell assistant is not available on this Sendwell instance.")
 		return
 	}
 	if !t.inv.OrgPerms.HasPermission(models.PermUseAI) {
@@ -336,7 +336,7 @@ type pendingApprovalInfo struct {
 func riskLabel(risk string) string {
 	switch risk {
 	case riskWrite:
-		return "Changes data in Warmbly"
+		return "Changes data in Sendwell"
 	case "send":
 		return "Sends email"
 	}
@@ -431,8 +431,8 @@ func approvalCard(channel, threadTS string, rowID, sessionID uuid.UUID, a pendin
 	details, truncated := approvalDetails(a)
 	bl := append([]Block{sectionBlock(text)}, details...)
 	if truncated {
-		bl = append(bl, contextBlock("Some of this is cut off here. Open the conversation in Warmbly to read all of it before you decide."))
-		btns = append(btns, urlButton("Open in Warmbly", sessionURL(sessionID)))
+		bl = append(bl, contextBlock("Some of this is cut off here. Open the conversation in Sendwell to read all of it before you decide."))
+		btns = append(btns, urlButton("Open in Sendwell", sessionURL(sessionID)))
 	}
 	bl = append(bl, actionsBlock(btns...))
 	return Message{
@@ -711,14 +711,14 @@ func (r *renderer) build() Message {
 		}
 	}
 	if r.final && truncated {
-		bl = append(bl, buttonsBlock(urlButton("Continue in Warmbly", sessionURL(r.sessionID))))
+		bl = append(bl, buttonsBlock(urlButton("Continue in Sendwell", sessionURL(r.sessionID))))
 	}
 	fallback := toMrkdwn(answer)
 	if fallback == "" {
 		fallback = r.errMsg
 	}
 	if fallback == "" {
-		fallback = "Warmbly is thinking…"
+		fallback = "Sendwell is thinking…"
 	}
 	return Message{Text: truncateRunes(fallback, maxFallbackText), Blocks: blocks(bl...)}
 }

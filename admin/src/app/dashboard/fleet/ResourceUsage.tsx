@@ -3,7 +3,7 @@ import type { NodeUsage } from "@/lib/api/client/admin/fleetNodes";
 export function ResourceUsage({ usage, kind, live }: { usage?: NodeUsage; kind: "cpu" | "memory" | "resident"; live: boolean }) {
     if (!live) return <span className="text-subtle-foreground" title="The last heartbeat is stale or the node is stopped">Stale</span>;
     if (kind === "resident") {
-        return <span className="tabular-nums" title="Resident memory of the Warmbly process, not Go heap allocation">{usage?.resident_mb == null ? "Unavailable" : `${usage.resident_mb.toLocaleString()} MiB`}</span>;
+        return <span className="tabular-nums" title="Resident memory of the Sendwell process, not Go heap allocation">{usage?.resident_mb == null ? "Unavailable" : `${usage.resident_mb.toLocaleString()} MiB`}</span>;
     }
     const scope = kind === "cpu" ? usage?.cpu_scope : usage?.memory_scope;
     const used = usage?.memory_used_mb;

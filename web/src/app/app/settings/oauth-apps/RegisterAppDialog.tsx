@@ -341,7 +341,7 @@ export default function RegisterAppDialog({ onClose }: { onClose: () => void }) 
                                             <div>
                                                 <Label>Return address</Label>
                                                 <p className="-mt-0.5 mb-1.5 text-[11.5px] text-slate-400">
-                                                    Where Warmbly sends people after they approve. Matched exactly, so add each one you use.
+                                                    Where Sendwell sends people after they approve. Matched exactly, so add each one you use.
                                                 </p>
                                                 <div className="flex flex-col gap-1.5">
                                                     {redirects.map((r, i) => (
@@ -385,7 +385,7 @@ export default function RegisterAppDialog({ onClose }: { onClose: () => void }) 
                                         <>
                                             <div className="flex items-start gap-3">
                                                 <div className="min-w-0 flex-1">
-                                                    <div className="text-[12.5px] font-medium text-slate-900">Send Warmbly events to your app</div>
+                                                    <div className="text-[12.5px] font-medium text-slate-900">Send Sendwell events to your app</div>
                                                     <p className="text-[11.5px] text-slate-500 leading-relaxed">
                                                         Each workspace that connects gets its own signed stream, limited to what it approved. You can turn this on later.
                                                     </p>
@@ -579,7 +579,7 @@ function Credentials({
                         <CopyButton value={authorizeUrl} />
                     </div>
                 </div>
-                <HelpLink href="https://docs.warmbly.com/api/oauth/" className="self-start text-[12px] text-sky-700 hover:text-sky-800" portalLabel="Get help">
+                <HelpLink href="https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs" className="self-start text-[12px] text-sky-700 hover:text-sky-800" portalLabel="Get help">
                     Read the OAuth guide
                 </HelpLink>
             </div>

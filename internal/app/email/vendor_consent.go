@@ -38,7 +38,7 @@ func vendorConsentKey(state string) string {
 // Refusals of a vendor-completed sign-in, shown on the callback page.
 var (
 	ErrVendorConsentState = errx.NewWithIdentifier(errx.BadRequest, "vendor_consent_expired",
-		"This sign-in link has expired or was already used. Warmbly asks the vendor again, or the mailbox can be signed in from the import.")
+		"This sign-in link has expired or was already used. Sendwell asks the vendor again, or the mailbox can be signed in from the import.")
 	ErrVendorConsentWrongMailbox = errx.NewWithIdentifier(errx.Conflict, "vendor_consent_wrong_mailbox",
 		"The account that signed in is not the mailbox this link was made for, so nothing was connected.")
 	ErrVendorConsentDeclined = errx.NewWithIdentifier(errx.BadRequest, "vendor_consent_declined",
@@ -173,7 +173,7 @@ func (s *emailService) FinishVendorConsent(ctx context.Context, code, state, pro
 	if xerr != nil {
 		reason = xerr.Message
 		if xerr.Code == errx.Internal {
-			reason = "Warmbly could not finish the sign-in on its side."
+			reason = "Sendwell could not finish the sign-in on its side."
 		}
 		log.Info().Str("organization_id", sess.OrganizationID.String()).Str("import_id", sess.ImportID.String()).
 			Int("line", sess.Line).Bool("reconnect", sess.EmailAccountID != nil).Str("reason", xerr.ResponseCode()).

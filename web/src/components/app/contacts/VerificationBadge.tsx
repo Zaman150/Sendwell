@@ -27,7 +27,7 @@ const SUB_LABEL: Record<string, string> = {
 };
 
 const SOURCE_LABEL: Record<string, string> = {
-    probe: "checked by Warmbly's built-in check",
+    probe: "checked by Sendwell's built-in check",
     provider: "verified with a verification service",
     imported: "imported with the list",
     manual: "marked by a teammate",

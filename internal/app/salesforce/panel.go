@@ -337,7 +337,7 @@ func (s *Service) related(ctx context.Context, c *conn, l models.SalesforceRecor
 			tasks = append(tasks, PanelTask{
 				ID: id, Subject: r.String("Subject"), Date: r.String("ActivityDate"), Status: r.String("Status"),
 				OwnerName: r.String("Owner.Name"), URL: c.recordURL(id),
-				FromWarmbly: strings.HasSuffix(strings.TrimSpace(r.String("Description")), "Logged by Warmbly"),
+				FromWarmbly: strings.HasSuffix(strings.TrimSpace(r.String("Description")), "Logged by Sendwell"),
 			})
 		}
 	}

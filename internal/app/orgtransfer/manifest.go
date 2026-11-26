@@ -132,7 +132,7 @@ func (m *Manifest) Info() *models.OrgArchiveInfo {
 // cannot read, before any of it is applied.
 func (m *Manifest) Validate() error {
 	if m.Kind != ArchiveKind {
-		return fmt.Errorf("not a Warmbly organization archive (found kind %q)", m.Kind)
+		return fmt.Errorf("not a Sendwell organization archive (found kind %q)", m.Kind)
 	}
 	if m.FormatVersion <= 0 {
 		return fmt.Errorf("archive has no format version")

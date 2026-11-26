@@ -55,7 +55,7 @@ func translate(s string) translated {
 	})
 	if dayRE.MatchString(s) {
 		s = dayRE.ReplaceAllString(s, "")
-		out.notes = append(out.notes, "QuickMail's day of the week attributes have no Warmbly equivalent and were removed.")
+		out.notes = append(out.notes, "QuickMail's day of the week attributes have no Sendwell equivalent and were removed.")
 	}
 	if strings.Contains(s, "{%") {
 		out.notes = append(out.notes, "QuickMail's Liquid conditions are kept as written and need rewriting by hand.")
@@ -95,7 +95,7 @@ func translate(s string) translated {
 	}
 	t := outreachsource.Translate(s, dialect)
 	if len(t.Dropped) > 0 {
-		out.notes = append(out.notes, "The inbox signature token was removed; Warmbly adds the mailbox signature itself.")
+		out.notes = append(out.notes, "The inbox signature token was removed; Sendwell adds the mailbox signature itself.")
 	}
 	out.text = t.Text
 	return out

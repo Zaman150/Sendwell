@@ -65,7 +65,7 @@ func TestCleanupFilesTheLeakOutOfTheCustomersOwnMailbox(t *testing.T) {
 		Publisher:        pub,
 		EmailRepository: backfillEmailRepo{account: &models.Email{
 			ID: e.Message.EmailID, WorkerID: &worker,
-			WarmupPlacement: models.WarmupPlacementFolder, WarmupFolder: "Warmbly",
+			WarmupPlacement: models.WarmupPlacementFolder, WarmupFolder: "Sendwell",
 		}},
 	}
 
@@ -91,8 +91,8 @@ func TestCleanupFilesTheLeakOutOfTheCustomersOwnMailbox(t *testing.T) {
 	if got.GmailID != "gm-1" || got.RFCMessageID != "<leak@test.local>" || got.MailboxFolder != "INBOX" {
 		t.Errorf("locators lost: gmail=%q rfc=%q folder=%q", got.GmailID, got.RFCMessageID, got.MailboxFolder)
 	}
-	if got.Placement != models.WarmupPlacementFolder || got.TargetFolder != "Warmbly" {
-		t.Errorf("filing = %q/%q, want folder/Warmbly", got.Placement, got.TargetFolder)
+	if got.Placement != models.WarmupPlacementFolder || got.TargetFolder != "Sendwell" {
+		t.Errorf("filing = %q/%q, want folder/Sendwell", got.Placement, got.TargetFolder)
 	}
 }
 

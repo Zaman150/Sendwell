@@ -30,7 +30,7 @@ const PIPEDRIVE_POINTS = [
     {
         icon: BriefcaseIcon,
         title: "Deals, activities and notes live in Pipedrive",
-        body: "Create or edit them in Warmbly and the change lands in Pipedrive. Edits in Pipedrive show up here within seconds.",
+        body: "Create or edit them in Sendwell and the change lands in Pipedrive. Edits in Pipedrive show up here within seconds.",
     },
     {
         icon: UserRoundIcon,
@@ -40,7 +40,7 @@ const PIPEDRIVE_POINTS = [
     {
         icon: OctagonPauseIcon,
         title: "Campaigns stop when a deal opens",
-        body: "When a deal opens or someone is labeled a customer in Pipedrive, Warmbly stops emailing them.",
+        body: "When a deal opens or someone is labeled a customer in Pipedrive, Sendwell stops emailing them.",
     },
     {
         icon: ListPlusIcon,
@@ -58,7 +58,7 @@ const HUBSPOT_POINTS = [
     {
         icon: BriefcaseIcon,
         title: "Deals, tasks and notes live in HubSpot",
-        body: "Create or edit them in Warmbly and the change lands in HubSpot. Edits in HubSpot show up here.",
+        body: "Create or edit them in Sendwell and the change lands in HubSpot. Edits in HubSpot show up here.",
     },
     {
         icon: UserRoundIcon,
@@ -68,7 +68,7 @@ const HUBSPOT_POINTS = [
     {
         icon: OctagonPauseIcon,
         title: "Campaigns stop when a deal opens",
-        body: "When HubSpot says a contact moved on, Warmbly stops emailing them. No awkward follow-ups.",
+        body: "When HubSpot says a contact moved on, Sendwell stops emailing them. No awkward follow-ups.",
     },
     {
         icon: ListPlusIcon,
@@ -111,8 +111,8 @@ export default function Hero() {
                 </div>
             </div>
             <p className="mt-4 text-[13px] text-slate-600 leading-relaxed max-w-xl">
-                Connect {crm.name} and Warmbly works on your {crm.name} records instead of keeping its own. Your team keeps
-                one source of truth, and every email Warmbly sends shows up where your sales team already looks.
+                Connect {crm.name} and Sendwell works on your {crm.name} records instead of keeping its own. Your team keeps
+                one source of truth, and every email Sendwell sends shows up where your sales team already looks.
             </p>
 
             <ul className="mt-7 grid sm:grid-cols-2 gap-px bg-slate-200/70 rounded-md border border-slate-200 overflow-hidden">

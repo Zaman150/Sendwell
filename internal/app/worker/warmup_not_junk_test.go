@@ -48,7 +48,7 @@ func runImap(t *testing.T, arrived string, placement string, actions ...string) 
 	}
 	action := models.WarmupEmailAction{
 		EmailID: uuid.New(), UID: 41, MailboxFolder: arrived, MailboxUIDValidity: validity,
-		Placement: placement, TargetFolder: "Warmbly", Actions: actions,
+		Placement: placement, TargetFolder: "Sendwell", Actions: actions,
 	}
 	if err := (&WorkerService{}).runImapWarmupActions(context.Background(), mail, action, nil); err != nil {
 		t.Fatalf("run: %v", err)
@@ -61,7 +61,7 @@ func runImap(t *testing.T, arrived string, placement string, actions ...string) 
 func TestImapWarmupMarksNotJunkBeforeLeavingJunk(t *testing.T) {
 	t.Run("filed out of junk", func(t *testing.T) {
 		got := runImap(t, "Junk", models.WarmupPlacementFolder, models.WarmupActionFile, models.WarmupActionRescueFromSpam)
-		want := []string{"not_junk Junk 41", "move Junk>Warmbly 41"}
+		want := []string{"not_junk Junk 41", "move Junk>Sendwell 41"}
 		if !slices.Equal(got, want) {
 			t.Errorf("calls = %v, want %v", got, want)
 		}
@@ -75,7 +75,7 @@ func TestImapWarmupMarksNotJunkBeforeLeavingJunk(t *testing.T) {
 	})
 	t.Run("mail that reached the inbox is left unmarked", func(t *testing.T) {
 		got := runImap(t, "INBOX", models.WarmupPlacementFolder, models.WarmupActionFile, models.WarmupActionRescueFromSpam)
-		want := []string{"move INBOX>Warmbly 41"}
+		want := []string{"move INBOX>Sendwell 41"}
 		if !slices.Equal(got, want) {
 			t.Errorf("calls = %v, want %v", got, want)
 		}

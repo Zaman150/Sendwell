@@ -252,7 +252,7 @@ func (s *Service) logEmail(ctx context.Context, o *org, job *models.CRMSyncJob) 
 		if campaign != "" {
 			head.WriteString("<br><b>Campaign:</b> " + html.EscapeString(campaign))
 		}
-		head.WriteString("<br><i>Logged by Warmbly</i></p>")
+		head.WriteString("<br><i>Logged by Sendwell</i></p>")
 		body := map[string]any{
 			"subject":      truncateRunes(title, 250),
 			"type":         "email",
@@ -504,7 +504,7 @@ func (s *Service) logEvent(ctx context.Context, o *org, job *models.CRMSyncJob) 
 	case "unsubscribe":
 		values[fieldStatus] = statusUnsubscribed
 		if o.Config.Activity.Unsubscribes {
-			note := map[string]any{"content": "Unsubscribed from Warmbly outreach.", "person_id": extID(ext)}
+			note := map[string]any{"content": "Unsubscribed from Sendwell outreach.", "person_id": extID(ext)}
 			if rec != nil && rec.CompanyExternalID != "" {
 				note["org_id"] = extID(rec.CompanyExternalID)
 			}

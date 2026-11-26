@@ -134,7 +134,7 @@ func (s *service) PushContacts(ctx context.Context, orgID, connID uuid.UUID, con
 		var aerr error
 		switch conn.Provider {
 		case models.IntegrationHubSpot:
-			aerr = hubspotUpsertContact(ctx, token, ct.Email, props, "Synced from Warmbly")
+			aerr = hubspotUpsertContact(ctx, token, ct.Email, props, "Synced from Sendwell")
 		case models.IntegrationPipedrive:
 			aerr = pipedriveUpsertPerson(ctx, pipedriveBase(conn), token, ct.Email, props)
 		case models.IntegrationClose:

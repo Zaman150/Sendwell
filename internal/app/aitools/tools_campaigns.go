@@ -70,7 +70,7 @@ func (d Deps) registerCampaignTools(r *Registry) {
 
 	r.Register(Tool{
 		Name:        "set_lead_hold",
-		Description: "Hold or resume ONE contact's flow inside ONE campaign. Use this, not an unsubscribe and not the suppression list, when someone should simply not be emailed for a while: a hold leaves the contact subscribed and a lead of the campaign, and the sequence picks up where it stopped. Warmbly already holds a lead by itself when the recipient answers with an out-of-office auto-reply, so a lead whose status is 'paused' for that reason needs nothing. Requires user approval.",
+		Description: "Hold or resume ONE contact's flow inside ONE campaign. Use this, not an unsubscribe and not the suppression list, when someone should simply not be emailed for a while: a hold leaves the contact subscribed and a lead of the campaign, and the sequence picks up where it stopped. Sendwell already holds a lead by itself when the recipient answers with an out-of-office auto-reply, so a lead whose status is 'paused' for that reason needs nothing. Requires user approval.",
 		InputSchema: objectSchema(map[string]any{
 			"campaign_id": strProp("The campaign's UUID."),
 			"contact_id":  strProp("The contact's UUID. Must already be a lead of the campaign."),

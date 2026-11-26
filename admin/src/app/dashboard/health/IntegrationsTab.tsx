@@ -262,7 +262,7 @@ function ConnectionForm({ conn }: { conn: StoreConnection }) {
             )}
 
             <div className="space-y-1.5">
-                <Label htmlFor="graphkit-webhook">Warmbly webhook URL</Label>
+                <Label htmlFor="graphkit-webhook">Sendwell webhook URL</Label>
                 <div className="flex items-center gap-2">
                     <Input id="graphkit-webhook" value={conn.webhook_url} readOnly className="font-mono text-[12.5px]" onFocus={(e) => e.target.select()} />
                     <CopyButton value={conn.webhook_url} />

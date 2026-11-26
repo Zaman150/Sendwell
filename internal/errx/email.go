@@ -186,19 +186,19 @@ const (
 	mailServerUnreachablePrefix       = "The connection to the mail server could not be established (%s: %s). "
 	mailServerUnreachableHint         = "The server may be offline or blocking the connection."
 	// MailPrivateHostHint is what a mailbox owner reads when its server resolves to a private address.
-	MailPrivateHostHint = "The server's host name points to a private network address, and Warmbly only connects mailboxes to public addresses. Use the host name your provider gives for connecting from outside your network."
+	MailPrivateHostHint = "The server's host name points to a private network address, and Sendwell only connects mailboxes to public addresses. Use the host name your provider gives for connecting from outside your network."
 	// MailCertificateHint is what a mailbox owner reads when its server's certificate did not verify.
 	MailCertificateHint = "The server's certificate is not one a recognised certificate authority vouches for, has expired, or is for another host name. Use the host name the certificate is issued for. For a server with its own certificate, choose Update credentials on the mailbox and trust the certificate when the test offers it."
 	// MailCleartextAuthMessage is the refusal to sign in over a link that is not encrypted.
-	MailCleartextAuthMessage = "This mail server only offers sign-in over an unencrypted connection, and Warmbly never sends a mailbox password unencrypted. Use the server's SSL/TLS port (usually 465) or a port that offers STARTTLS (usually 587)."
+	MailCleartextAuthMessage = "This mail server only offers sign-in over an unencrypted connection, and Sendwell never sends a mailbox password unencrypted. Use the server's SSL/TLS port (usually 465) or a port that offers STARTTLS (usually 587)."
 	// MailServerThrottlingMessage replaces the generic connection text when the server limited this worker's address.
-	MailServerThrottlingMessage = "The mail server temporarily refused new connections or sign-ins from Warmbly's sending address, which providers do when many mailboxes they host connect from the same address. Warmbly now spaces its connections to this server and retries on its own; nothing needs to change on the mailbox."
+	MailServerThrottlingMessage = "The mail server temporarily refused new connections or sign-ins from Sendwell's sending address, which providers do when many mailboxes they host connect from the same address. Sendwell now spaces its connections to this server and retries on its own; nothing needs to change on the mailbox."
 	// MailServerPacedMessage is a send held back without contacting a server that is limiting Warmbly's address.
-	MailServerPacedMessage = "Not sent yet: this mailbox's mail server is limiting connections from Warmbly's sending address, so Warmbly is holding the send briefly instead of adding to them. It is retried automatically."
+	MailServerPacedMessage = "Not sent yet: this mailbox's mail server is limiting connections from Sendwell's sending address, so Sendwell is holding the send briefly instead of adding to them. It is retried automatically."
 	// MailWrongServerHint opens the message for a provider saying the account lives on another of its servers.
 	MailWrongServerHint = "The mail server refused the sign-in because this mailbox's account is hosted on a different server of the same provider."
 	// MailNoSTARTTLSHint is what a mailbox owner reads when the port offers no encryption.
-	MailNoSTARTTLSHint = "The server offers no STARTTLS on this port, and Warmbly only signs in over an encrypted connection. Use the server's SSL/TLS port (usually 465) or a port that offers STARTTLS (usually 587)."
+	MailNoSTARTTLSHint = "The server offers no STARTTLS on this port, and Sendwell only signs in over an encrypted connection. Use the server's SSL/TLS port (usually 465) or a port that offers STARTTLS (usually 587)."
 )
 
 // connectionHints are the reasons with something more specific to say than the default.
@@ -272,7 +272,7 @@ var (
 		return MError(
 			MailErrorWarning,
 			MailErrorCodeServerUnreachable,
-			fmt.Sprintf("Warmbly's sending network currently blocks outbound port 465, so it could not reach %s, and the server did not answer on port 587 either. The block is on the sending side, not on your mail server. Sending resumes on its own once the port is open; if your server can also accept submission on port 587 with STARTTLS, turning that on gets this mailbox sending now.", addr),
+			fmt.Sprintf("Sendwell's sending network currently blocks outbound port 465, so it could not reach %s, and the server did not answer on port 587 either. The block is on the sending side, not on your mail server. Sending resumes on its own once the port is open; if your server can also accept submission on port 587 with STARTTLS, turning that on gets this mailbox sending now.", addr),
 			MailErrorResolveMethodRetry,
 		)
 	}
@@ -282,7 +282,7 @@ var (
 		if h := int(silentFor.Hours()); h%24 == 0 {
 			span = fmt.Sprintf("%d days", h/24)
 		}
-		return MError(MailErrorCritical, MailErrorCodeMailboxUnreachable, fmt.Sprintf("Warmbly could not connect to this mailbox's mail server for %s, so it switched the mailbox off and stopped retrying. The server no longer answers, or no longer accepts connections from Warmbly.", span), MailErrorResolveMethodReload)
+		return MError(MailErrorCritical, MailErrorCodeMailboxUnreachable, fmt.Sprintf("Sendwell could not connect to this mailbox's mail server for %s, so it switched the mailbox off and stopped retrying. The server no longer answers, or no longer accepts connections from Sendwell.", span), MailErrorResolveMethodReload)
 	}
 	ErrMailResourceNotFound      = MError(MailErrorWarning, MailErrorCodeNotFound, "The mail server does not have the folder or message that was requested.", MailErrorResolveMethodRetry)
 	ErrMailCondStoreNotSupported = MError(MailErrorCritical, MailErrorCodeUnsupported, "The mail server does not support the required CONDSTORE extension. Synchronization cannot continue.", MailErrorResolveMethodReload)
@@ -370,7 +370,7 @@ var (
 	ErrMailInsecureRemoteHost = MError(
 		MailErrorCritical,
 		MailErrorCodeInsecureRemoteHost,
-		"This mailbox is set to connect without encryption, which Warmbly only does to a mail server on the same machine as the worker. Point it at localhost or choose SSL/TLS or STARTTLS.",
+		"This mailbox is set to connect without encryption, which Sendwell only does to a mail server on the same machine as the worker. Point it at localhost or choose SSL/TLS or STARTTLS.",
 		MailErrorResolveMethodReload,
 	)
 	// ErrMailCleartextAuth is our own refusal to put a password on an
@@ -405,7 +405,7 @@ var (
 		return MError(
 			MailErrorWarning,
 			MailErrorCodeTLSCertificateChanged,
-			fmt.Sprintf("The %s server's certificate changed since it was confirmed for this mailbox, so Warmbly did not connect. If the server's owner replaced it, re-confirm the certificate under Settings > Server certificates on the mailbox.", server),
+			fmt.Sprintf("The %s server's certificate changed since it was confirmed for this mailbox, so Sendwell did not connect. If the server's owner replaced it, re-confirm the certificate under Settings > Server certificates on the mailbox.", server),
 			MailErrorResolveMethodReload,
 		)
 	}
@@ -413,7 +413,7 @@ var (
 		return MError(
 			MailErrorWarning,
 			MailErrorCodeTLSCertificateUnconfirmed,
-			fmt.Sprintf("This mailbox trusts its %s server without a certificate authority, but the server's certificate has not been confirmed yet, so Warmbly did not connect. Confirm it under Settings > Server certificates on the mailbox.", server),
+			fmt.Sprintf("This mailbox trusts its %s server without a certificate authority, but the server's certificate has not been confirmed yet, so Sendwell did not connect. Confirm it under Settings > Server certificates on the mailbox.", server),
 			MailErrorResolveMethodReload,
 		)
 	}
@@ -475,7 +475,7 @@ func (e *MailError) GetUserErrorInfo() UserErrorInfo {
 		info.ActionRequired = "Check what is delivering mail into this mailbox, then reactivate it under Mailboxes"
 	case MailErrorCodeMailboxUnreachable:
 		info.Title = "Switched off: server unreachable"
-		info.ActionRequired = "If the mailbox was deleted, remove it from Warmbly. If it still exists, make sure its server is online and accepts Warmbly's connections, then switch the mailbox back on"
+		info.ActionRequired = "If the mailbox was deleted, remove it from Sendwell. If it still exists, make sure its server is online and accepts Sendwell's connections, then switch the mailbox back on"
 	case MailErrorCodeSyncFairUse:
 		info.Title = "Sync stopped: fair use"
 		info.ActionRequired = "Reduce the volume landing in this mailbox or ask your administrator to raise the sync budget, then reactivate it"
@@ -493,7 +493,7 @@ func (e *MailError) GetUserErrorInfo() UserErrorInfo {
 		info.ActionRequired = "The receiving server rejected this message outright. The reason it gave is in the message above."
 	case MailErrorCodeAuthUnsupported:
 		info.Title = "Sign-in method not supported"
-		info.ActionRequired = "This server asks for an authentication method Warmbly does not support. An app password, or the provider's documented SMTP host, usually works."
+		info.ActionRequired = "This server asks for an authentication method Sendwell does not support. An app password, or the provider's documented SMTP host, usually works."
 		if strings.HasPrefix(e.Message, MailCleartextAuthMessage) {
 			info.Title = "Encrypted sign-in not offered"
 			info.ActionRequired = "Choose Update credentials on the mailbox and use the server's SSL/TLS port or a port that offers STARTTLS"

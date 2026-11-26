@@ -107,7 +107,7 @@ func TestHandTypedReplyInAWarmupThreadStaysOutOfTheInbox(t *testing.T) {
 			repo := &threadReplyRepo{turns: tc.turns}
 			inbox := &warmupInboxRepo{}
 			pub := &backfillPublisher{}
-			account := &models.Email{WorkerID: &worker, WarmupPlacement: tc.placement, WarmupFolder: "Warmbly"}
+			account := &models.Email{WorkerID: &worker, WarmupPlacement: tc.placement, WarmupFolder: "Sendwell"}
 			s := &JobsService{WarmupRepo: repo, UniboxRepository: inbox, Publisher: pub, EmailRepository: backfillEmailRepo{account: account}}
 			e := handTypedReply(tc.inReplyTo...)
 			if err := s.ingestNewEmail(context.Background(), e); err != nil {
@@ -140,7 +140,7 @@ func TestHandTypedReplyInAWarmupThreadStaysOutOfTheInbox(t *testing.T) {
 				t.Fatalf("published %d actions to %v, want one to the mailbox's worker", len(pub.actions), pub.workers)
 			}
 			a := pub.actions[0]
-			if !reflect.DeepEqual(a.Actions, []string{models.WarmupActionFile}) || a.TargetFolder != "Warmbly" || a.Placement != models.WarmupPlacementFolder {
+			if !reflect.DeepEqual(a.Actions, []string{models.WarmupActionFile}) || a.TargetFolder != "Sendwell" || a.Placement != models.WarmupPlacementFolder {
 				t.Fatalf("action = %+v, want filing only into the warmup folder", a)
 			}
 			if a.EmailID != e.Message.EmailID || a.GmailID != "gm-9" || a.UID != 9 || a.MailboxUIDValidity != 3 || a.MailboxFolder != "INBOX" || a.RFCMessageID != "<reply-1@gmail.test>" {

@@ -460,7 +460,7 @@ func mapSteps(steps []step) ([]source.Step, []string) {
 		out = append(out, ms)
 	}
 	if dropped {
-		notes = append(notes, "Signature tags were removed; Warmbly adds the mailbox signature itself.")
+		notes = append(notes, "Signature tags were removed; Sendwell adds the mailbox signature itself.")
 	}
 	if preheader {
 		notes = append(notes, "Email preheaders are not brought over.")

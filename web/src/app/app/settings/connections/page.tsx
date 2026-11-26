@@ -44,7 +44,7 @@ export default function ConnectionsSettingsPage() {
     return (
         <SectionShell
             title="Connections"
-            description="Connect external MCP servers to give Remie extra tools. Warmbly discovers each server's tools; you review and enable them. Remie always asks before running an external tool, except a tool you pick as the workspace's web search."
+            description="Connect external MCP servers to give Remie extra tools. Sendwell discovers each server's tools; you review and enable them. Remie always asks before running an external tool, except a tool you pick as the workspace's web search."
             actions={
                 canManage ? (
                     <button

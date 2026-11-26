@@ -38,7 +38,7 @@ var brokerConsentPage = template.Must(template.New("broker-consent").Parse(`<!do
 </style></head>
 <body><div class="wrap"><div class="card">
   <p class="h">Connect a {{.Provider}} mailbox to Warmbly Cloud</p>
-  <p class="t">The self-hosted Warmbly instance at <span class="m">{{.Host}}</span>{{if .Name}} ({{.Name}}){{end}} asked to connect a mailbox through Warmbly Cloud.</p>
+  <p class="t">The self-hosted Sendwell instance at <span class="m">{{.Host}}</span>{{if .Name}} ({{.Name}}){{end}} asked to connect a mailbox through Warmbly Cloud.</p>
   <p class="t">If you continue and sign in, the mailbox is added to the Warmbly Cloud workspace <strong>{{if .Workspace}}{{.Workspace}}{{else}}linked to that instance{{end}}</strong>, and that instance can send and read mail as it.</p>
   <p class="w">Only continue if you started this yourself, from that instance. If someone sent you this link, close this tab.</p>
   <form method="post" action="{{.ContinueURL}}"><input type="hidden" name="state" value="{{.State}}"><input type="hidden" name="t" value="{{.Token}}"><button class="b" type="submit">Continue to {{.Provider}}</button></form>

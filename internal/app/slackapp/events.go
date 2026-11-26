@@ -102,7 +102,7 @@ func (s *Service) dispatchEvent(ctx context.Context, env *eventEnvelope) {
 			s.publishHome(ctx, env.TeamID, env.APIAppID, ev.User)
 		}
 	case "app_uninstalled":
-		s.revokeTeam(ctx, env.TeamID, models.IntegrationStatusDisconnected, "The Warmbly app was removed from Slack.")
+		s.revokeTeam(ctx, env.TeamID, models.IntegrationStatusDisconnected, "The Sendwell app was removed from Slack.")
 	case "tokens_revoked":
 		if len(ev.Tokens.Bot) > 0 {
 			s.revokeTeam(ctx, env.TeamID, models.IntegrationStatusReauthRequired, "Slack revoked the bot token: reconnect Slack.")
@@ -205,16 +205,16 @@ func (s *Service) tell(ctx context.Context, token, user string, q *ask, m Messag
 // question that came with it is held and answered once the link is made.
 func (s *Service) promptLink(ctx context.Context, a *actor, q *ask) {
 	if a.unknown {
-		s.tell(ctx, a.token, a.userID, q, plainMessage("I couldn't check your Warmbly account just now. Please try again in a moment."))
+		s.tell(ctx, a.token, a.userID, q, plainMessage("I couldn't check your Sendwell account just now. Please try again in a moment."))
 		return
 	}
 	if a.restricted {
-		s.tell(ctx, a.token, a.userID, q, plainMessage("Your Warmbly access is limited to selected campaigns and mailboxes, so I can't act for you here. Use the Warmbly dashboard instead."))
+		s.tell(ctx, a.token, a.userID, q, plainMessage("Your Sendwell access is limited to selected campaigns and mailboxes, so I can't act for you here. Use the Sendwell dashboard instead."))
 		return
 	}
 	lead := ""
 	if a.gone {
-		lead = "Your Warmbly membership changed, so this Slack account is no longer linked. Link it again to keep using Warmbly here."
+		lead = "Your Sendwell membership changed, so this Slack account is no longer linked. Link it again to keep using Sendwell here."
 	}
 	linkURL, code := s.mintLink(ctx, a.conn, a.teamID, a.userID)
 	held := code != "" && strings.TrimSpace(q.Text) != "" && s.holdAsk(ctx, a.conn.OrganizationID, code, q)
@@ -235,10 +235,10 @@ func (s *Service) promptLink(ctx context.Context, a *actor, q *ask) {
 		return
 	}
 	if !held {
-		s.tell(ctx, a.token, a.userID, q, plainMessage("I sent you a link in a DM to connect your Warmbly account."))
+		s.tell(ctx, a.token, a.userID, q, plainMessage("I sent you a link in a DM to connect your Sendwell account."))
 		return
 	}
-	note := plainMessage("<@" + a.userID + "> I need to know which Warmbly account is yours first. I sent you a link in a DM, and I'll answer here as soon as you've linked.")
+	note := plainMessage("<@" + a.userID + "> I need to know which Sendwell account is yours first. I sent you a link in a DM, and I'll answer here as soon as you've linked.")
 	note.Channel, note.ThreadTS = q.Channel, q.ThreadTS
 	if _, err := s.client.PostMessage(ctx, a.token, note); err != nil {
 		log.Warn().Err(err).Msg("slack: link note failed")
@@ -248,7 +248,7 @@ func (s *Service) promptLink(ctx context.Context, a *actor, q *ask) {
 func inboxContext(uniboxThreadID string) string {
 	b, _ := json.Marshal(uniboxThreadID)
 	return "This Slack thread is the team's discussion of the email conversation with thread_id " + string(b) +
-		" in the Warmbly unified inbox. When the question is about that conversation, read it with get_thread first. Never send email unless I explicitly ask.\n\n"
+		" in the Sendwell unified inbox. When the question is about that conversation, read it with get_thread first. Never send email unless I explicitly ask.\n\n"
 }
 
 // onUserMessage turns a DM, a mention or a thread follow-up into an ask.

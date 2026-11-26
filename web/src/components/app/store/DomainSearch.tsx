@@ -118,7 +118,7 @@ export default function DomainSearch({
                         className="overflow-hidden"
                     >
                         <p className="mt-3 text-[12px] text-slate-500 max-w-[60ch] leading-relaxed">
-                            Connect a domain registered elsewhere and buy mailboxes on it. Warmbly sets up mail and authentication once it is connected.
+                            Connect a domain registered elsewhere and buy mailboxes on it. Sendwell sets up mail and authentication once it is connected.
                         </p>
                         <OwnDomainPanel inCart={inOrder} onAdd={onToggleOwned} onBack={() => setOwn(false)} />
                     </motion.div>

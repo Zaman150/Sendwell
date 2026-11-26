@@ -33,7 +33,7 @@ func RegisterSlackTools(r *Registry, slack SlackControl, audit audit.AuditServic
 
 	r.Register(Tool{
 		Name:            "get_slack_settings",
-		Description:     "Read how Warmbly is set up in the connected Slack workspace: the default notification channel, per-category channels, the inbox channel and what it posts, and whether the assistant answers everywhere, only in DMs, or not at all. Channels are Slack channel ids; mention one as <#ID>.",
+		Description:     "Read how Sendwell is set up in the connected Slack workspace: the default notification channel, per-category channels, the inbox channel and what it posts, and whether the assistant answers everywhere, only in DMs, or not at all. Channels are Slack channel ids; mention one as <#ID>.",
 		InputSchema:     objectSchema(map[string]any{}),
 		Risk:            generation.RiskRead,
 		JWTOnly:         true,
@@ -43,7 +43,7 @@ func RegisterSlackTools(r *Registry, slack SlackControl, audit audit.AuditServic
 
 	r.Register(Tool{
 		Name: "update_slack_settings",
-		Description: "Change how Warmbly is set up in Slack. Only the fields you pass change. A channel is a Slack channel id (from the conversation, or from get_slack_settings) or a #name; an empty string clears it. " +
+		Description: "Change how Sendwell is set up in Slack. Only the fields you pass change. A channel is a Slack channel id (from the conversation, or from get_slack_settings) or a #name; an empty string clears it. " +
 			"Notification categories: " + strings.Join(slackCategoryNames(), ", ") + ". " +
 			"The inbox channel receives the unified inbox, one Slack thread per conversation, and everyone in it can read that mail: confirm the user means it.",
 		InputSchema: objectSchema(map[string]any{
@@ -243,7 +243,7 @@ func (d Deps) integrationConnectLink(ctx context.Context, _ Invocation, args jso
 	for _, e := range d.Automations.Catalog(ctx) {
 		if string(e.Provider) == p {
 			if !e.Configured {
-				return "", errors.New(e.Name + " is not set up on this Warmbly instance yet: an admin has to add its app credentials first")
+				return "", errors.New(e.Name + " is not set up on this Sendwell instance yet: an admin has to add its app credentials first")
 			}
 			return jsonResult(map[string]string{
 				"name": e.Name,

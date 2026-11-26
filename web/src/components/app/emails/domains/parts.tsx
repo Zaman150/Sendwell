@@ -73,7 +73,7 @@ export function Chip({ tone, children, title }: { tone: "emerald" | "amber" | "s
 
 const SUGGESTION_CHIP: Record<TrackingSuggestion["status"], { tone: "emerald" | "sky" | "slate"; label: string; title: string }> = {
     active: { tone: "emerald", label: "Active", title: "A mailbox on this domain already uses it, verified." },
-    found: { tone: "emerald", label: "Ready", title: "Its DNS already points at Warmbly, ready to use." },
+    found: { tone: "emerald", label: "Ready", title: "Its DNS already points at Sendwell, ready to use." },
     suggested: { tone: "slate", label: "Needs DNS", title: "Add its CNAME record; it switches on by itself once it resolves." },
 };
 

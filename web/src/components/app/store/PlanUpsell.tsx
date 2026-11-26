@@ -20,9 +20,9 @@ export default function PlanUpsell({ compact = false, className }: { compact?: b
                     <LayersIcon className="w-4 h-4" />
                 </span>
                 <div className="min-w-0">
-                    <p className="text-[13.5px] font-semibold text-slate-900">Buying mailboxes needs a Warmbly plan</p>
+                    <p className="text-[13.5px] font-semibold text-slate-900">Buying mailboxes needs a Sendwell plan</p>
                     <p className={cn("mt-1 text-[12px] text-slate-500 leading-relaxed", !compact && "max-w-[46ch]")}>
-                        Mailboxes you buy here send your campaigns and warm up through Warmbly, which a plan covers. Pick one, then come back: your cart is
+                        Mailboxes you buy here send your campaigns and warm up through Sendwell, which a plan covers. Pick one, then come back: your cart is
                         kept in this browser.
                     </p>
                 </div>

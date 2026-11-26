@@ -23,7 +23,7 @@ export default function WarmupSendFailureNote({ failure, provider, cloud = false
             <div className={`mt-2 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-rose-700 ${className}`}>
                 <AlertTriangleIcon className="w-3 h-3 mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                    <div>{cloud ? "Warmbly Cloud" : "Warmbly"} has repeatedly been unable to load this mailbox for warmup over at least an hour. No later warmup send has been confirmed.</div>
+                    <div>{cloud ? "Warmbly Cloud" : "Sendwell"} has repeatedly been unable to load this mailbox for warmup over at least an hour. No later warmup send has been confirmed.</div>
                     <div className="mt-0.5 text-slate-500">Active mailboxes are reloaded automatically. A worker-loading failure does not mean your credentials are wrong. If this continues, contact support with the last failure time: {new Date(failure.at).toLocaleString()}.</div>
                 </div>
             </div>
@@ -33,7 +33,7 @@ export default function WarmupSendFailureNote({ failure, provider, cloud = false
         const who = provider === "gmail" ? "Google" : provider === "outlook" ? "Microsoft" : "The mail server";
         return (
             <p className={`mt-2 text-[11.5px] leading-relaxed text-slate-500 ${className}`}>
-                {who} asked this mailbox to slow down, so {cloud ? "Warmbly Cloud" : "Warmbly"} held one warmup email back at{" "}
+                {who} asked this mailbox to slow down, so {cloud ? "Warmbly Cloud" : "Sendwell"} held one warmup email back at{" "}
                 {new Date(failure.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Warmup keeps to the provider's pace and the next email goes out on schedule. Nothing needs doing.
             </p>
         );
@@ -50,7 +50,7 @@ export default function WarmupSendFailureNote({ failure, provider, cloud = false
             <AlertTriangleIcon className="w-3 h-3 mt-0.5 shrink-0" />
             <div className="min-w-0">
                 <div>
-                    {cloud ? "Warmbly Cloud reported a failed warmup send from this mailbox." : "Warmbly reported a failed warmup send from this mailbox."} No later successful warmup send has been confirmed.
+                    {cloud ? "Warmbly Cloud reported a failed warmup send from this mailbox." : "Sendwell reported a failed warmup send from this mailbox."} No later successful warmup send has been confirmed.
                 </div>
                 <div className="mt-0.5 font-mono text-[11px] text-rose-600/90 break-words">{failure.message}</div>
                 <div className="mt-0.5 text-slate-500">Last reported failure: {new Date(failure.at).toLocaleString()}.</div>

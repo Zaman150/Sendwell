@@ -178,14 +178,14 @@ func (s *Service) activityName(ctx context.Context, o *org, key string) string {
 // The Warmbly fields on Pipedrive persons: what people filter on, build
 // reports and automations from. Matched by name, created when missing.
 const (
-	fieldStatus        = "Warmbly status"
-	fieldLastCampaign  = "Warmbly last campaign"
-	fieldLastContacted = "Warmbly last contacted"
-	fieldLastReplied   = "Warmbly last replied"
-	fieldReplyIntent   = "Warmbly reply intent"
-	fieldLastOpened    = "Warmbly last opened"
-	fieldLastClicked   = "Warmbly last clicked"
-	fieldLink          = "Open in Warmbly"
+	fieldStatus        = "Sendwell status"
+	fieldLastCampaign  = "Sendwell last campaign"
+	fieldLastContacted = "Sendwell last contacted"
+	fieldLastReplied   = "Sendwell last replied"
+	fieldReplyIntent   = "Sendwell reply intent"
+	fieldLastOpened    = "Sendwell last opened"
+	fieldLastClicked   = "Sendwell last clicked"
+	fieldLink          = "Open in Sendwell"
 )
 
 // Values of the Warmbly status field.

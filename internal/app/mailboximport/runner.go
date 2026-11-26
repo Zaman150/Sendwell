@@ -516,7 +516,7 @@ func authorizingMessage(auth VendorAuthorization, signinCause, domain string) st
 	}
 	switch {
 	case auth.SigningIn:
-		msg := "Signing in: " + vendor + " is signing in to this mailbox to approve Warmbly"
+		msg := "Signing in: " + vendor + " is signing in to this mailbox to approve Sendwell"
 		if auth.Stage != "" {
 			msg += " (" + vendor + " status: " + auth.Stage + ")"
 		}
@@ -526,17 +526,17 @@ func authorizingMessage(auth VendorAuthorization, signinCause, domain string) st
 		}
 		return msg + " The mailbox connects on its own when it is done. To connect it sooner, use Sign in on this row. If it is not done within 6 hours, the row switches to Sign in."
 	case auth.Trusting:
-		msg := "Authorizing: " + vendor + " is adding Warmbly as a trusted app on " + domain
+		msg := "Authorizing: " + vendor + " is adding Sendwell as a trusted app on " + domain
 		if auth.Stage != "" {
 			msg += " (" + vendor + " status: " + auth.Stage + ")"
 		}
-		msg += ". Then it signs in to each mailbox to approve Warmbly."
+		msg += ". Then it signs in to each mailbox to approve Sendwell."
 		if auth.Note != "" {
 			msg += " " + auth.Note
 		}
 		return msg + " The mailbox connects on its own. To connect it sooner, use Sign in on this row. If the domain is not done within 2 hours, the row switches to Sign in."
 	}
-	msg := vendor + " is authorizing Warmbly on " + domain
+	msg := vendor + " is authorizing Sendwell on " + domain
 	if auth.Stage != "" {
 		msg += " (" + vendor + " status: " + auth.Stage + ")"
 	}

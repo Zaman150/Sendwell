@@ -120,7 +120,7 @@ function downloadICS(m: MeetingBooking) {
     const lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//Warmbly//Meetings//EN",
+        "PRODID:-//Sendwell//Meetings//EN",
         "BEGIN:VEVENT",
         `UID:${m.id}@warmbly`,
         m.scheduled_for ? `DTSTART:${gcalStamp(m.scheduled_for)}` : "",
@@ -294,7 +294,7 @@ function MeetingRow({ m }: { m: MeetingBooking }) {
     const del = useDeleteMeeting();
 
     const remove = () =>
-        confirm.show("Delete this meeting? This only removes it from Warmbly.", async () => {
+        confirm.show("Delete this meeting? This only removes it from Sendwell.", async () => {
             await del.mutateAsync(m.id);
             toast.success("Meeting deleted");
         });

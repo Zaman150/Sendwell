@@ -51,7 +51,7 @@ export const VERIFICATION_VOCABULARY_LABELS: Record<string, string> = {
     debounce: "DeBounce",
     clearout: "Clearout",
     emaillistverify: "EmailListVerify",
-    builtin: "Warmbly",
+    builtin: "Sendwell",
 };
 
 export const DEDUP_OPTIONS: { id: ImportDedupStrategy; label: string; hint: string }[] = [

@@ -155,7 +155,7 @@ var vocabProviderAliases = map[string]string{
 
 // providerLabels are the names a member reads for each verifier.
 var providerLabels = map[string]string{
-	ProviderBuiltin:         "Warmbly's built-in check",
+	ProviderBuiltin:         "Sendwell's built-in check",
 	ProviderMillionVerifier: "MillionVerifier",
 	ProviderCleanMyList:     "CleanMyList",
 	"zerobounce":            "ZeroBounce",

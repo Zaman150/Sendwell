@@ -872,7 +872,7 @@ func (s *JobsService) notifyActionRequired(orgID uuid.UUID, mailbox string, m *m
 		}
 		s.Notifier.NotifyOrgAboutMessage(ctx, orgID, models.PermManageEmails|models.PermAccessUnibox, m.ID,
 			models.NotifInboxActionRequired, title,
-			"An incoming message was marked for review. Its claims are unverified. This is an inbox notice, not a Warmbly connection check. Review it in the inbox.",
+			"An incoming message was marked for review. Its claims are unverified. This is an inbox notice, not a Sendwell connection check. Review it in the inbox.",
 			advanced.UniboxThreadLink(m.ThreadID), map[string]any{
 				"email_account_id": m.EmailID.String(),
 				"thread_id":        m.ThreadID,

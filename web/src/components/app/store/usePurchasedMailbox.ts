@@ -25,7 +25,7 @@ export function useCancelAtPeriodEnd() {
     const ask = (m: StoreMailbox) => {
         const paid = day(m.paid_through);
         confirm.show(
-            `Cancel ${m.email}? It keeps sending and warming until ${paid ?? "the end of its paid month"}, then the mailbox is deleted with its mail, stops being billed and is switched off here. Its history stays in Warmbly until you disconnect it. You can undo this until then.`,
+            `Cancel ${m.email}? It keeps sending and warming until ${paid ?? "the end of its paid month"}, then the mailbox is deleted with its mail, stops being billed and is switched off here. Its history stays in Sendwell until you disconnect it. You can undo this until then.`,
             async () => {
                 try {
                     const next = await cancel.mutateAsync(m.id);

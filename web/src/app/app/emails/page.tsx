@@ -338,7 +338,7 @@ export default function AddressesPage() {
             ? "Cloud-managed mailboxes stop warmup sending and receiving, but their mailbox, sign-in and history stay on Cloud."
             : "";
         const purchasedNote = selected.some((id) => { const b = boxOf(id); return !!b && purchaseState(b).kind === "live"; })
-            ? "Mailboxes bought through Warmbly are kept; cancel them under Subscription in their settings instead."
+            ? "Mailboxes bought through Sendwell are kept; cancel them under Subscription in their settings instead."
             : "";
         confirm.show(
             `Remove ${n} mailbox${n > 1 ? "es" : ""}? This deletes ${n > 1 ? "their" : "its"} imported mail and warmup history on this instance. ${managedNote} ${purchasedNote} ${bulkRevocationNote(providers)} It cannot be undone. Switch ${n > 1 ? "them" : "it"} off instead to just stop sending.`,
@@ -919,9 +919,9 @@ export default function AddressesPage() {
 // endpoint for removing a single application, so all we can truthfully claim
 // there is that our copy of the tokens is destroyed.
 function revocationNote(provider?: string): string {
-    if (provider === "gmail") return "Warmbly's access to the Google account is revoked.";
+    if (provider === "gmail") return "Sendwell's access to the Google account is revoked.";
     if (provider === "outlook")
-        return "The stored Microsoft tokens are destroyed; remove Warmbly itself from your Microsoft account privacy settings.";
+        return "The stored Microsoft tokens are destroyed; remove Sendwell itself from your Microsoft account privacy settings.";
     return "The stored credentials are destroyed.";
 }
 
@@ -933,9 +933,9 @@ function bulkRevocationNote(providers: Set<string>): string {
     const outlook = providers.has("outlook");
     if (providers.size === 1 && (gmail || outlook)) return revocationNote(gmail ? "gmail" : "outlook");
     if (gmail && outlook)
-        return "Google access is revoked; the Microsoft tokens are destroyed here, and Warmbly is removed from a Microsoft account by you.";
+        return "Google access is revoked; the Microsoft tokens are destroyed here, and Sendwell is removed from a Microsoft account by you.";
     if (outlook)
-        return "The stored credentials are destroyed; remove Warmbly itself from your Microsoft account privacy settings.";
+        return "The stored credentials are destroyed; remove Sendwell itself from your Microsoft account privacy settings.";
     if (gmail) return "The stored credentials are destroyed, and Google access is revoked.";
     // No OAuth mailbox in the selection, so there is no grant to mention.
     return "The stored credentials are destroyed.";
@@ -1412,8 +1412,8 @@ const MailboxRow = React.memo(function MailboxRow({
                                                     : cloud?.independent_smtp || cloud?.cloud?.managed
                                                     ? `Disconnect Cloud warmup for ${box.email}? Its Cloud mailbox, credentials and warmup history stay on Cloud. Campaigns here keep their existing app-password connection. Cloud warmup sending and receiving stop until you restart them there.`
                                                     : cloud?.executor === "instance"
-                                                    ? `Stop warming ${box.email} in the Warmbly pool? Its credential never left this server.`
-                                                    : `Stop warming ${box.email} in the Warmbly pool? The cloud deletes its credential right away.`,
+                                                    ? `Stop warming ${box.email} in the Sendwell pool? Its credential never left this server.`
+                                                    : `Stop warming ${box.email} in the Sendwell pool? The cloud deletes its credential right away.`,
                                                 async () => {
                                                     await cloudRun(() => actions.cloudUnenroll(box.id), cloud?.managed ? `${box.email} removed from this instance` : `${box.email} removed from the pool`);
                                                 },

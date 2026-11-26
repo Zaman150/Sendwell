@@ -339,7 +339,7 @@ export function PasteUrlDialog({ open, onClose, onLoad }: { open: boolean; onClo
             }
         >
             <div className="px-4 py-4 grid gap-3">
-                <p className="text-[12px] text-slate-600">Copy the address of a LinkedIn people search, a Sales Navigator lead or account search, or a Recruiter search. Warmbly turns it into filters you can edit.</p>
+                <p className="text-[12px] text-slate-600">Copy the address of a LinkedIn people search, a Sales Navigator lead or account search, or a Recruiter search. Sendwell turns it into filters you can edit.</p>
                 <textarea
                     autoFocus
                     rows={3}

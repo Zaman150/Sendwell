@@ -130,7 +130,7 @@ const FIELDS_BY_PROVIDER: Record<string, FieldDef[]> = {
 
 // What to do right after connecting, said in one line.
 const NEXT_STEP: Record<string, string> = {
-    slack: "Mention @Warmbly in any channel or message it to ask about your outreach. Pick where notifications and inbox replies go in setup.",
+    slack: "Mention @Sendwell in any channel or message it to ask about your outreach. Pick where notifications and inbox replies go in setup.",
     hubspot: "Finish the CRM setup: what syncs, and in which direction.",
     pipedrive: "Finish the CRM setup: what syncs, and in which direction.",
     salesforce: "Finish the setup: sync rules, field mapping and the first import.",
@@ -139,7 +139,7 @@ const NEXT_STEP: Record<string, string> = {
     foursquare: "Open the Lead finder and pick Foursquare as the source.",
     outscraper: "Open the Lead finder and pick Outscraper as the source.",
     jina: "Enrich leads in the Lead finder; blocked sites are read through Jina Reader.",
-    discord: "Choose which Warmbly events post to the channel.",
+    discord: "Choose which Sendwell events post to the channel.",
 };
 
 type SalesforceEnv = "production" | "sandbox" | "custom";
@@ -385,8 +385,8 @@ export default function ConnectDialog({
 
                                     {isAutomation && (
                                         <p className="text-[12px] text-slate-500 leading-relaxed">
-                                            No key needed. After connecting, add an automation that sends Warmbly events to your{" "}
-                                            {entry.name} webhook URL. For {entry.name} to call Warmbly back, create a scoped key under
+                                            No key needed. After connecting, add an automation that sends Sendwell events to your{" "}
+                                            {entry.name} webhook URL. For {entry.name} to call Sendwell back, create a scoped key under
                                             Settings → API keys.
                                         </p>
                                     )}
@@ -419,7 +419,7 @@ export default function ConnectDialog({
                                             )}
                                             <p className="text-[11px] text-slate-400 leading-relaxed">
                                                 The user you sign in as needs API access. Your Salesforce admin may need to approve the
-                                                Warmbly connected app first.
+                                                Sendwell connected app first.
                                             </p>
                                         </div>
                                     )}
@@ -462,14 +462,14 @@ export default function ConnectDialog({
                                             </AnimatePresence>
                                             <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-400">
                                                 <LockIcon className="w-3 h-3 shrink-0" />
-                                                Tokens are encrypted with your workspace key. Warmbly never sees your password.
+                                                Tokens are encrypted with your workspace key. Sendwell never sees your password.
                                             </p>
                                         </div>
                                     )}
 
                                     {notConfigured && (
                                         <p className="rounded-md bg-amber-50 px-3 py-2 text-[12px] text-amber-800 leading-relaxed">
-                                            {entry.name} is not set up on this Warmbly instance yet. An admin needs to add the {entry.name}{" "}
+                                            {entry.name} is not set up on this Sendwell instance yet. An admin needs to add the {entry.name}{" "}
                                             app credentials first.
                                         </p>
                                     )}
@@ -508,7 +508,7 @@ export default function ConnectDialog({
 
                             {phase === "done" && (
                                 <p className="rounded-md border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-[12.5px] text-slate-600 leading-relaxed">
-                                    {NEXT_STEP[entry.provider] ?? `Next, choose what ${entry.name} receives from Warmbly.`}
+                                    {NEXT_STEP[entry.provider] ?? `Next, choose what ${entry.name} receives from Sendwell.`}
                                 </p>
                             )}
                         </motion.div>

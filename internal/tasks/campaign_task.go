@@ -1711,7 +1711,7 @@ func (s *tasksService) executeActionNode(ctx context.Context, campaign *models.C
 }
 
 // errUnknownAction is a step type this release does not run; the contact is held on it rather than moved past it.
-var errUnknownAction = errors.New("this step type needs a newer Warmbly release")
+var errUnknownAction = errors.New("this step type needs a newer Sendwell release")
 
 // unknownActionRetry is how long a contact waits on a step type this release does not know before it is offered again.
 const unknownActionRetry = 15 * time.Minute

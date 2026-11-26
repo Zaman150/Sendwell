@@ -99,10 +99,10 @@ func TestRegistryRoutesAndTidies(t *testing.T) {
 	select {
 	case <-pd.left:
 	case <-time.After(2 * time.Second):
-		t.Fatal("going back to Warmbly's CRM tells Pipedrive")
+		t.Fatal("going back to Sendwell's CRM tells Pipedrive")
 	}
 	if _, xerr := r.For(context.Background(), org); xerr == nil || xerr.Identifier != "crm_not_connected" {
-		t.Fatal("Warmbly's own CRM has no provider to route to")
+		t.Fatal("Sendwell's own CRM has no provider to route to")
 	}
 	if _, xerr := r.UpdateSettings(context.Background(), org, &models.UpdateCRMSettings{Provider: ptr(models.CRMProvider("salesforce"))}); xerr == nil {
 		t.Fatal("an unknown provider is refused")

@@ -44,14 +44,14 @@ export default function ReauthCompletePage() {
                 {message.error && !ok && <p className="mt-1 text-[12.5px] text-rose-600 leading-relaxed">{message.error}</p>}
                 <p className="mt-1 text-[12.5px] text-slate-500 leading-relaxed">
                     {!delivered
-                        ? "This window could not reach your Warmbly tab. Close it and try again from there."
+                        ? "This window could not reach your Sendwell tab. Close it and try again from there."
                         : ok
-                            ? "Finishing in your Warmbly tab. This window closes on its own; if it stays open, close it and go back to that tab."
-                            : "This window closes on its own. Go back to your Warmbly tab to try again."}
+                            ? "Finishing in your Sendwell tab. This window closes on its own; if it stays open, close it and go back to that tab."
+                            : "This window closes on its own. Go back to your Sendwell tab to try again."}
                 </p>
                 {!delivered && (
                     <Link to="/app" className="mt-4 inline-flex h-8 px-3 items-center rounded-md bg-slate-900 text-white text-[12.5px] font-medium">
-                        Back to Warmbly
+                        Back to Sendwell
                     </Link>
                 )}
             </div>

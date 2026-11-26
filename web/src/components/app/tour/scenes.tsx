@@ -168,7 +168,7 @@ function WelcomeScene() {
                 <motion.div animate={bob(1.4)} className="flex gap-2.5">
                     <img src={avatar} alt="" className="size-9 shrink-0 rounded-[6px]" />
                     <div className="min-w-0">
-                        <SlackName name="Warmbly" app time="9:42 AM" />
+                        <SlackName name="Sendwell" app time="9:42 AM" />
                         <div className="text-[12.5px] leading-[1.45] text-[#1d1c1d]">
                             New reply from <b>Eli Grant</b>: interested, and asking for the deliverability benchmarks.
                         </div>
@@ -483,7 +483,7 @@ function Maya({ size = 9 }: { size?: 7 | 9 }) {
     );
 }
 
-function Mention({ children = "@Warmbly" }: { children?: ReactNode }) {
+function Mention({ children = "@Sendwell" }: { children?: ReactNode }) {
     return <span className="rounded-[3px] bg-[#e8f5fa] px-0.5 text-[#1264a3]">{children}</span>;
 }
 
@@ -513,9 +513,9 @@ function SlackShell({ active, children }: { active: string; children: ReactNode 
                     </div>
                 ))}
                 <div className="mt-3 px-2 pb-1 text-[11px] text-[#ffffff80]">Apps</div>
-                <div className={"flex h-7 items-center gap-1.5 rounded-[5px] px-2 " + (active === "Warmbly" ? "bg-[#1164a3] text-[#fff]" : "")}>
+                <div className={"flex h-7 items-center gap-1.5 rounded-[5px] px-2 " + (active === "Sendwell" ? "bg-[#1164a3] text-[#fff]" : "")}>
                     <img src={avatar} alt="" className="size-4 rounded-[3px]" />
-                    Warmbly
+                    Sendwell
                 </div>
             </aside>
             {children}
@@ -527,11 +527,11 @@ function SlackShell({ active, children }: { active: string; children: ReactNode 
 function SlackAskScene() {
     const loop = useLoop(15000);
     return (
-        <SlackShell active="Warmbly">
+        <SlackShell active="Sendwell">
             <div key={loop} className="flex min-w-0 flex-1 flex-col">
                 <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[#dddddd] px-4 text-[14px] font-bold text-[#1d1c1d]">
                     <img src={avatar} alt="" className="size-5 rounded-[4px]" />
-                    Warmbly
+                    Sendwell
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col justify-end gap-3.5 overflow-hidden px-4 py-3.5">
                     <Reveal delay={0.3} className="flex gap-2.5">
@@ -544,7 +544,7 @@ function SlackAskScene() {
                     <Reveal delay={1.3} className="flex gap-2.5">
                         <img src={avatar} alt="" className="size-9 shrink-0 rounded-[6px]" />
                         <div className="min-w-0 text-[12.5px] leading-[1.5] text-[#1d1c1d]">
-                            <SlackName name="Warmbly" app time="9:40 AM" />
+                            <SlackName name="Sendwell" app time="9:40 AM" />
                             <div>
                                 <b>78</b> emails sent in the last 7 days. <b>92.3%</b> opened and <b>5.1%</b> replied.
                             </div>
@@ -565,7 +565,7 @@ function SlackAskScene() {
                     <Reveal delay={4} className="flex gap-2.5">
                         <img src={avatar} alt="" className="size-9 shrink-0 rounded-[6px]" />
                         <div className="min-w-0">
-                            <SlackName name="Warmbly" app time="9:41 AM" />
+                            <SlackName name="Sendwell" app time="9:41 AM" />
                             <div className="mt-1 w-[330px] rounded-[6px] border border-[#dddddd] p-2.5">
                                 <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#1d1c1d]">
                                     <ListTodoIcon className="size-3.5" /> Create a task
@@ -581,7 +581,7 @@ function SlackAskScene() {
                         </div>
                     </Reveal>
                 </div>
-                <div className="mx-4 mb-3 h-9 shrink-0 rounded-[8px] border border-[#bbbbbb] px-3 flex items-center text-[12px] text-[#868686]">Message Warmbly</div>
+                <div className="mx-4 mb-3 h-9 shrink-0 rounded-[8px] border border-[#bbbbbb] px-3 flex items-center text-[12px] text-[#868686]">Message Sendwell</div>
             </div>
         </SlackShell>
     );
@@ -593,7 +593,7 @@ const FIELDS = [
     ["Intent", "positive"],
     ["Label", "Lead"],
 ];
-const BUTTONS = ["Draft with AI", "Interested", "Not interested", "Assign to me", "Open in Warmbly"];
+const BUTTONS = ["Draft with AI", "Interested", "Not interested", "Assign to me", "Open in Sendwell"];
 
 // The inbox channel: one post per reply, worked in its thread.
 function SlackInboxScene() {
@@ -610,7 +610,7 @@ function SlackInboxScene() {
                 <div className="flex gap-2.5 px-4 py-3.5">
                     <img src={avatar} alt="" className="size-9 shrink-0 rounded-[6px]" />
                     <div className="min-w-0 flex-1">
-                        <SlackName name="Warmbly" app time="9:41 AM" />
+                        <SlackName name="Sendwell" app time="9:41 AM" />
                         <div className="text-[12.5px] text-[#1d1c1d]">
                             New reply from <b>Eli Grant</b>
                         </div>
@@ -658,7 +658,7 @@ function SlackInboxScene() {
                     <Reveal delay={1.3} className="flex gap-2">
                         <img src={avatar} alt="" className="size-7 shrink-0 rounded-[6px]" />
                         <div className="min-w-0">
-                            <SlackName name="Warmbly" app time="9:43 AM" />
+                            <SlackName name="Sendwell" app time="9:43 AM" />
                             <div className="text-[12px] text-[#1d1c1d]">A draft from marcus.reid@sunriselabs.io:</div>
                             <p className="mt-1 border-l-[3px] border-[#dddddd] pl-2 text-[11.5px] leading-[1.5] text-[#1d1c1d]">
                                 {words.map((w, i) => (

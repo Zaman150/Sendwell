@@ -85,13 +85,13 @@ func decideRoute(f routeFacts) msgRoute {
 func refusalText(r msgRoute) string {
 	switch r {
 	case routeRefuseExternal:
-		return "Warmbly does not answer in channels shared with other organizations. Message me directly instead."
+		return "Sendwell does not answer in channels shared with other organizations. Message me directly instead."
 	case routeRefuseDisabled:
-		return "The Warmbly assistant is turned off for this Slack workspace. A Warmbly admin can turn it on in Settings > Integrations > Slack."
+		return "The Sendwell assistant is turned off for this Slack workspace. A Sendwell admin can turn it on in Settings > Integrations > Slack."
 	case routeRefuseDMOnly:
-		return "In this workspace Warmbly answers in direct messages only. Message me directly or open the Warmbly app."
+		return "In this workspace Sendwell answers in direct messages only. Message me directly or open the Sendwell app."
 	case routeRefuseNotOwner:
-		return "This thread is someone else's conversation with Warmbly. Start a new thread to ask your own question."
+		return "This thread is someone else's conversation with Sendwell. Start a new thread to ask your own question."
 	}
 	return ""
 }

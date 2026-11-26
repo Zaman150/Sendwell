@@ -25,7 +25,7 @@ func TestSyncStepReopensItsFolderAfterAWarmupAction(t *testing.T) {
 	if _, err := c.SelectForSync("Archive"); err != nil {
 		t.Fatalf("select Archive: %v", err)
 	}
-	if _, err := c.MoveToFolder(context.Background(), "INBOX", "Warmbly", 1); err != nil {
+	if _, err := c.MoveToFolder(context.Background(), "INBOX", "Sendwell", 1); err != nil {
 		t.Fatalf("file warmup: %v", err)
 	}
 	fetched, err := c.FetchEnvelopes(context.Background(), []imap.UID{2})
@@ -45,7 +45,7 @@ func TestSyncStepReopensItsFolderAfterAWarmupAction(t *testing.T) {
 // folders on the same session, which is the steady state of a mailbox without
 // CONDSTORE: a flag scan selects every folder on every pass.
 func TestWarmupFilingLandsWhileTheSyncWalksFolders(t *testing.T) {
-	c := testServer(t, imap.CapSet{imap.CapIMAP4rev1: {}, imap.CapMove: {}}, "Archive", "Warmbly")
+	c := testServer(t, imap.CapSet{imap.CapIMAP4rev1: {}, imap.CapMove: {}}, "Archive", "Sendwell")
 	if err := c.Connect(); err != nil {
 		t.Fatalf("Connect: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestWarmupFilingLandsWhileTheSyncWalksFolders(t *testing.T) {
 	}()
 
 	for uid := uint32(1); uid <= n; uid++ {
-		if _, err := c.MoveToFolder(context.Background(), "INBOX", "Warmbly", uid); err != nil {
+		if _, err := c.MoveToFolder(context.Background(), "INBOX", "Sendwell", uid); err != nil {
 			t.Errorf("file uid %d: %v", uid, err)
 		}
 	}
@@ -90,8 +90,8 @@ func TestWarmupFilingLandsWhileTheSyncWalksFolders(t *testing.T) {
 	if count != 0 {
 		t.Fatalf("%d of %d warmup messages were left in the inbox", count, n)
 	}
-	if count, err = c.SelectForSync("Warmbly"); err != nil || count != n {
-		t.Fatalf("Warmbly holds %d messages (err %v), want %d", count, err, n)
+	if count, err = c.SelectForSync("Sendwell"); err != nil || count != n {
+		t.Fatalf("Sendwell holds %d messages (err %v), want %d", count, err, n)
 	}
 }
 
@@ -125,7 +125,7 @@ func TestSyncStepsRefuseARecreatedFolderUntilReselected(t *testing.T) {
 	appendMessage(t, c, "Archive", "<new@test>")
 
 	for i := range 2 {
-		if _, err := c.MoveToFolder(context.Background(), "INBOX", "Warmbly", uint32(i+1)); err != nil {
+		if _, err := c.MoveToFolder(context.Background(), "INBOX", "Sendwell", uint32(i+1)); err != nil {
 			t.Fatalf("file warmup: %v", err)
 		}
 		fetched, err := c.FetchEnvelopes(context.Background(), []imap.UID{1, 2})

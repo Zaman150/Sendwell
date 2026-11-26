@@ -79,7 +79,7 @@ export default function CloudWarmupCard({ mailboxId, email, provider, status }: 
             <div className="px-5 py-3 flex items-center gap-2.5 text-[12px] text-slate-600">
                 <CloudIcon className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                 <span className="min-w-0 flex-1">
-                    {supported ? "Not in the Warmbly pool. Enrolling stops local warmup and lets the cloud warm it." : "This mailbox was signed in with this instance's own OAuth app, which the cloud cannot refresh. Remove it and add it again through Warmbly Cloud to warm it there."}
+                    {supported ? "Not in the Sendwell pool. Enrolling stops local warmup and lets the cloud warm it." : "This mailbox was signed in with this instance's own OAuth app, which the cloud cannot refresh. Remove it and add it again through Warmbly Cloud to warm it there."}
                 </span>
                 {supported && (
                     <button
@@ -143,8 +143,8 @@ export default function CloudWarmupCard({ mailboxId, email, provider, status }: 
                                         : row.independent_smtp || cloud?.managed
                                         ? `Disconnect Cloud warmup for ${email}? Its Cloud mailbox, credentials and warmup history stay on Cloud. Campaigns here keep their existing app-password connection. Cloud warmup sending and receiving stop until you restart them there.`
                                         : row.executor === "instance"
-                                        ? `Stop warming ${email} in the Warmbly pool? Its credential never left this server, and local warmup takes over.`
-                                        : `Stop warming ${email} in the Warmbly pool? The cloud deletes its credential right away and local warmup takes over.`) +
+                                        ? `Stop warming ${email} in the Sendwell pool? Its credential never left this server, and local warmup takes over.`
+                                        : `Stop warming ${email} in the Sendwell pool? The cloud deletes its credential right away and local warmup takes over.`) +
                                         (cloudAddsNeedSubscription(pool.plan) ? " A free workspace cannot add it back without a paid plan." : ""),
                                     async () => {
                                         await run(() => unenroll.mutateAsync(mailboxId), row.managed ? `${email} removed from this instance` : `${email} removed from the pool`);

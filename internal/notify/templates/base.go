@@ -124,8 +124,9 @@ const baseHTML = `<!DOCTYPE html>
 <table cellpadding="0" cellspacing="0" border="0" role="presentation">
 <tr>
 <td valign="middle" style="padding-right:10px;line-height:0;">
-<svg width="22" height="22" viewBox="0 0 746 764" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
-<path d="M222.805 644.772L186.274 108.881L704.5 451.158L484.5 451.158L245.5 196.158L444 463.5L222.805 644.772Z" fill="#0f172a"/>
+<svg width="22" height="22" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+<rect width="32" height="32" rx="8" fill="#F67F23"/>
+<g transform="translate(4.5 5) scale(0.95)" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></g>
 </svg>
 </td>
 <td valign="middle">

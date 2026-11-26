@@ -27,7 +27,7 @@ func TestAppWebsite(t *testing.T) {
 }
 
 func TestAppNameRefusesThePlatformName(t *testing.T) {
-	for _, bad := range []string{"Warmbly", "Warmbly Support", "HubSpot for warmbly", "W a r m b l y", "Warm-bly", "WarmbIy", "Warrnbly", "VVarmbly", "Wаrmbly", "Ｗａｒｍｂｌｙ"} {
+	for _, bad := range []string{"Sendwell", "Sendwell Support", "HubSpot for warmbly", "W a r m b l y", "Warm-bly", "WarmbIy", "Warrnbly", "VVarmbly", "Wаrmbly", "Ｗａｒｍｂｌｙ"} {
 		if _, err := appName(bad, ""); err == nil {
 			t.Errorf("appName(%q) accepted", bad)
 		}
@@ -37,10 +37,10 @@ func TestAppNameRefusesThePlatformName(t *testing.T) {
 			t.Errorf("appName(%q) refused: %v", ok, err)
 		}
 	}
-	if _, err := appName("Warmbly Sync", "Warmbly Sync"); err != nil {
+	if _, err := appName("Sendwell Sync", "Sendwell Sync"); err != nil {
 		t.Errorf("an unchanged existing name was refused: %v", err)
 	}
-	if _, err := appName("Warmbly Sync 2", "Warmbly Sync"); err == nil {
+	if _, err := appName("Sendwell Sync 2", "Sendwell Sync"); err == nil {
 		t.Error("a changed name naming the platform was accepted")
 	}
 }
@@ -48,11 +48,11 @@ func TestAppNameRefusesThePlatformName(t *testing.T) {
 func TestDCRClientNameDropsThePlatformName(t *testing.T) {
 	cases := map[string]string{
 		"Claude Code (warmbly)":   "Claude Code",
-		"Cursor [Warmbly prod]":   "Cursor",
+		"Cursor [Sendwell prod]":  "Cursor",
 		"Cursor":                  "Cursor",
 		"Claude Code (work)":      "Claude Code (work)",
-		"Warmbly Support":         dcrFallbackName,
-		"Warmbly (Claude Code)":   dcrFallbackName,
+		"Sendwell Support":        dcrFallbackName,
+		"Sendwell (Claude Code)":  dcrFallbackName,
 		"":                        dcrFallbackName,
 		"https://warmbly.example": dcrFallbackName,
 	}
@@ -61,7 +61,7 @@ func TestDCRClientNameDropsThePlatformName(t *testing.T) {
 			t.Errorf("dcrClientName(%q) = %q, want %q", in, got, want)
 		}
 	}
-	if got := ImportedName("Warmbly Sync"); got != "Imported app" {
+	if got := ImportedName("Sendwell Sync"); got != "Imported app" {
 		t.Errorf("ImportedName kept the platform name: %q", got)
 	}
 }

@@ -36,7 +36,7 @@ export default function WarmupFilterTagField({ mailboxId, provider }: { mailboxI
                     <div className="text-[12px] font-medium text-slate-700">Filter tag</div>
                     <p className="text-[10.5px] text-slate-400 mt-0.5 leading-relaxed">
                         Off by default. When on, every warmup email this mailbox receives ends with the code below, so another
-                        inbox tool or a mail rule can filter it out. Warmbly still files warmup as set above. The code is the same
+                        inbox tool or a mail rule can filter it out. Sendwell still files warmup as set above. The code is the same
                         on every warmup email to this mailbox, so turn it on only if you need it.
                     </p>
                 </div>

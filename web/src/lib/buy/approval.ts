@@ -56,7 +56,7 @@ export function approvalReason(reason: ConsentReason | null, domain: string, adm
         case "sign_in_blocked":
             return `Microsoft does not allow a background sign-in for ${who}.`;
         case "no_admin_sign_in":
-            return `Warmbly could not read the sign-in for ${who}.`;
+            return `Sendwell could not read the sign-in for ${who}.`;
         default:
             return `Microsoft did not finish the approval in the background for ${domain}.`;
     }

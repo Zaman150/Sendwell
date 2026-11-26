@@ -31,7 +31,7 @@ export default function useAccountActions(): AccountActions {
             const store = a.billing?.mode === "store";
             const kept = store && a.billing.paid_through ? ` The seat stays paid through ${fmtDay(a.billing.paid_through)} and is not renewed.` : "";
             confirm.show(
-                `Remove ${a.display_name || "this account"}? Warmbly stops everything it runs and disconnects it.${kept}`,
+                `Remove ${a.display_name || "this account"}? Sendwell stops everything it runs and disconnects it.${kept}`,
                 async () => {
                     try {
                         await remove.mutateAsync(a.id);

@@ -46,7 +46,7 @@ function headline(d: StoreDomain): { text: string; tone: Tone } {
         case "active":
             return (d.dns_conflicts ?? []).length > 0 ? { text: "Connected, with records in the way of mail", tone: "amber" } : { text: "Connected", tone: "emerald" };
         case "moved":
-            return { text: ns ? "The nameservers moved away from Warmbly" : "Records Warmbly needs went missing", tone: "red" };
+            return { text: ns ? "The nameservers moved away from Sendwell" : "Records Sendwell needs went missing", tone: "red" };
         case "expired":
             return { text: "These instructions expired", tone: "amber" };
         default:
@@ -100,7 +100,7 @@ export default function ConnectionGuide({ domain: d, canEdit }: { domain: StoreD
                     {c.status === "active" && conflicts.length === 0 && (
                         <p className="text-[12px] text-slate-600 leading-relaxed">
                             {c.method === "nameservers"
-                                ? `${d.name} runs on Warmbly's DNS now. Keep these nameservers in place at your registrar.`
+                                ? `${d.name} runs on Sendwell's DNS now. Keep these nameservers in place at your registrar.`
                                 : `${d.name} is connected. Keep the records in place at your DNS provider.`}
                         </p>
                     )}
@@ -122,7 +122,7 @@ export default function ConnectionGuide({ domain: d, canEdit }: { domain: StoreD
                             <RefreshCwIcon className={cn("w-3 h-3", check.isPending && "animate-spin")} /> {check.isPending ? "Checking…" : "Check now"}
                         </PressButton>
                     )}
-                    {c.status === "pending" && <span className="text-[11px] text-slate-400">Warmbly also checks on its own and updates this page.</span>}
+                    {c.status === "pending" && <span className="text-[11px] text-slate-400">Sendwell also checks on its own and updates this page.</span>}
                 </div>
             )}
         </div>

@@ -691,7 +691,7 @@ func (s *Service) notifyOrderDone(ctx context.Context, row *models.StoreOrder, s
 	switch status {
 	case models.StoreOrderCompleted:
 		s.notifyMailboxes(ctx, row.OrganizationID, models.NotifBillingAlert, "Your new domains and mailboxes are ready",
-			"Everything in your order is set up. Purchased mailboxes connect to Warmbly on their own and start warming up.", link, "store_order_"+row.ID.String())
+			"Everything in your order is set up. Purchased mailboxes connect to Sendwell on their own and start warming up.", link, "store_order_"+row.ID.String())
 	case models.StoreOrderPartiallyFailed:
 		s.notifyMailboxes(ctx, row.OrganizationID, models.NotifBillingAlert, "Part of your order could not be set up",
 			"Some items in your order could not be set up and were refunded to your balance. The rest is ready.", link, "store_order_"+row.ID.String())

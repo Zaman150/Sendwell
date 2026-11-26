@@ -36,7 +36,7 @@ export default function KeyTab({ connectionId, overview }: { connectionId: strin
         <div className="space-y-6 max-w-3xl">
             <SettingsCard
                 title="API key"
-                description="Warmbly calls Apollo with your own key, so imports and enrichment use your Apollo plan and credits. The key is encrypted and never shown again."
+                description="Sendwell calls Apollo with your own key, so imports and enrichment use your Apollo plan and credits. The key is encrypted and never shown again."
             >
                 <CardRow>
                     <div className="flex items-center gap-2 text-[12px] text-slate-600">

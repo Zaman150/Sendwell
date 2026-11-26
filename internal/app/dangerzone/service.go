@@ -582,7 +582,7 @@ func (s *service) sendUserScheduledEmail(ctx context.Context, user *models.User,
 	if s.notifier == nil {
 		return
 	}
-	subject := "Your Warmbly account is scheduled for deletion"
+	subject := "Your Sendwell account is scheduled for deletion"
 	body, err := templates.GenerateUserDeletionScheduledHTML(firstNameOrEmail(user), d.ExecuteAfter, d.GraceDays, s.frontendBaseURL+userDangerZonePath)
 	if err != nil {
 		return

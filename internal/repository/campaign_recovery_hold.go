@@ -1,6 +1,6 @@
 package repository
 
-const campaignRecoveryReason = "Waiting for send confirmation. Warmbly will continue this contact automatically when the outcome is confirmed."
+const campaignRecoveryReason = "Waiting for send confirmation. Sendwell will continue this contact automatically when the outcome is confirmed."
 
 // reviewPendingSQL is a lead in a review campaign that nobody has approved yet.
 // Like the recovery hold it is its own column, so no other hold's write lifts it.

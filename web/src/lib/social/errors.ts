@@ -5,7 +5,7 @@ import { storeErrorMessage } from "@/lib/buy/errors";
 const COPY: Record<string, string> = {
     social_unavailable: "Social accounts are not available on this instance right now. Try again shortly.",
     social_mode_conflict: "This workspace already connects social accounts another way. Refresh to see how.",
-    social_plan_required: "Social accounts need a Warmbly plan. Choose a plan, or use your own GraphKit workspace.",
+    social_plan_required: "Social accounts need a Sendwell plan. Choose a plan, or use your own GraphKit workspace.",
     social_checkout_required: "Your GraphKit plan has no free seat. Add one in GraphKit, then try again.",
     social_sign_in_failed: "The sign-in was not accepted. Check the details and try again.",
     social_too_many_sign_ins: "Too many sign-in attempts. Wait a few minutes before trying again.",

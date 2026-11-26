@@ -43,7 +43,7 @@ export function FilterGrid({
         () => [
             { key: ALL_TAB, label: "All", count: activeFilterCount(state) },
             ...catalog.groups.map((g) => ({ key: g.key, label: g.label, count: g.filters.filter((f) => (state.filters[f.key]?.length ?? 0) > 0).length })),
-            { key: WARMBLY_TAB, label: "Warmbly", count: viewFilterChips(viewFilters).length },
+            { key: WARMBLY_TAB, label: "Sendwell", count: viewFilterChips(viewFilters).length },
         ],
         [catalog, state, viewFilters],
     );
@@ -106,8 +106,8 @@ export function FilterGrid({
                     </section>
                 ))}
                 {showWarmbly && (
-                    <section aria-label="Warmbly" className="grid gap-1.5 pb-2">
-                        <h3 className={cn(SECTION, "pt-2 text-sky-700", !needle && current === WARMBLY_TAB && "sr-only")}>Warmbly</h3>
+                    <section aria-label="Sendwell" className="grid gap-1.5 pb-2">
+                        <h3 className={cn(SECTION, "pt-2 text-sky-700", !needle && current === WARMBLY_TAB && "sr-only")}>Sendwell</h3>
                         <WarmblyFilters value={viewFilters} onChange={onViewFilters} hidden={hidden} />
                     </section>
                 )}

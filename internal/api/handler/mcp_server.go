@@ -131,7 +131,7 @@ func mcpCallParams(c *gin.Context, req jsonRPCRequest) (mcpCallRequest, bool) {
 
 const mcpInstructions = `
 
-Using this server: tools/list shows the core tools. find_tools searches every other Warmbly tool you may use and returns its input schema; run one with call_tool. search_docs and read_doc answer how a feature works. find_api, describe_api, api_read and api_write reach every documented API endpoint your credential allows. Nothing here sends mail: draft with draft_reply and send from Warmbly.`
+Using this server: tools/list shows the core tools. find_tools searches every other Sendwell tool you may use and returns its input schema; run one with call_tool. search_docs and read_doc answer how a feature works. find_api, describe_api, api_read and api_write reach every documented API endpoint your credential allows. Nothing here sends mail: draft with draft_reply and send from Sendwell.`
 
 // mcpListAll reports whether the client asked for every tool rather than the core set.
 func mcpListAll(c *gin.Context) bool {
@@ -170,7 +170,7 @@ func (h *Handler) mcpToolList(inv aitools.Invocation, all bool) []gin.H {
 		return out
 	}
 	return append(out,
-		mcpToolEntry(mcpFindTools, "Search every Warmbly tool you may use by keywords and get each one's description and input schema. "+
+		mcpToolEntry(mcpFindTools, "Search every Sendwell tool you may use by keywords and get each one's description and input schema. "+
 			"Covers contacts, campaigns, sequences, segments, forms, suppressions, mailboxes, warmup, the inbox, CRM, automations, "+
 			"placement tests, API keys and webhooks. Run a result with call_tool. An empty query lists everything.", map[string]any{
 			"type": "object",
@@ -179,7 +179,7 @@ func (h *Handler) mcpToolList(inv aitools.Invocation, all bool) []gin.H {
 				"offset": map[string]any{"type": "integer", "minimum": 0, "description": "Result offset from next_offset."},
 			},
 		}),
-		mcpToolEntry(mcpCallTool, "Run a Warmbly tool found with find_tools by name, with arguments matching its input schema.", map[string]any{
+		mcpToolEntry(mcpCallTool, "Run a Sendwell tool found with find_tools by name, with arguments matching its input schema.", map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"name":      map[string]any{"type": "string", "description": "The tool name from find_tools."},

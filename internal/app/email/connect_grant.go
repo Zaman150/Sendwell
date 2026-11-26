@@ -18,7 +18,7 @@ import (
 
 var (
 	ErrGrantAppRequired = errx.NewWithIdentifier(errx.Unprocessable, "connect_grant_app_required",
-		"Save your own OAuth app for this provider first. Warmbly accepts only sign-ins your own app issued.")
+		"Save your own OAuth app for this provider first. Sendwell accepts only sign-ins your own app issued.")
 	ErrGrantInput = errx.NewWithIdentifier(errx.BadRequest, "connect_grant_input",
 		"Send either refresh_token, or code with the redirect_uri it was issued for.")
 	ErrGrantRedirect = errx.NewWithIdentifier(errx.BadRequest, "connect_grant_redirect_uri",

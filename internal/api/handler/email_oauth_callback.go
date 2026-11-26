@@ -212,7 +212,7 @@ func (h *Handler) renderOAuthCallback(c *gin.Context, provider string) {
 		}
 	}
 	if strings.HasPrefix(state, delegation.GoogleStatePrefix) {
-		data.Status = "Signed in. Finishing in Warmbly… this window will close."
+		data.Status = "Signed in. Finishing in Sendwell… this window will close."
 	}
 	if providerErr != "" {
 		data.Status = "Connection cancelled."
@@ -253,7 +253,7 @@ var noticePage = template.Must(template.New("oauth-notice").Parse(`<!doctype htm
 func renderAdminApproval(c *gin.Context, approved bool) {
 	data := struct{ Title, Body string }{
 		Title: "Approved",
-		Body:  "People in your organization can now connect their Microsoft mailboxes to Warmbly. You can close this window.",
+		Body:  "People in your organization can now connect their Microsoft mailboxes to Sendwell. You can close this window.",
 	}
 	if !approved {
 		data.Title = "Not approved"
@@ -302,7 +302,7 @@ func (h *Handler) finishVendorConsent(c *gin.Context, provider, code, state, pro
 		h.AuditService.LogAction(c.Request.Context(), *acc.OrganizationID, res.ActorID, action, models.AuditEntityEmailAccount, &acc.ID,
 			c.ClientIP(), c.Request.UserAgent(), nil, map[string]string{"provider": acc.Provider, "email": acc.Email, "via": "vendor_consent"})
 	}
-	renderNotice(c, http.StatusOK, "Connected", "The mailbox is connected to Warmbly. You can close this window.")
+	renderNotice(c, http.StatusOK, "Connected", "The mailbox is connected to Sendwell. You can close this window.")
 }
 
 // finishPurchasedConsent moves a tenant consent on: to the administrator's sign-in, then back where it started.

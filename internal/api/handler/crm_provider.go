@@ -683,11 +683,11 @@ func (h *Handler) pipedriveAppCall(c *gin.Context) (pipedrive.AppCall, bool) {
 
 // pipedriveReopenMessage answers a request whose Pipedrive signature is
 // missing, malformed, too old, or not Pipedrive's.
-const pipedriveReopenMessage = "Warmbly could not confirm this request came from Pipedrive, or the page has been open too long. Reload the Pipedrive page and open the Warmbly panel again."
+const pipedriveReopenMessage = "Sendwell could not confirm this request came from Pipedrive, or the page has been open too long. Reload the Pipedrive page and open the Sendwell panel again."
 
 // pipedriveRefuse answers in the shape both Pipedrive panels and modals display.
 func pipedriveRefuse(c *gin.Context, status int, message string) {
-	c.JSON(status, gin.H{"error": gin.H{"title": "Warmbly", "subtitle": message, "message": message}})
+	c.JSON(status, gin.H{"error": gin.H{"title": "Sendwell", "subtitle": message, "message": message}})
 }
 
 // PipedrivePanel answers the Warmbly JSON panel on Pipedrive person and deal
@@ -699,7 +699,7 @@ func (h *Handler) PipedrivePanel(c *gin.Context) {
 	}
 	out, xerr := h.Pipedrive.AppPanel(c.Request.Context(), call)
 	if xerr != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"title": "Warmbly", "subtitle": xerr.Message}})
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"title": "Sendwell", "subtitle": xerr.Message}})
 		return
 	}
 	c.JSON(http.StatusOK, out)
@@ -713,7 +713,7 @@ type pipedriveModalBody struct {
 func (h *Handler) pipedriveModalBody(c *gin.Context) (*pipedriveModalBody, bool) {
 	var body pipedriveModalBody
 	if err := json.NewDecoder(io.LimitReader(c.Request.Body, 64<<10)).Decode(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"message": "Warmbly could not read the form."}})
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"message": "Sendwell could not read the form."}})
 		return nil, false
 	}
 	return &body, true

@@ -186,7 +186,7 @@ function CreateKeyDialog({ open, onClose, agencyId }: { open: boolean; onClose: 
                     {created ? (
                         <motion.div key="secret" initial={{ x: 24, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -24, opacity: 0 }} transition={{ duration: 0.16 }} className="px-4 py-4 space-y-3">
                             <p className="text-[12px] text-slate-600 leading-relaxed">
-                                This is the only time the key is shown. Store it somewhere safe; Warmbly keeps only a hash of it.
+                                This is the only time the key is shown. Store it somewhere safe; Sendwell keeps only a hash of it.
                             </p>
                             <CopyBlock label="key" text={created.secret} />
                             <p className="text-[11.5px] text-slate-500 leading-relaxed">
@@ -449,7 +449,7 @@ function AgencyAPIKeys() {
             {!keys.isLoading && list.length === 0 && (
                 <EmptyBlock
                     title="No agency API keys yet"
-                    body="Create a key to call Warmbly for every client from one integration."
+                    body="Create a key to call Sendwell for every client from one integration."
                     cta={
                         <button type="button" onClick={() => setCreating(true)} className={primaryBtn}>
                             <PlusIcon className="w-3 h-3" />

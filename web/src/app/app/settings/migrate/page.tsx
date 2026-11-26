@@ -57,7 +57,7 @@ export default function MigrateSettingsPage() {
         >
             <Section
                 eyebrow="How it works"
-                description="Paste an API key, see what Warmbly found, choose what comes over. Campaigns arrive as drafts and never launch on their own, so pause them in the old tool before you launch them here."
+                description="Paste an API key, see what Sendwell found, choose what comes over. Campaigns arrive as drafts and never launch on their own, so pause them in the old tool before you launch them here."
             >
                 {tools.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">

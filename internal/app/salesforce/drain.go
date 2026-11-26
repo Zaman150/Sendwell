@@ -403,9 +403,9 @@ func (s *Service) taskText(ctx context.Context, c *conn, a models.SalesforceActi
 		subject = "Email bounced"
 		meta("Reason", str(a.Payload, "reason"))
 	case KindUnsubscribed:
-		subject = "Unsubscribed from Warmbly outreach"
+		subject = "Unsubscribed from Sendwell outreach"
 		if str(a.Payload, "source") == "complaint" {
-			subject = "Marked Warmbly outreach as spam"
+			subject = "Marked Sendwell outreach as spam"
 		}
 	case KindMeetingBooked:
 		subject = "Meeting booked: " + orDefault(str(a.Payload, "event_name"), "meeting")
@@ -422,7 +422,7 @@ func (s *Service) taskText(ctx context.Context, c *conn, a models.SalesforceActi
 	if desc != "" {
 		desc += "\n\n"
 	}
-	desc += "Logged by Warmbly"
+	desc += "Logged by Sendwell"
 	return subject, desc
 }
 

@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- Admin favicon: the Warmbly mark in the admin red (red-600, the theme's
-       admin-danger token) on the app's dark slate. The red marks this as the
-       restricted admin surface and sets the tab apart from the dashboard.
-       The mark is OPTICALLY centered, not bounding-box centered: it is
-       left-heavy (a thin point reaches right while the mass sits left), so
-       the transform nudges it right (~+4.5px) to look centered in the square. -->
-  <rect width="64" height="64" rx="14" fill="#0f172a"/>
-  <path transform="translate(8.2 8.09) scale(0.0634)"
-        d="M222.805 644.772L186.274 108.881L704.5 451.158L484.5 451.158L245.5 196.158L444 463.5L222.805 644.772Z"
-        fill="#dc2626"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#F67F23"/><g transform="translate(4.5 5) scale(0.95)" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></g></svg>

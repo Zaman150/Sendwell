@@ -79,7 +79,7 @@ function Card({ waiting, orderId, admin }: { waiting: Waiting; orderId: string; 
                     <div className="text-[12.5px] font-semibold text-slate-900">Approve in Microsoft 365</div>
                     <p className="mt-0.5 text-[12px] font-medium text-slate-800 leading-relaxed">{approvalReason(waiting.reason, waiting.domain, admin?.email)}</p>
                     <p className="mt-0.5 text-[12px] text-slate-600 leading-relaxed">
-                        Approve Warmbly once for {waiting.domain} so {boxes} can connect. Sign in as{" "}
+                        Approve Sendwell once for {waiting.domain} so {boxes} can connect. Sign in as{" "}
                         {admin ? <span className="font-medium text-slate-900 break-all">{admin.email}</span> : "the domain's admin mailbox"} when Microsoft
                         asks, then accept. You come back here when it is done.
                     </p>

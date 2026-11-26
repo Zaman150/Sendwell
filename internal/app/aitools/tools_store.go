@@ -266,7 +266,7 @@ func RegisterStoreTools(r *Registry, s StoreTools, auditSvc audit.AuditService) 
 	})
 	write(Tool{
 		Name:        "add_store_dns_record",
-		Description: "Add a DNS record to a purchased or connected domain whose DNS Warmbly hosts. Records Warmbly keeps for mail cannot be changed.",
+		Description: "Add a DNS record to a purchased or connected domain whose DNS Sendwell hosts. Records Sendwell keeps for mail cannot be changed.",
 		InputSchema: objectSchema(map[string]any{
 			"domain_id": strProp("The domain's id."),
 			"type":      enumProp("Record type.", "A", "AAAA", "CNAME", "TXT", "MX"),

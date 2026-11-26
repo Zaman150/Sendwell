@@ -66,7 +66,7 @@ export function PlanPill() {
                 className="bg-indigo-50 text-indigo-700 border-indigo-100"
                 dot="bg-indigo-500"
                 label="Self-hosted"
-                title="Self-hosted: every feature is unlocked, with no support from Warmbly"
+                title="Self-hosted: every feature is unlocked, with no support from Sendwell"
                 icon
             />
         );

@@ -111,7 +111,7 @@ func checkAppLogo(ctx context.Context, store storage.Store, orgID uuid.UUID, log
 	if logoURL == "" || logoURL == current {
 		return nil
 	}
-	refuse := errx.NewWithIdentifier(errx.BadRequest, ErrCodeInvalidLogo, "upload the logo through Warmbly; other image addresses are not accepted")
+	refuse := errx.NewWithIdentifier(errx.BadRequest, ErrCodeInvalidLogo, "upload the logo through Sendwell; other image addresses are not accepted")
 	pu, ok := store.(storage.PublicURLer)
 	if !ok || store == nil {
 		return refuse

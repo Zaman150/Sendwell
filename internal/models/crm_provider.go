@@ -213,7 +213,7 @@ func (c *CRMProviderConfig) Validate() error {
 	}
 	for k, v := range c.FieldMap {
 		if !validCRMField(k) {
-			return fmt.Errorf("unknown Warmbly field %q", k)
+			return fmt.Errorf("unknown Sendwell field %q", k)
 		}
 		if !validProviderProperty(v) {
 			return fmt.Errorf("invalid property name %q", v)

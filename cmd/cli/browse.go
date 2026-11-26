@@ -57,7 +57,7 @@ func newBrowseCmd(f *Factory) *cobra.Command {
 		Use:     "browse [<section>] [<id>]",
 		Short:   "Open the dashboard in a browser",
 		GroupID: groupCore,
-		Long: `Open the Warmbly dashboard for the host you are signed in to.
+		Long: `Open the Sendwell dashboard for the host you are signed in to.
 
 With a section it goes straight there; with a section and an id it opens that
 record. --no-browser prints the URL instead, which is what you want over SSH.`,

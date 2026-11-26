@@ -254,7 +254,7 @@ func (s *session) mapSteps(ctx context.Context, out *source.Campaign, c campaign
 			}
 		}
 		if st.Manual {
-			out.UnmappedNotes = append(out.UnmappedNotes, fmt.Sprintf("Step %d waited for a manual task in lemlist and will send on its own in Warmbly.", pos))
+			out.UnmappedNotes = append(out.UnmappedNotes, fmt.Sprintf("Step %d waited for a manual task in lemlist and will send on its own in Sendwell.", pos))
 		}
 		for i := range mapped.Variants {
 			v := &mapped.Variants[i]
@@ -269,7 +269,7 @@ func (s *session) mapSteps(ctx context.Context, out *source.Campaign, c campaign
 		out.Steps = append(out.Steps, mapped)
 	}
 	if len(dropped) > 0 {
-		out.UnmappedNotes = append(out.UnmappedNotes, "Removed "+strings.Join(uniq(dropped), ", ")+", which Warmbly adds from the sending mailbox.")
+		out.UnmappedNotes = append(out.UnmappedNotes, "Removed "+strings.Join(uniq(dropped), ", ")+", which Sendwell adds from the sending mailbox.")
 	}
 	return nil
 }

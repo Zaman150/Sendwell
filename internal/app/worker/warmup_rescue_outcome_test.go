@@ -21,7 +21,7 @@ func rescueOutcome(t *testing.T, arrived string, actions ...string) string {
 		validity = 2
 	}
 	action := models.WarmupEmailAction{EmailID: uuid.New(), UID: 41, MailboxFolder: arrived, MailboxUIDValidity: validity,
-		Placement: models.WarmupPlacementFolder, TargetFolder: "Warmbly", Actions: actions}
+		Placement: models.WarmupPlacementFolder, TargetFolder: "Sendwell", Actions: actions}
 	outcome := ""
 	if err := (&WorkerService{}).runImapWarmupActions(context.Background(), mail, action, &outcome); err != nil {
 		t.Fatal(err)

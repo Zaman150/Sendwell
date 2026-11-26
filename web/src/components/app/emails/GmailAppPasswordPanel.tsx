@@ -152,7 +152,7 @@ function AppPasswordStep({ onBack, onNext }: { onBack: () => void; onNext: () =>
     return (
         <StepFrame
             title="Create an app password"
-            sub="A 16-letter password Google issues for one app. Warmbly stores it encrypted."
+            sub="A 16-letter password Google issues for one app. Sendwell stores it encrypted."
             footer={
                 <>
                     <BackButton onClick={onBack} />
@@ -163,7 +163,7 @@ function AppPasswordStep({ onBack, onNext }: { onBack: () => void; onNext: () =>
             <ol className="space-y-2">
                 <Step n={1}>Open the app passwords page. Google asks you to sign in again.</Step>
                 <Step n={2}>
-                    Type <strong className="font-medium text-slate-900">Warmbly</strong> as the app name and press <strong className="font-medium text-slate-900">Create</strong>.
+                    Type <strong className="font-medium text-slate-900">Sendwell</strong> as the app name and press <strong className="font-medium text-slate-900">Create</strong>.
                 </Step>
                 <Step n={3}>
                     Copy the 16 characters it shows. Google shows them once; the spaces between the groups do not matter.

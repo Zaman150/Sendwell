@@ -356,12 +356,12 @@ export default function RunStep({
                         <Loader2Icon className="w-3.5 h-3.5 text-sky-600 mt-0.5 shrink-0 animate-spin" />
                         <div className="min-w-0 flex-1">
                             <p className="text-[12.5px] font-medium text-sky-900">
-                                {vendorLabel(data.vendor) || "Your inbox vendor"} is authorizing Warmbly for{" "}
+                                {vendorLabel(data.vendor) || "Your inbox vendor"} is authorizing Sendwell for{" "}
                                 {plural(authorizing, "mailbox", "mailboxes")}
                             </p>
                             <p className="text-[11.5px] text-sky-800/90 leading-relaxed mt-0.5">
-                                It approves Warmbly through the admin mailbox it holds on each domain, so nobody has to sign in. For Google
-                                mailboxes it first adds Warmbly as a trusted app on the domain, then signs in to each mailbox to approve it.
+                                It approves Sendwell through the admin mailbox it holds on each domain, so nobody has to sign in. For Google
+                                mailboxes it first adds Sendwell as a trusted app on the domain, then signs in to each mailbox to approve it.
                                 This can take up to an hour; each row shows its stage (Authorizing, then Signing in) and where its request is.
                                 The rows connect on their own, and switch to Sign in if it is not done in time. You can close this window.
                             </p>

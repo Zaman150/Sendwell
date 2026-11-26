@@ -129,10 +129,10 @@ func schedule(sc emailerSchedule) (*outreachsource.Schedule, []string) {
 	out.From, out.To = hhmm(start), hhmm(end)
 	var notes []string
 	if len(shapes) > 1 || gaps {
-		notes = append(notes, fmt.Sprintf("Apollo's sending hours vary across the week; Warmbly sends from %s to %s on every sending day.", out.From, out.To))
+		notes = append(notes, fmt.Sprintf("Apollo's sending hours vary across the week; Sendwell sends from %s to %s on every sending day.", out.From, out.To))
 	}
 	if sc.UseContactsZone {
-		notes = append(notes, fmt.Sprintf("Apollo sent this sequence in each contact's own time zone; Warmbly uses %s.", sc.TimeZone))
+		notes = append(notes, fmt.Sprintf("Apollo sent this sequence in each contact's own time zone; Sendwell uses %s.", sc.TimeZone))
 	}
 	return out, notes
 }

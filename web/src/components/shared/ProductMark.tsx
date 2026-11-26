@@ -10,7 +10,7 @@ export default function ProductMark({ logoClassName, nameClassName }: { logoClas
         return (
             <>
                 <Logo className={logoClassName} />
-                <span style={{ fontFamily: "var(--font-display)" }} className={nameClassName}>Warmbly</span>
+                <span style={{ fontFamily: "var(--font-display)" }} className={nameClassName}>Sendwell</span>
             </>
         );
     }

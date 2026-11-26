@@ -38,7 +38,7 @@ type LinkTracking struct {
 
 // Defaults for automatic UTM tagging when the campaign leaves a value empty.
 const (
-	utmDefaultSource = "warmbly"
+	utmDefaultSource = "sendwell"
 	utmDefaultMedium = "email"
 	utmMaxLabelRunes = 120
 	utmMaxSlugRunes  = 64

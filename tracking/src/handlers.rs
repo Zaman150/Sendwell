@@ -292,10 +292,10 @@ pub async fn redirect_first(
 }
 
 /// Marks this service's own answers, so the redirect check can tell them from a proxy's.
-pub const SERVICE_HEADER: &str = "x-warmbly-service";
+pub const SERVICE_HEADER: &str = "x-tracking-service";
 
 /// The host a 404 was looked up under: a rewritten Host header, or a redirect not picked up yet.
-pub const HOST_HEADER: &str = "x-warmbly-host";
+pub const HOST_HEADER: &str = "x-tracking-host";
 
 /// A request no route matched: a redirect domain was already answered by
 /// redirect_first, so what is left is unknown.

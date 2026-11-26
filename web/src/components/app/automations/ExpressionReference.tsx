@@ -175,7 +175,7 @@ export function ExpressionReference({ label = "Reference" }: { label?: string })
                 </div>
 
                 <HelpLink
-                    href="https://docs.warmbly.com/learn/personalization/"
+                    href="https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs"
                     className="mt-3 inline-flex items-center gap-1 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-sky-600 hover:text-sky-700"
                     portalLabel={<>Get help <ExternalLinkIcon className="w-3 h-3" /></>}
                 >

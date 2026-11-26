@@ -412,7 +412,7 @@ function MailboxDetail({ seed }: { seed: AdminStoreMailbox }) {
                 </div>
 
                 {m.connect_state === "failed" && (
-                    <Callout tone="danger" icon={AlertTriangle} title="Connecting it to Warmbly failed">
+                    <Callout tone="danger" icon={AlertTriangle} title="Connecting it to Sendwell failed">
                         {m.connect_error ? <span className="font-mono">{m.connect_error}</span> : "No reason recorded."} After {m.connect_attempts} attempt
                         {m.connect_attempts === 1 ? "" : "s"}.
                     </Callout>

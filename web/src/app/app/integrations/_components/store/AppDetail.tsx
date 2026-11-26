@@ -287,7 +287,7 @@ export function BuiltinDetail({
                             Connect another account
                         </button>
                     )}
-                    <DetailRow label="Made by">Warmbly</DetailRow>
+                    <DetailRow label="Made by">Sendwell</DetailRow>
                     <DetailRow label="Category">{categoryLabel(entry.category)}</DetailRow>
                     <DetailRow label="Connects with">{CONNECT_METHOD[entry.auth_method] ?? entry.auth_method}</DetailRow>
                     {entry.docs_url && helpLink(entry.docs_url) === entry.docs_url && <DetailLink href={entry.docs_url}>Developer docs</DetailLink>}
@@ -359,7 +359,7 @@ export function CommunityDetail({
 
     const notice =
         app.status === "featured" ? (
-            <p className="text-[12.5px] text-slate-500">Featured by us. Built and run by {app.developer || "its developer"}, not by Warmbly.</p>
+            <p className="text-[12.5px] text-slate-500">Featured by us. Built and run by {app.developer || "its developer"}, not by Sendwell.</p>
         ) : app.listed ? (
             <p className="text-[12.5px] text-slate-500">
                 Listed because {installsLabel(app.installs)} use it. We haven’t reviewed it, so check what it asks for.

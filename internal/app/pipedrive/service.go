@@ -297,7 +297,7 @@ func (s *Service) userError(ctx context.Context, o *org, err error) *errx.Error 
 					"Pipedrive refused the token: reconnect required")
 			}
 			return errx.NewWithIdentifier(errx.Conflict, "crm_reauth_required",
-				"Reconnect Pipedrive: Warmbly's access was revoked.")
+				"Reconnect Pipedrive: Sendwell's access was revoked.")
 		case ae.Status == 403:
 			return errx.NewWithIdentifier(errx.Conflict, "crm_reauth_required",
 				"Pipedrive refused this for the connected user. Reconnect Pipedrive as a user who can do it, or ask a Pipedrive admin.")
@@ -313,7 +313,7 @@ func (s *Service) userError(ctx context.Context, o *org, err error) *errx.Error 
 		}
 	}
 	if strings.Contains(err.Error(), "token refresh failed") || strings.Contains(err.Error(), "connection not found") {
-		return errx.NewWithIdentifier(errx.Conflict, "crm_reauth_required", "Reconnect Pipedrive: Warmbly's access was revoked.")
+		return errx.NewWithIdentifier(errx.Conflict, "crm_reauth_required", "Reconnect Pipedrive: Sendwell's access was revoked.")
 	}
 	log.Warn().Err(err).Msg("pipedrive: call failed")
 	return errx.NewWithIdentifier(errx.ServiceUnavailable, "crm_unavailable", "Pipedrive did not answer. Try again in a moment.")

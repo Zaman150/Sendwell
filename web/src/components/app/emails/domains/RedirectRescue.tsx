@@ -86,7 +86,7 @@ export default function RedirectRescue({ all, onOpenDomain }: { all: SendingDoma
                         </p>
                         <p className="mt-0.5 text-[11.5px] text-slate-600 leading-relaxed">
                             {n === 1 ? "Its DNS is right" : "Their DNS is right"}, but{" "}
-                            {proxy ? `${proxy} on your server answers instead of Warmbly.` : "something on your server is in the way."}{" "}
+                            {proxy ? `${proxy} on your server answers instead of Sendwell.` : "something on your server is in the way."}{" "}
                             {cloud.canServe
                                 ? "Warmbly Cloud can serve them instead, with nothing to change on your server."
                                 : !cloud.connected

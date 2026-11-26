@@ -31,12 +31,12 @@ export default function OAuthReturnPage() {
                 <p className="mt-3 text-[14px] font-semibold text-slate-900">{ok ? "Signed in" : "Sign-in did not complete"}</p>
                 <p className="mt-1 text-[12.5px] text-slate-500 leading-relaxed">
                     {delivered
-                        ? "Finishing in your Warmbly tab. This window closes on its own; if it stays open, close it and go back to that tab."
-                        : "This window could not reach your Warmbly tab. Close it and try again from there."}
+                        ? "Finishing in your Sendwell tab. This window closes on its own; if it stays open, close it and go back to that tab."
+                        : "This window could not reach your Sendwell tab. Close it and try again from there."}
                 </p>
                 {!delivered && (
                     <Link to="/app" className="mt-4 inline-flex h-8 px-3 items-center rounded-md bg-slate-900 text-white text-[12.5px] font-medium">
-                        Back to Warmbly
+                        Back to Sendwell
                     </Link>
                 )}
             </div>

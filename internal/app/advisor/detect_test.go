@@ -422,7 +422,7 @@ func TestThrottledMailboxAdviceKeepsItInThePool(t *testing.T) {
 			if !ok || f.Severity != models.AdvisorHigh || f.Action != nil {
 				t.Fatalf("expected a non-critical slowdown finding without a hold: %+v", f)
 			}
-			if !strings.Contains(f.Detail, reason) || !strings.Contains(f.Remedy, "Warmbly manage") {
+			if !strings.Contains(f.Detail, reason) || !strings.Contains(f.Remedy, "Sendwell manage") {
 				t.Fatalf("throttle advice does not explain the reason and automatic recovery: %+v", f)
 			}
 			for _, key := range []string{"warmup_pool_throttled", "mailbox_spam_placement"} {

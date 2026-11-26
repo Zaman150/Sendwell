@@ -52,7 +52,7 @@ describe("passkey ceremony errors", () => {
     const options = {
         publicKey: {
             challenge: "dGVzdA",
-            rp: { name: "Warmbly", id: "localhost" },
+            rp: { name: "Sendwell", id: "localhost" },
             user: { id: "dXNlcg", name: "test@example.com", displayName: "Test" },
             pubKeyCredParams: [{ type: "public-key" as const, alg: -7 }],
         },

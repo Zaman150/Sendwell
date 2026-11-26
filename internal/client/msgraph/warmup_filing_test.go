@@ -138,7 +138,7 @@ func TestWarmupFilingDoesNotMoveAlreadyFiledGraphMessage(t *testing.T) {
 				case strings.HasSuffix(r.URL.Path, "/mailFolders/archive"):
 					fmt.Fprint(w, `{"id":"target-id"}`)
 				case strings.HasSuffix(r.URL.Path, "/mailFolders"):
-					fmt.Fprint(w, `{"value":[{"id":"target-id","displayName":"Warmbly"}]}`)
+					fmt.Fprint(w, `{"value":[{"id":"target-id","displayName":"Sendwell"}]}`)
 				default:
 					fmt.Fprintf(w, `{"parentFolderId":%q}`, parent)
 				}
@@ -153,7 +153,7 @@ func TestWarmupFilingDoesNotMoveAlreadyFiledGraphMessage(t *testing.T) {
 				if archive {
 					return client.MoveToArchive(ctx, id)
 				}
-				return client.MoveToFolder(ctx, id, "Warmbly")
+				return client.MoveToFolder(ctx, id, "Sendwell")
 			}
 			id, err := move("old-id")
 			if err != nil || id != "new-id" || moves != 1 {

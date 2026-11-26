@@ -706,7 +706,7 @@ function FinderBody({ onExit }: { onExit: () => void }) {
                                 <>
                                     {visibleHits.length === 0 && (
                                         <div className="mx-4 my-4 flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-slate-50/60 px-4 py-3 text-[12px] text-slate-700">
-                                            <span className="flex-1">Warmbly's filters hide all {fmt(hits.length)} loaded rows. More load as you scroll, or show everyone again.</span>
+                                            <span className="flex-1">Sendwell's filters hide all {fmt(hits.length)} loaded rows. More load as you scroll, or show everyone again.</span>
                                             <button type="button" onClick={() => setViewFilters(readViewFilters(null))} className="h-7 px-2.5 rounded-md border border-slate-200 bg-white text-[12px] font-medium text-slate-700 hover:bg-slate-50">
                                                 Show everyone
                                             </button>

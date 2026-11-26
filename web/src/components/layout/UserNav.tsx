@@ -30,6 +30,7 @@ import { ThemeSwitch } from "@/components/app/theme/ThemePicker";
 import { currentPortal } from "@/lib/portal";
 import { portalSupportLink } from "@/lib/helpLink";
 import { userDisplayName, userInitials } from "@/lib/userDisplay";
+import { PRODUCT_TOUR_ENABLED } from "@/sendwell/brand";
 
 export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
     const navigate = useNavigate();
@@ -122,7 +123,7 @@ export function UserNav({ collapsed = false }: { collapsed?: boolean }) {
                 >
                     Settings
                 </PopoverMenuItem>
-                {!onPortal && (
+                {!onPortal && PRODUCT_TOUR_ENABLED && (
                     <PopoverMenuItem
                         onSelect={() => setProductTourOpen(true)}
                         icon={<CompassIcon className="w-3 h-3" />}

@@ -2,7 +2,7 @@ package aitools
 
 // ProductPrimer is the shared picture of how Warmbly fits together, given to
 // Remie and to MCP clients so they reason about the product before reaching for tools.
-const ProductPrimer = `How Warmbly works:
+const ProductPrimer = `How Sendwell works:
 - Mailboxes are the workspace's connected sender accounts (Google, Microsoft, or any IMAP/SMTP server). Each has its own daily campaign limit (default 50), a minimum gap between sends (default 10 minutes), warmup settings and a health band: healthy, watch, throttled, quarantined or blocked. Mail is sent through the customer's own provider, never directly to recipients.
 - Warmup sends ordinary-looking conversations between participating mailboxes in a shared pool to build sender reputation gradually: it starts around 10 a day and ramps by about one a day to a ceiling (default 40). Complaints, bounces and tampering with received warmup mail can quarantine or block a mailbox from the pool; spam placement only slows it down. Nothing guarantees inbox placement.
 - Campaigns send a sequence of steps (emails with waits and branches such as "if they reply") to their leads, spread across the chosen sender mailboxes inside sending windows and daily limits. Leads come from contacts, lead lists and segments. A campaign is a draft until launched; starting one sends real mail.

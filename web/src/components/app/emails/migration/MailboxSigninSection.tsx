@@ -34,7 +34,7 @@ type Mailbox = { id: string; email: string };
 
 const STATUS_COPY: Record<ReconnectStatus, string> = {
     queued: "is about to start",
-    trusting: "is adding Warmbly as a trusted app on the domain",
+    trusting: "is adding Sendwell as a trusted app on the domain",
     signing_in: "is signing in as the mailbox",
     connected: "reconnected it",
     failed: "could not reconnect it",
@@ -49,7 +49,7 @@ function methodCopy(s: MailboxSignin): { title: string; detail: string; tone: "o
             }
             return {
                 title: "Google sign-in, older permissions",
-                detail: "Signed in on its own with the permissions Warmbly asked for before. It keeps working; warmup engagement runs through the Gmail API.",
+                detail: "Signed in on its own with the permissions Sendwell asked for before. It keeps working; warmup engagement runs through the Gmail API.",
                 tone: "older",
             };
         case "google_grant":
@@ -93,7 +93,7 @@ function SwitchStatus({ s }: { s: MailboxSignin }) {
                 {sw.status === "failed" && (
                     <p className="mt-0.5">
                         {sw.message || "The vendor gave no reason."} The mailbox keeps working on its current sign-in.
-                        {sw.automatic ? " Warmbly tries again in a week." : ""}
+                        {sw.automatic ? " Sendwell tries again in a week." : ""}
                     </p>
                 )}
             </div>
@@ -239,7 +239,7 @@ export default function MailboxSigninSection({ mailbox }: { mailbox: Mailbox }) 
                         <OptionRow
                             icon={<RefreshCwIcon className="w-3.5 h-3.5" />}
                             title={`Reconnect through ${vendor}`}
-                            detail={`${vendor} adds Warmbly as a trusted app on the domain and signs in as the mailbox for you. Nothing to click at Google.`}
+                            detail={`${vendor} adds Sendwell as a trusted app on the domain and signs in as the mailbox for you. Nothing to click at Google.`}
                             action={
                                 <button type="button" onClick={() => void viaVendor()} aria-disabled={switching || vendorStart.isPending} className={cn(primary, (switching || vendorStart.isPending) && "opacity-60")}>
                                     {switching || vendorStart.isPending ? <Loader2Icon className="w-3 h-3 animate-spin" /> : <RefreshCwIcon className="w-3 h-3" />}
@@ -252,7 +252,7 @@ export default function MailboxSigninSection({ mailbox }: { mailbox: Mailbox }) 
                         <OptionRow
                             icon={<ShieldCheckIcon className="w-3.5 h-3.5" />}
                             title="Reconnect with Google"
-                            detail="Sign in again with full mail access, once your Workspace admin has marked Warmbly trusted for the domain."
+                            detail="Sign in again with full mail access, once your Workspace admin has marked Sendwell trusted for the domain."
                             action={
                                 <button
                                     type="button"
@@ -267,7 +267,7 @@ export default function MailboxSigninSection({ mailbox }: { mailbox: Mailbox }) 
                         >
                             <Expand open={open === "google"}>
                                 <div className="space-y-2.5 pt-1">
-                                    <p className="text-[12px] font-medium text-slate-900">First, your Workspace admin trusts Warmbly, once per domain</p>
+                                    <p className="text-[12px] font-medium text-slate-900">First, your Workspace admin trusts Sendwell, once per domain</p>
                                     <TrustedAppSteps clientId={o.google_signin.client_id} />
                                     <button type="button" onClick={() => void google.reconnect(mailbox.id)} aria-disabled={!!google.busy} className={cn(primary, google.busy && "opacity-60")}>
                                         {reconnecting ? <Loader2Icon className="w-3 h-3 animate-spin" /> : <RefreshCwIcon className="w-3 h-3" />}

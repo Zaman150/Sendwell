@@ -57,11 +57,11 @@ var (
 	// person, and carries its own identifier so a client can branch on the
 	// specific condition instead of string-matching a 403.
 	ErrRegistrationInviteOnly = NewWithIdentifier(Forbidden, "registration_invite_only",
-		"This server is invite only. Ask an administrator to invite you, then open the link in the invitation to create your account. See https://docs.warmbly.com/development/accounts-and-access/")
+		"This server is invite only. Ask an administrator to invite you, then open the link in the invitation to create your account. See https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs")
 	// ErrRegistrationClosed is returned when signups are off entirely. The
 	// operator sets DISABLE_REGISTRATION=true, and no invitation overrides it.
 	ErrRegistrationClosed = NewWithIdentifier(Forbidden, "registration_closed",
-		"This server is not accepting new accounts. See https://docs.warmbly.com/development/accounts-and-access/")
+		"This server is not accepting new accounts. See https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs")
 	// ErrAccountExists answers a signup for an address that already has an account.
 	ErrAccountExists = New(Conflict, "An account with this email address already exists. Sign in, or reset your password if you have forgotten it.")
 
@@ -105,7 +105,7 @@ var (
 
 	// Re-authentication through a linked identity.
 	ErrReauthIdentityMismatch = NewWithIdentifier(BadRequest, "reauth_identity_mismatch",
-		"That account is not the one linked to this Warmbly account. Continue with the account you sign in with.")
+		"That account is not the one linked to this Sendwell account. Continue with the account you sign in with.")
 	ErrReauthExpired = NewWithIdentifier(BadRequest, "reauth_expired",
 		"That confirmation expired or was already used. Try again.")
 
@@ -157,26 +157,26 @@ var (
 	// per-leg timeout, where a worker did answer and names the server that
 	// stayed silent, is built in the email service under the same code.
 	ErrEmailValidation = NewWithIdentifier(BadRequest, "mailbox_validation_timeout",
-		"Warmbly's worker did not report back on this mailbox in time, so the mail server was not tested. Nothing was saved. Try again in a moment, and contact support if it keeps happening.")
+		"Sendwell's worker did not report back on this mailbox in time, so the mail server was not tested. Nothing was saved. Try again in a moment, and contact support if it keeps happening.")
 	ErrEmailOnboardProvider = New(BadRequest, "Unsupported email provider. Use 'gmail', 'outlook', or 'smtp_imap'.")
 	// Raised when the provider is supported but this deployment has no OAuth
 	// client for it. Self-host only: the hosted product always has both set. The
 	// message names the variables because the person hitting this is usually the
 	// same person who can fix it.
 	ErrEmailOnboardGoogleNotConfigured = NewWithIdentifier(ServiceUnavailable, "mailbox_provider_not_configured",
-		"Gmail is not configured on this deployment. Set BOX_GOOGLE_CLIENT_ID and BOX_GOOGLE_CLIENT_SECRET in your .env, then restart. See https://docs.warmbly.com/development/deployment-guide/#connect-mailboxes")
+		"Gmail is not configured on this deployment. Set BOX_GOOGLE_CLIENT_ID and BOX_GOOGLE_CLIENT_SECRET in your .env, then restart. See https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs")
 	ErrEmailOnboardOutlookNotConfigured = NewWithIdentifier(ServiceUnavailable, "mailbox_provider_not_configured",
-		"Microsoft 365 is not configured on this deployment. Set BOX_OUTLOOK_CLIENT_ID and BOX_OUTLOOK_CLIENT_SECRET in your .env, then restart. See https://docs.warmbly.com/development/deployment-guide/#connect-mailboxes")
+		"Microsoft 365 is not configured on this deployment. Set BOX_OUTLOOK_CLIENT_ID and BOX_OUTLOOK_CLIENT_SECRET in your .env, then restart. See https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs")
 	// Raised when a new Gmail mailbox asks for Google sign-in while the
 	// deployment routes new Gmail mailboxes through an app password instead
 	// (config.GoogleOAuthConnect). Re-authorizing an existing mailbox never
 	// hits this.
 	ErrEmailOnboardGoogleOAuthDisabled = NewWithIdentifier(Forbidden, "mailbox_gmail_oauth_disabled",
-		"New Gmail mailboxes connect with an app password over IMAP and SMTP on this deployment, not with Google sign-in. Mailboxes already connected with Google sign-in keep working and can still be re-authorized. See https://docs.warmbly.com/guides/mailboxes/#gmail-and-google-workspace")
+		"New Gmail mailboxes connect with an app password over IMAP and SMTP on this deployment, not with Google sign-in. Mailboxes already connected with Google sign-in keep working and can still be re-authorized. See https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs")
 	// Raised when a Google sign-in start hints a personal gmail.com or
 	// googlemail.com address; those connect with an app password.
 	ErrEmailOnboardGooglePersonal = NewWithIdentifier(BadRequest, "google_personal_app_password",
-		"Personal Gmail addresses (gmail.com, googlemail.com) connect with an app password over IMAP and SMTP, not with Google sign-in. Turn on 2-Step Verification on the Google account, create an app password, and connect the mailbox with it. See https://docs.warmbly.com/guides/mailboxes/#personal-gmail")
+		"Personal Gmail addresses (gmail.com, googlemail.com) connect with an app password over IMAP and SMTP, not with Google sign-in. Turn on 2-Step Verification on the Google account, create an app password, and connect the mailbox with it. See https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs")
 	ErrEmailOnboardState         = New(BadRequest, "Invalid or expired onboarding state.")
 	ErrEmailOnboardReturnOrigin  = NewWithIdentifier(BadRequest, "mailbox_oauth_return_origin", "This dashboard origin is not allowed for mailbox OAuth. Add its exact origin to CORS_ALLOW_ORIGINS.")
 	ErrEmailOnboardCode          = New(BadRequest, "Authorization code is missing or invalid.")
@@ -244,9 +244,9 @@ var (
 	// machine is: mid-migration, just after a restart, or while the mailbox is
 	// unplaced. Nothing was changed, and the next attempt is the fix.
 	ErrEmailIdentityUnavailable = NewWithIdentifier(ServiceUnavailable, "mailbox_identity_unavailable",
-		"Warmbly could not reach the machine running this mailbox, so its sending addresses were not refreshed. Nothing was changed; try again in a moment.")
+		"Sendwell could not reach the machine running this mailbox, so its sending addresses were not refreshed. Nothing was changed; try again in a moment.")
 	ErrEmailSignatureTooLarge = NewWithIdentifier(BadRequest, "mailbox_signature_too_large",
-		fmt.Sprintf("The signature on this mailbox is larger than Warmbly stores (%d characters). Shorten it in your provider and import it again.", config.SignatureHTMLMax))
+		fmt.Sprintf("The signature on this mailbox is larger than Sendwell stores (%d characters). Shorten it in your provider and import it again.", config.SignatureHTMLMax))
 
 	// Campaign
 	ErrCampaignName        = New(BadRequest, "Campaign name length must be between 3 and 50 characters.")

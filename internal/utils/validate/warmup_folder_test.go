@@ -3,14 +3,14 @@ package validate
 import "testing"
 
 func TestWarmupFolder(t *testing.T) {
-	for _, ok := range []string{"", "Warmbly", "Warm up", "Réputation", "  Warmbly  "} {
+	for _, ok := range []string{"", "Sendwell", "Warm up", "Réputation", "  Sendwell  "} {
 		if err := WarmupFolder(ok); err != nil {
 			t.Errorf("WarmupFolder(%q) refused: %v", ok, err)
 		}
 	}
 	// A separator would nest the folder under whatever it names, and a control
 	// character is refused by the provider rather than by us.
-	bad := []string{"INBOX.Warmbly", "a/b", `a\b`, "a%b", "a*b", `a"b`, "warm\nup", "warm\x00up"}
+	bad := []string{"INBOX.Sendwell", "a/b", `a\b`, "a%b", "a*b", `a"b`, "warm\nup", "warm\x00up"}
 	for _, name := range bad {
 		if err := WarmupFolder(name); err == nil {
 			t.Errorf("WarmupFolder(%q) should have been refused", name)

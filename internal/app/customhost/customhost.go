@@ -59,7 +59,7 @@ func VerifyPortal(ctx context.Context, verify Verifier, domain string) trackdns.
 	target := config.PortalCNAMETarget()
 	if target == "" {
 		return trackdns.Result{Domain: Normalize(domain), Code: trackdns.CodeNoTarget,
-			Reason: "This Warmbly install has no portal address configured, so there is nothing to point a CNAME at yet. Ask your administrator to set PORTAL_DOMAIN."}
+			Reason: "This Sendwell install has no portal address configured, so there is nothing to point a CNAME at yet. Ask your administrator to set PORTAL_DOMAIN."}
 	}
 	return verify(ctx, domain, target)
 }

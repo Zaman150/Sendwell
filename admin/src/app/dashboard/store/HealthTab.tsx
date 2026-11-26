@@ -55,7 +55,7 @@ export function HealthTab() {
 
             <Section
                 title="Collected ahead of GraphKit"
-                description="Mailboxes whose GraphKit period started before Warmbly collected it. This should stay at 0."
+                description="Mailboxes whose GraphKit period started before Sendwell collected it. This should stay at 0."
             >
                 {(h.uncollected ?? []).length === 0 ? (
                     <div className="rounded-xl border border-border px-4 py-6 text-center text-[13px] text-muted-foreground">

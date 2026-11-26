@@ -29,6 +29,7 @@ import { EASE } from "./sceneTokens";
 import { RemieCard, SlideCopy } from "./TourCopy";
 import { CloudCallout, PlanChoose, PlanCompare, PlanIncluded } from "./PlanSlides";
 import { TOUR_SLIDES, type FlatSlide } from "./tourSteps";
+import { withoutUpstreamPlans } from "@/sendwell/brand";
 import { SHOTS } from "./tourShots";
 import { PRIMARY, SECONDARY, billingPreview, hostedPlanURL } from "./tourUi";
 
@@ -88,7 +89,7 @@ export default function ProductTour() {
     const [billingInterval, setBillingInterval] = useState<BillingInterval>("annual");
     // Set once a skip has been turned into a last look at the plans.
     const [jumped, setJumped] = useState(false);
-    const slides = TOUR_SLIDES;
+    const slides = useMemo(() => withoutUpstreamPlans(TOUR_SLIDES), []);
     // An instance without billing has every feature on; its plans are the hosted ones on warmbly.com.
     const selfHost = !access.billing;
     const slide = slides[Math.min(index, slides.length - 1)];
@@ -144,13 +145,13 @@ export default function ProductTour() {
 
     // Skipping early still ends on the plans, once.
     const skip = useCallback(() => {
-        if (!jumped && slide.chapter.id !== "plans") {
+        if (!jumped && slide.chapter.id !== "plans" && slides[slides.length - 1].chapter.id === "plans") {
             setJumped(true);
             go(slides.length - 1);
             return;
         }
         finish(last && !jumped ? "completed" : "skipped");
-    }, [jumped, slide.chapter.id, go, slides.length, finish, last]);
+    }, [jumped, slide.chapter.id, go, slides, finish, last]);
 
     // Fetch every screenshot up front, so no slide opens on a blank window.
     useEffect(() => {

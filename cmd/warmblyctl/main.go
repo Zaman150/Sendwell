@@ -150,7 +150,7 @@ var commands = []command{
 }
 
 func usage(w *os.File) {
-	fmt.Fprint(w, `warmblyctl is the CLI for a Warmbly instance. The operator commands read and
+	fmt.Fprint(w, `warmblyctl is the CLI for a Sendwell instance. The operator commands read and
 write the database directly, so they work when the sign-in page does not. The
 API commands drive a running instance over its public REST API with an API
 key, so they work against any instance you hold a key for, hosted included.

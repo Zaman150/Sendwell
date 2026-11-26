@@ -520,7 +520,7 @@ func (s *Service) UpdateDNSRecord(ctx context.Context, orgID, id, rid uuid.UUID,
 		return nil, err
 	}
 	if r.Managed {
-		return nil, errx.NewWithIdentifier(errx.Conflict, CodeDNSRecordManaged, "Warmbly keeps this record for mail delivery, so it can't be changed here.")
+		return nil, errx.NewWithIdentifier(errx.Conflict, CodeDNSRecordManaged, "Sendwell keeps this record for mail delivery, so it can't be changed here.")
 	}
 	var patch graphkit.DNSRecordPatch
 	if in.Name != nil {
@@ -567,7 +567,7 @@ func (s *Service) DeleteDNSRecord(ctx context.Context, orgID, id, rid uuid.UUID)
 		return err
 	}
 	if r.Managed {
-		return errx.NewWithIdentifier(errx.Conflict, CodeDNSRecordManaged, "Warmbly keeps this record for mail delivery, so it can't be deleted.")
+		return errx.NewWithIdentifier(errx.Conflict, CodeDNSRecordManaged, "Sendwell keeps this record for mail delivery, so it can't be deleted.")
 	}
 	if gerr := s.api().DeleteDNS(ctx, d.GraphKitDomainID, r.ID, opKey("dns.delete", rid)); gerr != nil && graphkit.CodeOf(gerr) != graphkit.CodeNotFound {
 		return s.upstream(ctx, "dns.delete", gerr)

@@ -31,7 +31,7 @@ export const STORE_CATEGORIES: StoreCategory[] = ["crm", "notifications", "autom
 export const CATEGORY_META: Record<StoreCategory, { icon: LucideIcon; blurb: string }> = {
     crm: { icon: BriefcaseIcon, blurb: "Send replies and leads to your pipeline" },
     notifications: { icon: BellIcon, blurb: "Hear about replies the moment they land" },
-    automation: { icon: WorkflowIcon, blurb: "Wire Warmbly into thousands of apps" },
+    automation: { icon: WorkflowIcon, blurb: "Wire Sendwell into thousands of apps" },
     meetings: { icon: CalendarDaysIcon, blurb: "Track booked calls on the contact" },
     verification: { icon: ShieldCheckIcon, blurb: "Check addresses before you send" },
     data: { icon: DatabaseIcon, blurb: "Enrich and move contact data" },
@@ -62,7 +62,7 @@ export function isUsable(entry: IntegrationCatalogEntry): boolean {
 }
 
 export function developerLabel(item: StoreItem): string {
-    return item.kind === "builtin" ? "Warmbly" : item.app.developer || "Community developer";
+    return item.kind === "builtin" ? "Sendwell" : item.app.developer || "Community developer";
 }
 
 export function installsLabel(n: number): string {

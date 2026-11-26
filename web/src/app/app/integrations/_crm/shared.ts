@@ -106,8 +106,8 @@ export function warmblyFieldLabel(key: string): string {
 export function directionOptions(name: string): { value: CRMFieldDirection; label: string; hint: string }[] {
     return [
         { value: "both", label: "Most recent", hint: "Two-way. The latest edit on either side wins." },
-        { value: "push", label: "Warmbly wins", hint: `Warmbly writes to ${name} and ignores ${name} edits.` },
-        { value: "pull", label: `${name} wins`, hint: `${name} writes to Warmbly and Warmbly never overwrites it.` },
+        { value: "push", label: "Sendwell wins", hint: `Sendwell writes to ${name} and ignores ${name} edits.` },
+        { value: "pull", label: `${name} wins`, hint: `${name} writes to Sendwell and Sendwell never overwrites it.` },
     ];
 }
 

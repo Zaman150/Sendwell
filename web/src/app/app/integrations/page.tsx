@@ -295,13 +295,13 @@ function IntegrationsStore({ route, routeKey }: { route: Route; routeKey: string
                 header={
                     <ViewHeader
                         title="Community apps"
-                        description={`Built on the Warmbly API by other teams. An app is listed when we feature it or ${POPULAR_INSTALLS} workspaces use it; others are shared by link.`}
+                        description={`Built on the Sendwell API by other teams. An app is listed when we feature it or ${POPULAR_INSTALLS} workspaces use it; others are shared by link.`}
                     />
                 }
                 empty={
                     <EmptyNote
                         title="No community apps yet"
-                        body="Built something on the Warmbly API? Publish it and share the link with the people who use it."
+                        body="Built something on the Sendwell API? Publish it and share the link with the people who use it."
                         action={{ label: "Publish an app", to: "/app/settings/oauth-apps" }}
                     />
                 }
@@ -358,7 +358,7 @@ function IntegrationsStore({ route, routeKey }: { route: Route; routeKey: string
                 {featured.length > 0 && (
                     <Section
                         title="Featured community apps"
-                        description="Built on the Warmbly API by other teams, picked by us."
+                        description="Built on the Sendwell API by other teams, picked by us."
                         onSeeAll={() => go(`${STORE_BASE}/community?featured=1`)}
                     >
                         <CardGrid>
@@ -628,7 +628,7 @@ function GridSkeleton() {
 const BUILD_TOOLS: { title: string; body: string; to: string; icon: React.ElementType }[] = [
     { title: "Publish an app", body: "Register an OAuth app any workspace can install, and share its link.", to: "/app/settings/oauth-apps", icon: BlocksIcon },
     { title: "Webhooks", body: "Send signed events, like replies, bounces and meetings, to an HTTPS endpoint you run.", to: "/app/settings/webhooks", icon: WebhookIcon },
-    { title: "API keys", body: "Call the Warmbly API from your own code with a key scoped to what it needs.", to: "/app/api-keys", icon: KeyRoundIcon },
+    { title: "API keys", body: "Call the Sendwell API from your own code with a key scoped to what it needs.", to: "/app/api-keys", icon: KeyRoundIcon },
     { title: "Inbound lead webhook", body: "Give any form or tool a URL that creates contacts and starts an automation.", to: "/app/automations", icon: InboxIcon },
     { title: "MCP tools", body: "Connect an MCP server so the AI assistant can use your own tools, with your approval.", to: "/app/settings/connections", icon: BotIcon },
 ];
@@ -636,7 +636,7 @@ const BUILD_TOOLS: { title: string; body: string; to: string; icon: React.Elemen
 function BuildView() {
     return (
         <>
-            <ViewHeader title="Build your own" description="Everything you need to connect Warmbly to a tool that isn’t listed." />
+            <ViewHeader title="Build your own" description="Everything you need to connect Sendwell to a tool that isn’t listed." />
             <div className="rounded-lg border border-slate-200 divide-y divide-slate-200/70 overflow-hidden max-w-3xl">
                 {BUILD_TOOLS.map((t) => (
                     <Link key={t.title} to={t.to} className="group flex items-center gap-3.5 px-4 py-3 hover:bg-slate-50 transition-colors">
@@ -652,7 +652,7 @@ function BuildView() {
                 ))}
             </div>
             <HelpLink
-                href="https://docs.warmbly.com/api/oauth/"
+                href="https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs"
                 className="self-start inline-flex items-center gap-1 text-[12px] text-slate-500 hover:text-sky-700"
                 portalLabel={<>Get help <ArrowRightIcon className="w-3 h-3" /></>}
             >

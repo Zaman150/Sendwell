@@ -168,7 +168,7 @@ func DefaultSettings() Settings {
 			Prefer:     "contact",
 			CreateWhen: "reply",
 			CreateAs:   "lead",
-			LeadSource: "Warmbly",
+			LeadSource: "Sendwell",
 			Owner:      "connected_user",
 		},
 		Activity: ActivitySettings{
@@ -218,7 +218,7 @@ var WarmblyFields = []models.FieldDef{
 	{Key: "last_name", Label: "Last name"},
 	{Key: "company", Label: "Company"},
 	{Key: "phone", Label: "Phone"},
-	{Key: "engagement.last_campaign", Label: "Last Warmbly campaign"},
+	{Key: "engagement.last_campaign", Label: "Last Sendwell campaign"},
 	{Key: "engagement.last_sent_at", Label: "Last emailed at"},
 	{Key: "engagement.last_reply_at", Label: "Last replied at"},
 	{Key: "engagement.reply_intent", Label: "Last reply intent"},
@@ -313,7 +313,7 @@ func (s *Settings) Validate() error {
 			return fmt.Errorf("field rule %d: object must be Lead or Contact", i+1)
 		}
 		if !validWarmblyField(r.Warmbly) {
-			return fmt.Errorf("field rule %d: unknown Warmbly field %q", i+1, r.Warmbly)
+			return fmt.Errorf("field rule %d: unknown Sendwell field %q", i+1, r.Warmbly)
 		}
 		if !validSalesforceField(r.Salesforce) {
 			return fmt.Errorf("field rule %d: invalid Salesforce field %q", i+1, r.Salesforce)

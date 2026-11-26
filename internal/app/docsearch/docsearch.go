@@ -16,7 +16,7 @@ import (
 )
 
 // BaseURL is where the docs are published.
-const BaseURL = "https://docs.warmbly.com/"
+const BaseURL = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs"
 
 const (
 	root       = "content/docs"

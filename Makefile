@@ -611,7 +611,7 @@ GO_DEV_ENV := \
 	PRIMARY_DB=postgres://warmbly:warmbly@$(INFRA_HOST):15432/warmbly_dev?sslmode=disable \
 	REDIS=redis://$(INFRA_HOST):16379 \
 	MAIL_TRANSPORT=smtp \
-	EMAIL_NAME='Warmbly Dev' \
+	EMAIL_NAME='Sendwell Dev' \
 	EMAIL_ADDRESS=dev@warmbly.local \
 	SMTP_HOST=$(INFRA_HOST) \
 	SMTP_PORT=11025 \
@@ -655,7 +655,7 @@ backend:
 	CORS_ALLOW_ORIGINS=$(CORS_ORIGINS) \
 	WEBSOCKET_URL=ws://$(WEB_HOST):4000/socket/websocket \
 	AUTH_SECRET=local-dev-auth-secret-minimum-32-characters-long \
-	EMAIL_NAME='Warmbly Dev' \
+	EMAIL_NAME='Sendwell Dev' \
 	EMAIL_ADDRESS=dev@warmbly.local \
 	TRACKING_DOMAIN=$(INFRA_HOST):3000 \
 	MAIL_TRANSPORT=smtp \

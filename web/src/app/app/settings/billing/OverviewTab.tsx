@@ -314,7 +314,7 @@ export default function OverviewTab({ onChangePlan }: { onChangePlan: () => void
                                 <span className="block text-[12px] text-slate-500 leading-relaxed">
                                     {o.warmup_only
                                         ? "The premium warmup pool and no mailbox cap, for mailboxes connected here or on a linked instance."
-                                        : "A plan Warmbly has made available to this workspace."}
+                                        : "A plan Sendwell has made available to this workspace."}
                                     {o.available ? "" : " Not purchasable yet."}
                                 </span>
                             </span>

@@ -112,7 +112,7 @@ export default function DnsRecords({ domain: d, loading, canEdit }: { domain: St
             <p className="text-[11px] text-slate-400 flex items-start gap-1">
                 <LockIcon className="w-3 h-3 mt-px shrink-0" />
                 {hosted
-                    ? "Locked records keep mail and the forward working. Warmbly looks after them."
+                    ? "Locked records keep mail and the forward working. Sendwell looks after them."
                     : "Your DNS provider holds this domain's records. Add or change them there; locked ones are the ones mail needs."}
             </p>
         </section>
@@ -167,7 +167,7 @@ function RecordRow({ domainId, r, editable, status, onEdit }: { domainId: string
                             <span className="sr-only">Locked</span>
                         </span>
                     </TooltipTrigger>
-                    <TooltipContent side="left">Warmbly keeps this record for mail delivery, so it is locked.</TooltipContent>
+                    <TooltipContent side="left">Sendwell keeps this record for mail delivery, so it is locked.</TooltipContent>
                 </Tooltip>
             ) : editable ? (
                 <span className="shrink-0 flex items-center opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">

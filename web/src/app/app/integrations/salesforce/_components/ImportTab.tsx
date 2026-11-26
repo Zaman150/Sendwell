@@ -156,7 +156,7 @@ function SourceRow({
     }
     function remove() {
         confirm.show(
-            `Delete the import “${s.name}”? Contacts it already brought in stay in Warmbly.`,
+            `Delete the import “${s.name}”? Contacts it already brought in stay in Sendwell.`,
             async () => {
                 try {
                     await del.mutateAsync({ connectionId, sourceId: s.id });

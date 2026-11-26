@@ -329,7 +329,7 @@ export function ActionEditor({
     const isNative = isNativeAction(data.action ?? "");
     const selectedConn = isNative ? NATIVE_CONNECTION : (data.connection_id ?? "");
     const connOptions: SelectOption[] = [
-        { value: NATIVE_CONNECTION, label: "Warmbly (built-in)", icon: <ZapIcon className="size-3.5 shrink-0 text-indigo-600" /> },
+        { value: NATIVE_CONNECTION, label: "Sendwell (built-in)", icon: <ZapIcon className="size-3.5 shrink-0 text-indigo-600" /> },
         ...targets.map((c) => ({
             value: c.id,
             label: connLabel(c.id),

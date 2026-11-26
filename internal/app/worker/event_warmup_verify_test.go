@@ -36,7 +36,7 @@ func TestLocateImapMessageReportsWhereTheMessageIs(t *testing.T) {
 		{Name: "INBOX"},
 		{Name: "Trash", Attrs: []string{"\\Trash"}},
 		{Name: "[Parent]", Attrs: []string{"\\Noselect"}},
-		{Name: "Warmbly"},
+		{Name: "Sendwell"},
 	}
 	cases := []struct {
 		name  string
@@ -45,10 +45,10 @@ func TestLocateImapMessageReportsWhereTheMessageIs(t *testing.T) {
 		want  string
 		err   bool
 	}{
-		{"moved to another folder", map[string]bool{"Warmbly": true}, "", models.WarmupRemovalPresent, false},
+		{"moved to another folder", map[string]bool{"Sendwell": true}, "", models.WarmupRemovalPresent, false},
 		{"a copy outside the trash wins", map[string]bool{"Trash": true, "INBOX": true}, "", models.WarmupRemovalPresent, false},
 		{"only in the trash", map[string]bool{"Trash": true}, "", models.WarmupRemovalTrashed, false},
-		{"only in the trash with a folder unsearched is inconclusive", map[string]bool{"Trash": true}, "Warmbly", models.WarmupRemovalUnknown, false},
+		{"only in the trash with a folder unsearched is inconclusive", map[string]bool{"Trash": true}, "Sendwell", models.WarmupRemovalUnknown, false},
 		{"nowhere synced is inconclusive", nil, "", models.WarmupRemovalUnknown, false},
 	}
 	for _, tc := range cases {

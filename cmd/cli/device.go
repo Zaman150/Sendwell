@@ -45,7 +45,7 @@ type devicePoll struct {
 // nothing to authenticate with yet.
 func startDeviceFlow(ctx context.Context, client *api.Client, hostname string, scopes uint64) (*deviceStart, error) {
 	body, err := json.Marshal(models.CLIAuthStartRequest{
-		ClientName: "Warmbly CLI",
+		ClientName: "Sendwell CLI",
 		Hostname:   hostname,
 		CLIVersion: version.String(),
 		Scopes:     scopes,

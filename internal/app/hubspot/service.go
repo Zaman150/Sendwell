@@ -233,7 +233,7 @@ func (s *Service) userError(ctx context.Context, o *org, err error) *errx.Error 
 					"HubSpot refused the token or a permission is missing: reconnect required")
 			}
 			return errx.NewWithIdentifier(errx.Conflict, "crm_reauth_required",
-				"Reconnect HubSpot: Warmbly's access was revoked or is missing a permission.")
+				"Reconnect HubSpot: Sendwell's access was revoked or is missing a permission.")
 		case ae.Retryable():
 			return errx.NewWithIdentifier(errx.ServiceUnavailable, "crm_unavailable", "HubSpot did not answer. Try again in a moment.")
 		case ae.NotFound():
@@ -243,7 +243,7 @@ func (s *Service) userError(ctx context.Context, o *org, err error) *errx.Error 
 		}
 	}
 	if strings.Contains(err.Error(), "token refresh failed") || strings.Contains(err.Error(), "connection not found") {
-		return errx.NewWithIdentifier(errx.Conflict, "crm_reauth_required", "Reconnect HubSpot: Warmbly's access was revoked or is missing a permission.")
+		return errx.NewWithIdentifier(errx.Conflict, "crm_reauth_required", "Reconnect HubSpot: Sendwell's access was revoked or is missing a permission.")
 	}
 	log.Warn().Err(err).Msg("hubspot: call failed")
 	return errx.NewWithIdentifier(errx.ServiceUnavailable, "crm_unavailable", "HubSpot did not answer. Try again in a moment.")

@@ -28,7 +28,7 @@ func TestInboxKitTrustsTheClientWithoutDelegation(t *testing.T) {
 		}
 	})
 	c := newTestClient(t, VendorInboxKit, map[string]string{FieldAPIKey: testKey}, srv.URL, nil).(ConsentRequester)
-	id, err := c.TrustApp(context.Background(), AppTrust{Domain: "acme.io", Mailbox: Mailbox{ID: ws + ":m1"}, ClientID: "123-abc.apps.googleusercontent.com", AppName: "Warmbly"})
+	id, err := c.TrustApp(context.Background(), AppTrust{Domain: "acme.io", Mailbox: Mailbox{ID: ws + ":m1"}, ClientID: "123-abc.apps.googleusercontent.com", AppName: "Sendwell"})
 	if err != nil || id != ws+":req-9" {
 		t.Fatalf("TrustApp = %q, %v", id, err)
 	}
@@ -120,7 +120,7 @@ func TestZapmailTrustsAndRequestsConsent(t *testing.T) {
 		}
 	})
 	c := newTestClient(t, VendorZapmail, map[string]string{FieldAPIKey: testKey}, srv.URL, nil).(ConsentRequester)
-	id, err := c.TrustApp(context.Background(), AppTrust{Domain: "acme.io", Mailbox: Mailbox{ID: ws + ":mb-1"}, ClientID: "cid", AppName: "Warmbly"})
+	id, err := c.TrustApp(context.Background(), AppTrust{Domain: "acme.io", Mailbox: Mailbox{ID: ws + ":mb-1"}, ClientID: "cid", AppName: "Sendwell"})
 	if err != nil || id != ws+":d-1" {
 		t.Fatalf("TrustApp = %q, %v", id, err)
 	}
@@ -132,7 +132,7 @@ func TestZapmailTrustsAndRequestsConsent(t *testing.T) {
 	assertHeader(t, reqs[1], "x-service-provider", "GOOGLE")
 	var body map[string]any
 	_ = json.Unmarshal([]byte(reqs[1].Body), &body)
-	if want := map[string]any{"domainIds": []any{"d-1"}, "clientId": "cid", "app": "Warmbly"}; !reflect.DeepEqual(body, want) {
+	if want := map[string]any{"domainIds": []any{"d-1"}, "clientId": "cid", "app": "Sendwell"}; !reflect.DeepEqual(body, want) {
 		t.Fatalf("add-client-id body = %v\nwant %v", body, want)
 	}
 	if st, err := c.TrustStatus(context.Background(), id); err != nil || st.State != AuthorizationCompleted {
@@ -140,7 +140,7 @@ func TestZapmailTrustsAndRequestsConsent(t *testing.T) {
 	}
 
 	link := "https://accounts.google.com/o/oauth2/auth?state=vc.y"
-	cid, err := c.RequestConsent(context.Background(), ConsentRequest{Mailbox: Mailbox{ID: ws + ":mb-1", Email: "ava@acme.io", Domain: "acme.io"}, URL: link, ClientID: "cid", AppName: "Warmbly"})
+	cid, err := c.RequestConsent(context.Background(), ConsentRequest{Mailbox: Mailbox{ID: ws + ":mb-1", Email: "ava@acme.io", Domain: "acme.io"}, URL: link, ClientID: "cid", AppName: "Sendwell"})
 	if err != nil || cid != ws+":10938" {
 		t.Fatalf("RequestConsent = %q, %v", cid, err)
 	}
@@ -152,7 +152,7 @@ func TestZapmailTrustsAndRequestsConsent(t *testing.T) {
 	body = nil
 	_ = json.Unmarshal([]byte(consent.Body), &body)
 	want := map[string]any{"google": map[string]any{
-		"appName": "Warmbly", "clientId": "cid",
+		"appName": "Sendwell", "clientId": "cid",
 		"mailboxesPerDomain": map[string]any{"d-1": []any{map[string]any{"mailboxId": "mb-1", "oauthLink": link}}},
 	}}
 	if !reflect.DeepEqual(body, want) {
@@ -180,7 +180,7 @@ func TestZapmailConsentIsNotRetriedOnItsLimit(t *testing.T) {
 		writeJSON(w, 429, `{"status":429,"message":"Rate limit exceeded for mailbox 'mb-1'"}`)
 	})
 	c := newTestClient(t, VendorZapmail, map[string]string{FieldAPIKey: testKey}, srv.URL, nil).(ConsentRequester)
-	_, err := c.RequestConsent(context.Background(), ConsentRequest{Mailbox: Mailbox{ID: "ws:mb-1", Domain: "acme.io"}, URL: "https://accounts.google.com/x", ClientID: "cid", AppName: "Warmbly"})
+	_, err := c.RequestConsent(context.Background(), ConsentRequest{Mailbox: Mailbox{ID: "ws:mb-1", Domain: "acme.io"}, URL: "https://accounts.google.com/x", ClientID: "cid", AppName: "Sendwell"})
 	if !errors.Is(err, ErrRateLimited) {
 		t.Fatalf("err = %v, want ErrRateLimited", err)
 	}

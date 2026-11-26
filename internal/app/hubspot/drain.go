@@ -74,7 +74,7 @@ func (s *Service) runJob(ctx context.Context, job *models.CRMSyncJob) {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Error().Interface("panic", r).Str("kind", job.Kind).Msg("hubspot: job panicked")
-			_ = s.d.Repo.FailJob(ctx, job, "Warmbly hit an internal error on this item.", nil)
+			_ = s.d.Repo.FailJob(ctx, job, "Sendwell hit an internal error on this item.", nil)
 		}
 	}()
 	o, err := s.resolve(jctx, job.OrganizationID)
@@ -89,7 +89,7 @@ func (s *Service) runJob(ctx context.Context, job *models.CRMSyncJob) {
 			_ = s.d.Repo.FailJob(ctx, job, "HubSpot is disconnected. Reconnect it, then retry.", nil)
 			return
 		}
-		_ = s.d.Repo.FailJob(ctx, job, "Warmbly could not reach its database; retrying.", &at)
+		_ = s.d.Repo.FailJob(ctx, job, "Sendwell could not reach its database; retrying.", &at)
 		return
 	}
 	err = s.execute(jctx, o, job)

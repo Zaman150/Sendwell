@@ -339,8 +339,8 @@ func (s *Service) sendAutoLinkNotice(ctx context.Context, a *actor) {
 	if err != nil {
 		return
 	}
-	text := s.linkedLine(ctx, a) + " Your Slack email matches your Warmbly account, so I linked them for you. Unlink any time from my Home tab."
-	if _, err := s.client.PostMessage(ctx, a.token, Message{Channel: dm, Text: "You're linked to Warmbly", Blocks: blocks(sectionBlock(text))}); err != nil {
+	text := s.linkedLine(ctx, a) + " Your Slack email matches your Sendwell account, so I linked them for you. Unlink any time from my Home tab."
+	if _, err := s.client.PostMessage(ctx, a.token, Message{Channel: dm, Text: "You're linked to Sendwell", Blocks: blocks(sectionBlock(text))}); err != nil {
 		log.Warn().Err(err).Msg("slack: auto-link notice DM failed")
 	}
 }
@@ -363,15 +363,15 @@ func (s *Service) sendLinkConfirmation(ctx context.Context, link *models.SlackUs
 	if err != nil {
 		return
 	}
-	orgName := "your Warmbly workspace"
+	orgName := "your Sendwell workspace"
 	if org, xerr := s.orgs.Get(ctx, link.OrganizationID); xerr == nil && org != nil && org.Name != "" {
 		orgName = "*" + escapeMrkdwn(org.Name) + "*"
 	}
-	text := "You're linked to " + orgName + ". Ask me anything about your outreach right here, or mention @Warmbly in any channel I'm in."
+	text := "You're linked to " + orgName + ". Ask me anything about your outreach right here, or mention @Sendwell in any channel I'm in."
 	if resuming {
 		text = "You're linked to " + orgName + ". I'm answering your question now."
 	}
-	if _, err := s.client.PostMessage(ctx, token, Message{Channel: dm, Text: "You're linked to Warmbly", Blocks: blocks(sectionBlock(text))}); err != nil {
+	if _, err := s.client.PostMessage(ctx, token, Message{Channel: dm, Text: "You're linked to Sendwell", Blocks: blocks(sectionBlock(text))}); err != nil {
 		log.Warn().Err(err).Msg("slack: link confirmation DM failed")
 	}
 }
@@ -409,7 +409,7 @@ func (s *Service) RemoveLink(ctx context.Context, orgID, linkID uuid.UUID) (*mod
 }
 
 func (s *Service) linkedLine(ctx context.Context, a *actor) string {
-	org := "your Warmbly workspace"
+	org := "your Sendwell workspace"
 	if o, xerr := s.orgs.Get(ctx, a.link.OrganizationID); xerr == nil && o != nil && o.Name != "" {
 		org = "*" + escapeMrkdwn(o.Name) + "*"
 	}

@@ -33,7 +33,7 @@ func (s *Service) WireCloud(c CloudRedirects) { s.cloud = c }
 
 const unlinkedMessage = "This instance is no longer connected to Warmbly Cloud. Reconnect it in Settings, or serve the redirect from this server."
 
-const pendingCloudMessage = "Warmbly Cloud has not confirmed this redirect yet. Warmbly keeps trying by itself."
+const pendingCloudMessage = "Warmbly Cloud has not confirmed this redirect yet. Sendwell keeps trying by itself."
 
 // cloudOrphanGrace is how old a Cloud row with no row here must be before the sweep releases it, so a save in flight is never undone.
 const cloudOrphanGrace = 15 * time.Minute

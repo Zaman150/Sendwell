@@ -169,10 +169,10 @@ func detectSpamPlacement(s *repository.AdvisorSnapshot) []Finding {
 		}
 
 		severity := models.AdvisorMedium
-		remedy := "Keep warmup running and do not increase sending while placement recovers. Warmbly adjusts the placement-health sending pace automatically; a temporary slowdown does not require a campaign hold or manual pool re-entry."
+		remedy := "Keep warmup running and do not increase sending while placement recovers. Sendwell adjusts the placement-health sending pace automatically; a temporary slowdown does not require a campaign hold or manual pool re-entry."
 		steps := []string{
 			"Review the domain's authentication results and investigate any confirmed failures. Spam placement alone does not prove an authentication problem.",
-			"Do not raise the daily cap to bypass the slowdown. Warmbly manages placement-health sending reductions and recovery automatically.",
+			"Do not raise the daily cap to bypass the slowdown. Sendwell manages placement-health sending reductions and recovery automatically.",
 			"Keep warmup enabled so new deliveries can show whether placement is improving.",
 			"Review recent campaign targeting and copy for poor audience fit, heavy link counts and missing unsubscribe headers.",
 			"Follow the recent major-provider placement sample. A recoverable placement slowdown does not require a fixed week-long wait or manual pool re-entry.",
@@ -395,11 +395,11 @@ func domainAuthSteps(missing []string, dkimUnverified bool) []string {
 		}
 	}
 	if dkimUnverified {
-		steps = append(steps, "While you are in there, confirm DKIM is on. Warmbly cannot see it for certain, because a DKIM key sits at a selector only your provider knows, so it is reported as unverified rather than missing either way. In your provider's console, generate a DKIM key, publish the record it gives you, then turn signing on: publishing the key and enabling signing are two separate switches and missing the second is the usual cause.")
+		steps = append(steps, "While you are in there, confirm DKIM is on. Sendwell cannot see it for certain, because a DKIM key sits at a selector only your provider knows, so it is reported as unverified rather than missing either way. In your provider's console, generate a DKIM key, publish the record it gives you, then turn signing on: publishing the key and enabling signing are two separate switches and missing the second is the usual cause.")
 	}
 	return append(steps,
 		"Give DNS up to a few hours to propagate. Most providers are much faster.",
-		"Send yourself a test message and check the headers show a pass for each record. Warmbly re-checks the domain on its own schedule and this clears itself once it does.",
+		"Send yourself a test message and check the headers show a pass for each record. Sendwell re-checks the domain on its own schedule and this clears itself once it does.",
 	)
 }
 

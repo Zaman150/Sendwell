@@ -20,7 +20,7 @@ const METHODS: { key: ConnectMethod; title: string; note: string; recommended?: 
     {
         key: "nameservers",
         title: "Change nameservers",
-        note: "Two values at your registrar. Warmbly keeps every record right from then on.",
+        note: "Two values at your registrar. Sendwell keeps every record right from then on.",
         recommended: true,
     },
     {

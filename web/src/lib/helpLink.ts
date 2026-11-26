@@ -1,10 +1,11 @@
 import { currentPortal } from "./portal";
 import { supportHref } from "./portalTheme";
+import { SENDWELL_DOCS_URL } from "@/sendwell/brand";
 
 /** Whether a link opens one of the service's own pages (its docs, site or community), as opposed to a third party's. */
 export function isServicePage(url: string): boolean {
     try {
-        return /(^|\.)warmbly\.com$/i.test(new URL(url).hostname);
+        return url.startsWith(SENDWELL_DOCS_URL) || /(^|\.)warmbly\.com$/i.test(new URL(url).hostname);
     } catch {
         return true;
     }

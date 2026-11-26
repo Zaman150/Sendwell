@@ -54,7 +54,7 @@ func (p *provider) Info() outreachsource.Info {
 			"The key needs Woodpecker's API keys add-on.",
 			"LinkedIn steps are not brought over.",
 			"Woodpecker's API cannot read campaigns with IF conditions, a scheduled start or manual task steps, so their emails are not brought over.",
-			"Mailbox passwords are not available through the API, so SMTP mailboxes are connected again in Warmbly.",
+			"Mailbox passwords are not available through the API, so SMTP mailboxes are connected again in Sendwell.",
 			"Templates refer to custom snippets by number (snippet_1 to snippet_15), as Woodpecker's API returns them.",
 			"Wildcard domain patterns in the blacklist are not brought over.",
 		},

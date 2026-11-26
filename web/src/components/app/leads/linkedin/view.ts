@@ -117,7 +117,7 @@ export function companyOf(h: FinderHit): CompanyRef | null {
 /** "3 contacts in Warmbly" */
 export function coverageLine(n: number): string {
     if (n <= 0) return "Nobody at this company is a contact yet";
-    return `${n.toLocaleString("en-US")} contact${n === 1 ? "" : "s"} in Warmbly`;
+    return `${n.toLocaleString("en-US")} contact${n === 1 ? "" : "s"} in Sendwell`;
 }
 
 // ---------------------------------------------------------------- view filters
@@ -142,7 +142,7 @@ export type ViewFilterKey = keyof ViewFilters;
 
 export function viewFilterChips(v: ViewFilters): { key: ViewFilterKey; label: string }[] {
     const out: { key: ViewFilterKey; label: string }[] = [];
-    if (v.hideContacts) out.push({ key: "hideContacts", label: "Hide contacts already in Warmbly" });
+    if (v.hideContacts) out.push({ key: "hideContacts", label: "Hide contacts already in Sendwell" });
     if (v.hideContacted) out.push({ key: "hideContacted", label: "Hide contacted" });
     if (v.hideInCampaign) out.push({ key: "hideInCampaign", label: "Hide people in a campaign" });
     if (v.newCompanies) out.push({ key: "newCompanies", label: "Only companies with no contacts" });

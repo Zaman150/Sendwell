@@ -297,7 +297,7 @@ func buildWebhookEventCatalog() []WebhookEventDescriptor {
 		{WebhookEventTemplateUpdated, WebhookCatCampaign, "An email template was updated."},
 		{WebhookEventTemplateDeleted, WebhookCatCampaign, "An email template was deleted."},
 		{WebhookEventCampaignEmailSent, WebhookCatCampaign, "A campaign email was sent to a contact."},
-		{WebhookEventCampaignEmailDelivered, WebhookCatCampaign, "Deprecated, never delivered: Warmbly cannot observe delivery. Use campaign.email_sent and campaign.email_bounced."},
+		{WebhookEventCampaignEmailDelivered, WebhookCatCampaign, "Deprecated, never delivered: Sendwell cannot observe delivery. Use campaign.email_sent and campaign.email_bounced."},
 		{WebhookEventCampaignEmailOpened, WebhookCatCampaign, "A campaign email was opened."},
 		{WebhookEventCampaignEmailClicked, WebhookCatCampaign, "A link in a campaign email was clicked."},
 		{WebhookEventCampaignEmailBounced, WebhookCatCampaign, "A campaign email bounced."},

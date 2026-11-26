@@ -53,7 +53,7 @@ func (p *provider) Info() source.Info {
 		Notes: []string{
 			"A Reply.io key reads one team, so an agency adds one key per client team. Organization keys are not supported.",
 			"Only email steps are brought over. LinkedIn, call, SMS, WhatsApp, task and condition steps are listed so you can rebuild them.",
-			"Mailbox passwords are not available through the Reply.io API, so each mailbox is connected again in Warmbly.",
+			"Mailbox passwords are not available through the Reply.io API, so each mailbox is connected again in Sendwell.",
 			"Reply.io's own global blacklist rules are not brought over, only your team's.",
 		},
 	}

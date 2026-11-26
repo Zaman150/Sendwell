@@ -79,8 +79,8 @@ func Manifest(backendURL, oauthRedirect string) map[string]any {
 	}
 	return map[string]any{
 		"display_information": map[string]any{
-			"name":             "Warmbly",
-			"description":      "Ask Warmbly about your outreach, work inbox replies and get notified, all from Slack.",
+			"name":             "Sendwell",
+			"description":      "Ask Sendwell about your outreach, work inbox replies and get notified, all from Slack.",
 			"background_color": "#0c4a6e",
 		},
 		"features": map[string]any{
@@ -90,19 +90,19 @@ func Manifest(backendURL, oauthRedirect string) map[string]any {
 				"messages_tab_read_only_enabled": false,
 			},
 			"bot_user": map[string]any{
-				"display_name":  "Warmbly",
+				"display_name":  "Sendwell",
 				"always_online": true,
 			},
 			"assistant_view": map[string]any{
-				"assistant_description": "Ask about your campaigns, replies, contacts and mailboxes. Warmbly answers as you, with your workspace permissions.",
+				"assistant_description": "Ask about your campaigns, replies, contacts and mailboxes. Sendwell answers as you, with your workspace permissions.",
 				"suggested_prompts":     prompts,
 			},
 			"shortcuts": []any{
 				map[string]any{
-					"name":        "Ask Warmbly about this",
+					"name":        "Ask Sendwell about this",
 					"type":        "message",
 					"callback_id": CallbackMessageShortcut,
-					"description": "Start a Warmbly assistant thread about this message",
+					"description": "Start a Sendwell assistant thread about this message",
 				},
 			},
 		},

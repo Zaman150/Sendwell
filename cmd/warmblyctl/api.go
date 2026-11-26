@@ -47,7 +47,7 @@ func newAPIClient() (*apiClient, error) {
 		return nil, errors.New("WARMBLY_API_KEY is not set, so there is no key to call the API with.\nCreate one under Settings > API keys (or `warmblyctl api keys` on an instance you can already reach), then:\n  export WARMBLY_API_KEY=wmbly_...\n  export WARMBLY_API_URL=https://api.your-instance.com   # omit for the hosted service")
 	}
 	if !strings.HasPrefix(key, apikey.KeyPrefix) {
-		return nil, fmt.Errorf("WARMBLY_API_KEY does not look like a Warmbly API key: it should start with %q.", apikey.KeyPrefix)
+		return nil, fmt.Errorf("WARMBLY_API_KEY does not look like a Sendwell API key: it should start with %q.", apikey.KeyPrefix)
 	}
 	return &apiClient{
 		base:  apiEndpoint(),
@@ -258,7 +258,7 @@ func runAPI(ctx context.Context, args []string) error {
 }
 
 func apiUsage(w *os.File) {
-	fmt.Fprint(w, `Call the public REST API of a Warmbly instance directly.
+	fmt.Fprint(w, `Call the public REST API of a Sendwell instance directly.
 
 Usage:
   warmblyctl api <get|post|patch|put|delete> <path> [--data JSON] [--idempotency-key KEY]

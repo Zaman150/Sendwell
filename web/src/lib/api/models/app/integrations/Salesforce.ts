@@ -338,8 +338,8 @@ export const SALESFORCE_REPLY_INTENTS: { value: string; label: string }[] = [
 ];
 
 export const SALESFORCE_DIRECTION_LABELS: Record<SalesforceFieldDirection, string> = {
-    push: "Warmbly → Salesforce",
-    pull: "Salesforce → Warmbly",
+    push: "Sendwell → Salesforce",
+    pull: "Salesforce → Sendwell",
     both: "Two-way",
 };
 

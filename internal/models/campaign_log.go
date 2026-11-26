@@ -26,9 +26,9 @@ type CampaignLogsResult struct {
 func TransientSendRetryMessage(recipient, code string, attempt, maxAttempts int) (msg string, ok bool) {
 	switch code {
 	case "SERVER_UNREACHABLE", "CONNECTION_LOST":
-		return fmt.Sprintf("Sending to %s was delayed because the mail provider did not respond (attempt %d of %d). Warmbly retries it automatically.", recipient, attempt, maxAttempts), true
+		return fmt.Sprintf("Sending to %s was delayed because the mail provider did not respond (attempt %d of %d). Sendwell retries it automatically.", recipient, attempt, maxAttempts), true
 	case "SENDING_TOO_FAST":
-		return fmt.Sprintf("Sending to %s was delayed because the mail provider asked Warmbly to slow down (attempt %d of %d). Warmbly retries it automatically.", recipient, attempt, maxAttempts), true
+		return fmt.Sprintf("Sending to %s was delayed because the mail provider asked Sendwell to slow down (attempt %d of %d). Sendwell retries it automatically.", recipient, attempt, maxAttempts), true
 	}
 	return "", false
 }
@@ -43,11 +43,11 @@ const DispatchFailedLogPrefix = "Could not dispatch "
 func AdmissionDeferredMessage(recipient, code string) (msg string, ok bool) {
 	switch code {
 	case "SEND_ADMISSION_DENIED":
-		return fmt.Sprintf("Sending to %s was postponed because its mailbox could not send just then. Nothing was sent, and Warmbly retries it automatically.", recipient), true
+		return fmt.Sprintf("Sending to %s was postponed because its mailbox could not send just then. Nothing was sent, and Sendwell retries it automatically.", recipient), true
 	case "CAMPAIGN_DAILY_LIMIT_REACHED":
-		return fmt.Sprintf("Sending to %s was postponed because the campaign reached today's sending limit. Nothing was sent, and Warmbly sends it in a later slot.", recipient), true
+		return fmt.Sprintf("Sending to %s was postponed because the campaign reached today's sending limit. Nothing was sent, and Sendwell sends it in a later slot.", recipient), true
 	case "MAILBOX_SENDING_PLAN_DENIED":
-		return fmt.Sprintf("Sending to %s was postponed because its mailbox reached its sending limit for now. Nothing was sent, and Warmbly sends it in a later slot.", recipient), true
+		return fmt.Sprintf("Sending to %s was postponed because its mailbox reached its sending limit for now. Nothing was sent, and Sendwell sends it in a later slot.", recipient), true
 	}
 	return "", false
 }

@@ -84,7 +84,7 @@ func (h *Handler) MailboxConnectLinkPage(c *gin.Context) {
 	setConnectCookie(c, binding, 20*60)
 	data := struct{ Provider, Workspace, Email, App, ContinueURL, Token string }{
 		Provider:    brokerProviderName(view.Provider),
-		Workspace:   displayname.DisplayableOr(view.Workspace, "A Warmbly workspace"),
+		Workspace:   displayname.DisplayableOr(view.Workspace, "A Sendwell workspace"),
 		Email:       view.Email,
 		App:         displayname.Displayable(view.App),
 		ContinueURL: mailboxconnect.LinkPath + token + "/continue",

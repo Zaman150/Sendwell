@@ -26,7 +26,7 @@ func TestResolveFolderSync(t *testing.T) {
 			wantFolder: FolderInbox, wantProvider: FolderInbox, wantChanged: false,
 		},
 		{
-			name:         "a flag scan does not undo a message filed in Warmbly",
+			name:         "a flag scan does not undo a message filed in Sendwell",
 			storedFolder: FolderTrash, storedProvider: FolderInbox, reported: FolderInbox,
 			wantFolder: FolderTrash, wantProvider: FolderInbox, wantChanged: false,
 		},

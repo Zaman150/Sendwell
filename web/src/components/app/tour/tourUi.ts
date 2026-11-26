@@ -18,4 +18,4 @@ export function hostedPlanURL(id: string): string {
     return id === "enterprise" ? "https://warmbly.com/contact/?topic=sales" : `https://app.warmbly.com/auth/register?plan=${id}`;
 }
 
-export const CLOUD_DOCS = "https://docs.warmbly.com/guides/warmbly-cloud/";
+export const CLOUD_DOCS = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs";

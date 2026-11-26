@@ -573,7 +573,7 @@ function CardOnly({ b, onBusy, onDone }: { b: Balance; onBusy: (v: boolean) => v
     const showForm = card.entering || !card.pm || !card.inline;
     return (
         <div className="px-5 pt-4 pb-5">
-            <p className="mb-3 text-[11.5px] text-slate-500 leading-relaxed">Used for adding funds and the automatic top-up. Stripe keeps the card; Warmbly never sees the number.</p>
+            <p className="mb-3 text-[11.5px] text-slate-500 leading-relaxed">Used for adding funds and the automatic top-up. Stripe keeps the card; Sendwell never sees the number.</p>
             <CardRow card={card} />
             {error && (
                 <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50/70 px-3 py-2 text-[11.5px] text-red-800 leading-relaxed">

@@ -4,6 +4,7 @@ import { useInstanceAdmin } from "@/hooks/usePermission";
 import { useCloudLinkStatus } from "@/lib/api/hooks/app/cloudlink/useCloudLink";
 import type { PoolLinkRedirectOffer } from "@/lib/api/models/app/cloudlink/CloudLink";
 import type { RedirectServer } from "@/lib/api/models/app/emails/SendingDomain";
+import { UPSTREAM_CLOUD_ENABLED } from "@/sendwell/brand";
 
 export interface CloudServing {
     /** Only an already-linked self-hosted instance's administrator picks; Warmbly Cloud always serves its own. */
@@ -17,7 +18,7 @@ export interface CloudServing {
 export function useCloudServing(): CloudServing {
     const auth = useAuthConfig();
     const instanceAdmin = useInstanceAdmin();
-    const admin = !!auth.data?.self_hosted && instanceAdmin.allowed;
+    const admin = UPSTREAM_CLOUD_ENABLED && !!auth.data?.self_hosted && instanceAdmin.allowed;
     const status = useCloudLinkStatus(admin, 60_000);
     const connected = admin && !!status.data?.connected;
     const offer = connected ? (status.data?.info?.redirects ?? null) : null;

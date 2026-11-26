@@ -63,7 +63,7 @@ func (s *Service) ensureWebhooks(ctx context.Context, o *org) {
 	url := s.hookURL(o.ConnID)
 	if url == "" {
 		_ = s.d.Repo.SetCursor(ctx, o.ID, provider, "webhooks", nil,
-			"Instant updates need this instance reachable over HTTPS. Warmbly checks Pipedrive every few minutes instead.")
+			"Instant updates need this instance reachable over HTTPS. Sendwell checks Pipedrive every few minutes instead.")
 		return
 	}
 	existing, err := o.Client.Webhooks(ctx)
@@ -92,7 +92,7 @@ func (s *Service) ensureWebhooks(ctx context.Context, o *org) {
 			"subscription_url":   url,
 			"event_action":       "*",
 			"event_object":       obj,
-			"name":               "Warmbly " + obj + " sync",
+			"name":               "Sendwell " + obj + " sync",
 			"http_auth_user":     hookUser,
 			"http_auth_password": s.hookPassword(o.ConnID),
 			"version":            "2.0",
@@ -108,7 +108,7 @@ func (s *Service) ensureWebhooks(ctx context.Context, o *org) {
 func (s *Service) hooksFailed(ctx context.Context, o *org, err error) {
 	msg := s.userError(ctx, o, err).Message
 	if ae, ok := AsAPIError(err); ok && ae.Status == 403 {
-		msg = "Pipedrive did not let Warmbly add webhooks for the connected user. Warmbly checks Pipedrive every few minutes instead."
+		msg = "Pipedrive did not let Sendwell add webhooks for the connected user. Sendwell checks Pipedrive every few minutes instead."
 	}
 	if s.d.Cache != nil {
 		s.d.Cache.Del(ctx, hooksKey(o.ID))

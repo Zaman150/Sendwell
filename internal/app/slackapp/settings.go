@@ -273,7 +273,7 @@ func (s *Service) checkInboxChannel(ctx context.Context, conn *models.Integratio
 	}
 	info, err := s.client.ConversationInfo(ctx, token, channel)
 	if err != nil {
-		return errx.New(errx.BadRequest, "Warmbly can't see that channel. Invite the Warmbly app to it, then pick it again.")
+		return errx.New(errx.BadRequest, "Sendwell can't see that channel. Invite the Sendwell app to it, then pick it again.")
 	}
 	if info.IsExtShared {
 		return errx.New(errx.BadRequest, "The inbox channel can't be shared with another company through Slack Connect.")

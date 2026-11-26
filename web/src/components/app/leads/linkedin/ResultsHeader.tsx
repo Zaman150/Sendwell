@@ -70,9 +70,9 @@ export function ResultsHeader(p: {
                         {p.usage && <BudgetMeter usage={p.usage} />}
                         {p.searchedWith && <span className="truncate">· Searched with {p.searchedWith}</span>}
                         {p.hidden > 0 && (
-                            <Tip content="Warmbly's filters hide loaded rows and leave them out of selections. LinkedIn's count is unchanged.">
+                            <Tip content="Sendwell's filters hide loaded rows and leave them out of selections. LinkedIn's count is unchanged.">
                                 <span tabIndex={0} className="inline-flex items-center gap-1 text-slate-700 outline-none">
-                                    · <EyeOffIcon aria-hidden className="size-3" /> {fmt(p.hidden)} hidden by Warmbly filters
+                                    · <EyeOffIcon aria-hidden className="size-3" /> {fmt(p.hidden)} hidden by Sendwell filters
                                 </span>
                             </Tip>
                         )}

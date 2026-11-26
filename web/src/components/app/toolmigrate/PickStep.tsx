@@ -24,7 +24,7 @@ export default function PickStep({
             <div>
                 <h3 className="text-[13px] font-semibold text-slate-900">Which tool are you moving from?</h3>
                 <p className="text-[12px] text-slate-500 mt-0.5 leading-relaxed">
-                    Warmbly reads your account with an API key and shows what it found before anything is brought over.
+                    Sendwell reads your account with an API key and shows what it found before anything is brought over.
                 </p>
             </div>
             {loading ? (

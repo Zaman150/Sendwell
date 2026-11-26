@@ -275,7 +275,7 @@ export default function ConnectionDetail({
 
                     {crmObject && !crmHome && conn.provider !== "salesforce" && (
                         <div className="px-5 py-4 space-y-3">
-                            <SectionTitle description={`What each ${crmObject.label?.toLowerCase() || "record"} gets when Warmbly sends it.`}>
+                            <SectionTitle description={`What each ${crmObject.label?.toLowerCase() || "record"} gets when Sendwell sends it.`}>
                                 Field mapping
                             </SectionTitle>
                             <FieldMappingsBlock connectionId={conn.id} object={crmObject} />
@@ -293,7 +293,7 @@ export default function ConnectionDetail({
 
                     {(conn.provider === "calendly" || conn.provider === "cal_com") && (
                         <div className="px-5 py-4 space-y-3">
-                            <SectionTitle description="Where the provider sends bookings, and how Warmbly knows they are real.">
+                            <SectionTitle description="Where the provider sends bookings, and how Sendwell knows they are real.">
                                 Booking notifications
                             </SectionTitle>
                             <InboundRotateBlock connection={conn} />

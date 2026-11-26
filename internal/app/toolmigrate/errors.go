@@ -17,7 +17,7 @@ const (
 
 var (
 	errNotFound        = errx.NewWithIdentifier(errx.NotFound, "tool_migration_not_found", "That migration does not exist.")
-	errProviderUnknown = errx.NewWithIdentifier(errx.BadRequest, CodeProviderUnknown, "Warmbly cannot migrate from that tool.")
+	errProviderUnknown = errx.NewWithIdentifier(errx.BadRequest, CodeProviderUnknown, "Sendwell cannot migrate from that tool.")
 	errNotReady        = errx.NewWithIdentifier(errx.Conflict, CodeNotReady, "This migration is not ready to start. Wait for the scan to finish, or start a new one.")
 	errRunning         = errx.NewWithIdentifier(errx.Conflict, CodeRunning, "This migration is still running. Cancel it first.")
 	errInFlight        = errx.NewWithIdentifier(errx.BadRequest, CodeInFlightUnsupported,

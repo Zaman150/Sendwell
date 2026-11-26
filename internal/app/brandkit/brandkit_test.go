@@ -11,13 +11,13 @@ import (
 	"github.com/warmbly/warmbly/internal/models"
 )
 
-var deployment = Brand{Name: "Warmbly", WebsiteURL: "https://warmbly.com", PoweredBy: &PoweredBy{Name: "Warmbly", URL: "https://warmbly.com"}}
+var deployment = Brand{Name: "Sendwell", WebsiteURL: "https://warmbly.com", PoweredBy: &PoweredBy{Name: "Sendwell", URL: "https://warmbly.com"}}
 
 func TestComposePrecedence(t *testing.T) {
 	ws := &models.BrandSettings{DisplayName: "Client Co", AccentColor: "#112233"}
 	agency := &models.AgencyBrand{AgencyID: uuid.New(), BrandSettings: models.BrandSettings{DisplayName: "Agency", LogoURL: "https://cdn/x.png"}}
 
-	if got := Compose(deployment, nil, nil, false); got.Source != SourceDeployment || got.Brand.Name != "Warmbly" || got.Custom() {
+	if got := Compose(deployment, nil, nil, false); got.Source != SourceDeployment || got.Brand.Name != "Sendwell" || got.Custom() {
 		t.Fatalf("no brands: %+v", got)
 	}
 	if got := Compose(deployment, nil, agency, false); got.Source != SourceAgency || got.Brand.Name != "Agency" || got.Brand.LogoURL != "https://cdn/x.png" {

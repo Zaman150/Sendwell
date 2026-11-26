@@ -531,7 +531,7 @@ var storeStepLabels = map[string]string{
 	"dns":        "Set up DNS",
 	"mail_auth":  "Set up mail authentication",
 	"mailboxes":  "Create the mailboxes",
-	"delegation": "Connect the mailboxes to Warmbly",
+	"delegation": "Connect the mailboxes to Sendwell",
 	"ready":      "Ready",
 }
 

@@ -18,7 +18,7 @@ export function mailboxSource(box: MailboxSourceBox): MailboxSource {
     if (box.purchased) {
         const brand = mailboxBrand(box);
         const logo = brand === "smtp_imap" ? box.mail_host || box.provider || "" : brand;
-        return { kind: "purchased", logo, label: "Purchased", title: `Bought in Warmbly${connection ? ` · ${connection}` : ""}` };
+        return { kind: "purchased", logo, label: "Purchased", title: `Bought in Sendwell${connection ? ` · ${connection}` : ""}` };
     }
     if (box.vendor) {
         const name = vendorLabel(box.vendor);

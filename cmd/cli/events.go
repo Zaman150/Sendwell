@@ -49,7 +49,7 @@ func newEventsTailCmd(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "tail",
 		Short: "Stream live events to the terminal",
-		Long: `Print events as Warmbly publishes them: sends, opens, clicks, replies,
+		Long: `Print events as Sendwell publishes them: sends, opens, clicks, replies,
 inbox arrivals, campaign state, and the custom events your automations fire.
 
 Filter with --intent, which matches the event type as a case-insensitive

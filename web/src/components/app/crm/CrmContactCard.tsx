@@ -44,7 +44,7 @@ function toFieldError(field: FieldError["field"], err: unknown, crm: CrmInfo): F
             reauth: false,
             message:
                 e.message ||
-                `${crm.name} has no ${crm.words.contact} with this email address, and creating them from Warmbly is turned off.`,
+                `${crm.name} has no ${crm.words.contact} with this email address, and creating them from Sendwell is turned off.`,
         };
     }
     return { field, message: crmErrorMessage(err), reauth: e?.code === "crm_reauth_required" };

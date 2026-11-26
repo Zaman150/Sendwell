@@ -9,7 +9,7 @@ export const AGENCY_PLAN_FEATURES: Record<string, string[]> = {
     ],
     "Agency Pro": [
         "Everything in Agency",
-        "No \"Powered by Warmbly\" on client pages",
+        "No \"Powered by Sendwell\" on client pages",
         "Sending kept apart from other customers",
         "Extra sends when you need them: 50,000 for $60",
     ],

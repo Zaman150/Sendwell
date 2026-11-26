@@ -46,11 +46,11 @@ const COPY: Record<string, string> = {
     invalid_name: "That name cannot be used. Use a plain name, without links or addresses.",
     idempotency_conflict: "This was already submitted. Refresh to see where it stands.",
     not_found: "That could not be found. It may belong to another workspace.",
-    plan_required: "Buying domains and mailboxes needs a Warmbly plan. Choose a plan to continue.",
+    plan_required: "Buying domains and mailboxes needs a Sendwell plan. Choose a plan to continue.",
     domain_registered_elsewhere: "This domain is registered elsewhere, so renewals and transfers happen at its registrar.",
-    domain_registered_here: "This domain was bought through Warmbly. Transfer it out instead of removing it.",
+    domain_registered_here: "This domain was bought through Sendwell. Transfer it out instead of removing it.",
     domain_in_use: "This domain still has mailboxes. Cancel them first, then remove the domain.",
-    dns_record_managed: "Warmbly keeps that record for mail delivery, so it cannot be changed.",
+    dns_record_managed: "Sendwell keeps that record for mail delivery, so it cannot be changed.",
     dns_record_conflict: "That record clashes with one mail needs. Remove or change the clashing record first.",
     dns_record_invalid: "That record is not valid. Check the name and the value.",
     dns_not_hosted: "Your DNS provider holds this domain's records. Change them there.",
@@ -79,7 +79,7 @@ export function unavailableReason(err: unknown): string | undefined {
 
 const UNAVAILABLE_REASON: Record<string, string> = {
     already_added: "This domain is already in this workspace.",
-    registered: "This domain was bought through Warmbly, so it cannot be added again.",
+    registered: "This domain was bought through Sendwell, so it cannot be added again.",
     connected_elsewhere: "Another workspace is already using this domain.",
 };
 

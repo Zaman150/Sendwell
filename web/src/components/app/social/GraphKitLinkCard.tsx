@@ -52,7 +52,7 @@ export default function GraphKitLinkCard({ status, completing, className }: { st
                                 Linked to {status.linked_workspace?.name ?? "your GraphKit workspace"}
                             </p>
                             <p className="mt-0.5 text-[11.5px] text-slate-500 leading-relaxed">
-                                Social accounts are billed by your GraphKit plan, never by Warmbly
+                                Social accounts are billed by your GraphKit plan, never by Sendwell
                                 {status.linked_at ? `. Linked on ${fmtDay(status.linked_at)}.` : "."}
                             </p>
                         </>
@@ -60,7 +60,7 @@ export default function GraphKitLinkCard({ status, completing, className }: { st
                         <>
                             <p className="text-[12.5px] font-semibold text-slate-900">Use your own GraphKit workspace</p>
                             <p className="mt-0.5 text-[11.5px] text-slate-500 leading-relaxed">
-                                Already pay for social accounts in GraphKit? Link the workspace and run them from Warmbly with nothing charged here. Works on any Warmbly plan.
+                                Already pay for social accounts in GraphKit? Link the workspace and run them from Sendwell with nothing charged here. Works on any Sendwell plan.
                             </p>
                         </>
                     )}

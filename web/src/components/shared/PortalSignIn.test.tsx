@@ -48,8 +48,8 @@ describe("PortalSignIn", () => {
     });
 
     it("keeps the attribution the plan requires", () => {
-        show(brand({}, { powered_by: { name: "Warmbly", url: "https://warmbly.test" } }));
-        expect(screen.getByRole("link", { name: "Powered by Warmbly" })).toHaveAttribute("href", "https://warmbly.test");
+        show(brand({}, { powered_by: { name: "Sendwell", url: "https://warmbly.test" } }));
+        expect(screen.getByRole("link", { name: "Powered by Sendwell" })).toHaveAttribute("href", "https://warmbly.test");
     });
 
     it("draws the uploaded image as an image element, and the accent when there is none", () => {

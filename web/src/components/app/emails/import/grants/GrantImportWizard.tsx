@@ -90,7 +90,7 @@ export default function GrantImportWizard({
             {
                 key: "consent",
                 label: "Admin approval",
-                issue: grant ? grantIssue : "A Global Administrator has to approve Warmbly first.",
+                issue: grant ? grantIssue : "A Global Administrator has to approve Sendwell first.",
                 render: () => <MicrosoftConsentStep consent={msConsent} error={msError} granted={grant} onCancel={cancelSetup} />,
             },
         ];

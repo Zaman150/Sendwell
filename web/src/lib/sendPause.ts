@@ -13,19 +13,19 @@ export function sendPauseCopy(pause: SendPause): SendPauseCopy {
         case "rate_limited":
             return {
                 title: "Paused: the provider asked this mailbox to slow down",
-                body: "The mail provider is limiting how fast this mailbox can send. Warmbly pauses it and resumes on its own; a limit that repeats pauses it for longer, up to 2 hours. Your other mailboxes keep sending, and no lead is charged an attempt.",
+                body: "The mail provider is limiting how fast this mailbox can send. Sendwell pauses it and resumes on its own; a limit that repeats pauses it for longer, up to 2 hours. Your other mailboxes keep sending, and no lead is charged an attempt.",
                 action: "wait",
             };
         case "daily_limit":
             return {
                 title: "Paused: daily sending limit reached",
-                body: "The mail provider says this mailbox has used its sending quota. Warmbly waits for the provider's reset, or 24 hours when it gives none. Leads move to your other mailboxes or wait without losing an attempt. If this repeats, lower the mailbox's daily cap.",
+                body: "The mail provider says this mailbox has used its sending quota. Sendwell waits for the provider's reset, or 24 hours when it gives none. Leads move to your other mailboxes or wait without losing an attempt. If this repeats, lower the mailbox's daily cap.",
                 action: "resume",
             };
         case "sender_blocked":
             return {
                 title: "Paused: the provider restricted this mailbox",
-                body: "The mail provider is refusing mail from this account, often after unusual sending activity. Check the account with your provider. Warmbly tries again after the pause and waits longer each time it is refused, up to a day.",
+                body: "The mail provider is refusing mail from this account, often after unusual sending activity. Check the account with your provider. Sendwell tries again after the pause and waits longer each time it is refused, up to a day.",
                 action: "resume",
             };
         case "domain_auth":
@@ -37,7 +37,7 @@ export function sendPauseCopy(pause: SendPause): SendPauseCopy {
         case "permanent":
             return {
                 title: "Paused: the mail server refused this mailbox",
-                body: "The mail server refused to send for this account. Fix the account with your mail provider, then resume sending. Warmbly also tries one send on its own after 3 hours, and waits longer after each refusal, up to a day.",
+                body: "The mail server refused to send for this account. Fix the account with your mail provider, then resume sending. Sendwell also tries one send on its own after 3 hours, and waits longer after each refusal, up to a day.",
                 action: "resume",
             };
         case "authentication":
@@ -49,13 +49,13 @@ export function sendPauseCopy(pause: SendPause): SendPauseCopy {
         case "retry":
             return {
                 title: "Briefly paused: the mail server had a temporary problem",
-                body: "The mail server could not take a send just now. Warmbly resumes in a few minutes on its own.",
+                body: "The mail server could not take a send just now. Sendwell resumes in a few minutes on its own.",
                 action: "wait",
             };
         default:
             return {
                 title: "Briefly paused after a refused send",
-                body: "The provider refused a send from this mailbox. Warmbly resumes on its own when the pause ends.",
+                body: "The provider refused a send from this mailbox. Sendwell resumes on its own when the pause ends.",
                 action: "wait",
             };
     }

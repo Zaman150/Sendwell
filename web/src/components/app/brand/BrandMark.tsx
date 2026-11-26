@@ -21,7 +21,7 @@ export default function BrandMark({
             <>
                 <Logo className={logoClassName} />
                 <span style={{ fontFamily: "var(--font-display)" }} className={cn("font-extrabold tracking-tight text-slate-900", wordmarkClassName)}>
-                    Warmbly
+                    Sendwell
                 </span>
             </>
         );

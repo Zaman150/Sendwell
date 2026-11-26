@@ -398,7 +398,7 @@ export function CloudCallout() {
             <div className="min-w-0 flex-1">
                 <p className="text-[13.5px] font-medium text-slate-900">Keeping this instance? It runs on its own.</p>
                 <p className="mt-0.5 text-[12.5px] leading-[1.5] text-slate-500">
-                    Warmup here only pairs your own mailboxes, which is not effective. A pool of thousands of real mailboxes comes with the Warmbly Cloud plans above. Warmbly does not support self-hosted instances; the community helps on Discord.
+                    Warmup here only pairs your own mailboxes, which is not effective. A pool of thousands of real mailboxes comes with the Warmbly Cloud plans above. Sendwell does not support self-hosted instances; the community helps on Discord.
                 </p>
             </div>
             <a href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer" className={cls}>

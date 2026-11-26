@@ -257,7 +257,7 @@ func (s *session) mapSteps(ctx context.Context, out *source.Campaign, sq *sequen
 			})
 		}
 		if st.ExecutionMode == "manual" {
-			out.UnmappedNotes = append(out.UnmappedNotes, fmt.Sprintf("Step %d waited for manual sending in Reply.io and will send on its own in Warmbly.", pos))
+			out.UnmappedNotes = append(out.UnmappedNotes, fmt.Sprintf("Step %d waited for manual sending in Reply.io and will send on its own in Sendwell.", pos))
 		}
 		out.Steps = append(out.Steps, mapped)
 	}
@@ -265,7 +265,7 @@ func (s *session) mapSteps(ctx context.Context, out *source.Campaign, sq *sequen
 		out.UnmappedNotes = append(out.UnmappedNotes, fmt.Sprintf("Email steps inside condition branches were not brought over (%d).", branchEmails))
 	}
 	if len(dropped) > 0 {
-		out.UnmappedNotes = append(out.UnmappedNotes, "Removed "+strings.Join(uniq(dropped), ", ")+", which Warmbly adds from the sending mailbox.")
+		out.UnmappedNotes = append(out.UnmappedNotes, "Removed "+strings.Join(uniq(dropped), ", ")+", which Sendwell adds from the sending mailbox.")
 	}
 	return nil
 }
@@ -344,13 +344,13 @@ func mapSchedule(sc *schedule, c *source.Campaign) *source.Schedule {
 	out.From = clock{Hour: from / 60, Minute: from % 60}.String()
 	out.To = clock{Hour: to / 60, Minute: to % 60}.String()
 	if len(windows) > 1 {
-		c.UnmappedNotes = append(c.UnmappedNotes, fmt.Sprintf("The Reply.io schedule has different hours per day; Warmbly sends %s to %s on every active day.", out.From, out.To))
+		c.UnmappedNotes = append(c.UnmappedNotes, fmt.Sprintf("The Reply.io schedule has different hours per day; Sendwell sends %s to %s on every active day.", out.From, out.To))
 	}
 	if sc.TimezoneID != "" && out.Timezone == "" {
 		c.UnmappedNotes = append(c.UnmappedNotes, fmt.Sprintf("The schedule's time zone %q has no standard name, so set it again.", sc.TimezoneID))
 	}
 	if sc.UseProspectTimezone {
-		c.UnmappedNotes = append(c.UnmappedNotes, "Reply.io sent in each contact's own time zone; Warmbly uses the schedule's time zone.")
+		c.UnmappedNotes = append(c.UnmappedNotes, "Reply.io sent in each contact's own time zone; Sendwell uses the schedule's time zone.")
 	}
 	if sc.UseFollowUpSchedule {
 		c.UnmappedNotes = append(c.UnmappedNotes, "The separate follow-up schedule was not brought over.")

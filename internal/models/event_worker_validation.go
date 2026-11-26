@@ -44,7 +44,7 @@ const (
 	MailProbeTimeout = "timeout"
 
 	// MailProbeDetailPrivateHost is the unreachable detail for a server on a non-public address.
-	MailProbeDetailPrivateHost = "the host name points to a private network address, and Warmbly only connects mailboxes to public addresses"
+	MailProbeDetailPrivateHost = "the host name points to a private network address, and Sendwell only connects mailboxes to public addresses"
 	// MailProbeDetailPinMismatch starts the TLS detail for a certificate other than the confirmed one.
 	MailProbeDetailPinMismatch = "the server's certificate does not match the one confirmed for this mailbox"
 )

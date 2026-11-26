@@ -104,7 +104,7 @@ export const useAppStore = create<AppStore>()(
       }
     ),
     {
-      name: 'Warmbly Store',
+      name: 'Sendwell Store',
     }
   )
 )

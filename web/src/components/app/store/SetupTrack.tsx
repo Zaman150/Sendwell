@@ -60,7 +60,7 @@ export default function SetupTrack({ order, loading, onBuyMore }: { order: Order
                                         <ClockIcon className="w-4 h-4 text-sky-600 mt-px shrink-0" />
                                         <p className="text-[12px] text-sky-900 leading-relaxed">
                                             Setting up the mailboxes can take a few hours, and now and then a day or two. Nothing is needed from you. You can close
-                                            this page, and Warmbly notifies you as soon as they are ready.
+                                            this page, and Sendwell notifies you as soon as they are ready.
                                         </p>
                                     </div>
                                 </motion.div>
@@ -351,8 +351,8 @@ function DoneMoment({ order, onBuyMore }: { order: Order; onBuyMore?: () => void
                     : allIn
                       ? "Every mailbox is connected and warmup has started. It ramps up slowly over the next few weeks."
                       : stuck > 0
-                        ? `${plural(stuck, "mailbox", "mailboxes")} could not connect to Warmbly yet. Warmbly retries on its own; the rest start warming up as soon as they connect.`
-                        : "Connecting the mailboxes to Warmbly now. Warmup starts on each one as soon as it connects."}
+                        ? `${plural(stuck, "mailbox", "mailboxes")} could not connect to Sendwell yet. Sendwell retries on its own; the rest start warming up as soon as they connect.`
+                        : "Connecting the mailboxes to Sendwell now. Warmup starts on each one as soon as it connects."}
             </motion.p>
 
             {count > 0 && (

@@ -516,7 +516,7 @@ function SettingsTab({ account, onDirty, onRemoved }: { account: SocialAccount; 
                 <div className="rounded-lg border border-red-200 px-3 py-2.5 flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                         <p className="text-[12px] text-slate-800 font-medium">Remove this account</p>
-                        <p className="text-[11px] text-slate-500 leading-snug">Stops everything it runs and disconnects it from Warmbly.</p>
+                        <p className="text-[11px] text-slate-500 leading-snug">Stops everything it runs and disconnects it from Sendwell.</p>
                     </div>
                     <button
                         type="button"
@@ -559,7 +559,7 @@ function BillingTab({ account }: { account: SocialAccount }) {
                     <Fact label="Billed by" value="Your GraphKit workspace" />
                     {account.connected_at && <Fact label="Connected" value={fmtDay(account.connected_at)} />}
                 </div>
-                <p className="text-[11.5px] text-slate-500 leading-relaxed">Warmbly never charges for accounts in a linked GraphKit workspace. They are on your GraphKit plan.</p>
+                <p className="text-[11.5px] text-slate-500 leading-relaxed">Sendwell never charges for accounts in a linked GraphKit workspace. They are on your GraphKit plan.</p>
             </div>
         );
     }

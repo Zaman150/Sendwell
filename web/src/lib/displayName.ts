@@ -60,7 +60,11 @@ const CONFUSABLES: Record<string, string> = {
     "0": "o", "1": "l", "|": "l", "!": "l", i: "l", "ı": "l", "4": "a", "@": "a",
     "а": "a", "α": "a", "ɑ": "a", "у": "y", "ʏ": "y", "ԝ": "w", "ᴡ": "w",
     "ʀ": "r", "ᴍ": "m", "ʙ": "b", "ʟ": "l",
+    "5": "s", "$": "s", "ѕ": "s", "3": "e", "е": "e", "ԁ": "d",
 };
+
+// This product's name and its upstream's; mirrors platformNames in naming.go.
+const PLATFORM_NAMES = ["sendwell", "warmbly"];
 
 function mentionsPlatform(value: string): boolean {
     const folded = [...value.normalize("NFKC").toLowerCase()]
@@ -68,7 +72,7 @@ function mentionsPlatform(value: string): boolean {
         .join("")
         .replace(/[^a-z]/g, "")
         .replace(/rn|vv/g, (d) => (d === "rn" ? "m" : "w"));
-    return folded.includes("warmbly");
+    return PLATFORM_NAMES.some((p) => folded.includes(p));
 }
 
 /** nameError for an OAuth app, which also may not name Warmbly unless it already did (current). */
@@ -77,7 +81,7 @@ export function appNameError(label: string, value: string, current = ""): string
     if (problem) return problem;
     const name = normalizeName(value);
     if (name !== current && mentionsPlatform(name)) {
-        return `${label} cannot include Warmbly: people connecting the app would take it for Warmbly's own.`;
+        return `${label} cannot include Sendwell: people connecting the app would take it for Sendwell's own.`;
     }
     return null;
 }

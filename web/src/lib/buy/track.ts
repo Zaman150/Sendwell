@@ -75,9 +75,9 @@ function copyFor(key: StepKey, names: string[], mailboxes: number): Copy {
             };
         case "delegation":
             return {
-                pending: "Connect your mailboxes to Warmbly",
-                active: "Connecting your mailboxes to Warmbly",
-                done: "Mailboxes connected to Warmbly",
+                pending: "Connect your mailboxes to Sendwell",
+                active: "Connecting your mailboxes to Sendwell",
+                done: "Mailboxes connected to Sendwell",
                 hint: "No passwords to copy and no sign-in prompts.",
             };
         case "ready":
@@ -232,7 +232,7 @@ export function activityLine(track: Track, names: string[]): string {
         case "mailboxes":
             return "The provider is creating the mailboxes. This can take a while; nothing is needed from you.";
         case "delegation":
-            return "Connecting each mailbox to Warmbly. No passwords to copy and no sign-in prompts.";
+            return "Connecting each mailbox to Sendwell. No passwords to copy and no sign-in prompts.";
         case "ready":
             return "Turning warmup on. It starts slowly and ramps on its own.";
         default:

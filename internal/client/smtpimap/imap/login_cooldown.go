@@ -51,7 +51,7 @@ func (c *Client) loginEndpoint() (loginEndpoint, bool) {
 
 func loginCooldownError(delay time.Duration) *errx.MailError {
 	err := errx.MError(errx.MailErrorWarning, errx.MailErrorCodeSendingTooFast,
-		"The IMAP server temporarily limited sign-in attempts. Warmbly will retry automatically.", errx.MailErrorResolveMethodRetry)
+		"The IMAP server temporarily limited sign-in attempts. Sendwell will retry automatically.", errx.MailErrorResolveMethodRetry)
 	err.RetryAfter = delay
 	return err
 }

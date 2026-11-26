@@ -256,7 +256,7 @@ function SendHoldControl({ mailboxId, state }: { mailboxId: string; state?: impo
             <div className="min-w-0">
                 <div className="text-[12.5px] font-medium text-slate-900">Hold from campaigns</div>
                 <div className="text-[11px] text-slate-400">
-                    Keeps this mailbox out of campaign sending until you turn the hold off. Warmup is not affected, and Warmbly never releases a hold on its own.
+                    Keeps this mailbox out of campaign sending until you turn the hold off. Warmup is not affected, and Sendwell never releases a hold on its own.
                 </div>
             </div>
             <div className="shrink-0">
@@ -1603,7 +1603,7 @@ function WarmupTab({ form, update, status, mailbox, canWarmup = true, warmup }: 
                     <div className="rounded-md border border-sky-100 bg-sky-50/70 px-3 py-2.5 flex gap-2.5">
                         <ShieldCheckIcon className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
                         <p className="text-[11.5px] text-sky-900/90 leading-relaxed">
-                            This mailbox is active in a campaign. Warmbly keeps a low volume of
+                            This mailbox is active in a campaign. Sendwell keeps a low volume of
                             {" "}<b>health-check warmup (~5/day)</b> flowing{active ? "" : " even while warmup is off"} so we can
                             continuously watch deliverability while it sends cold outreach.
                         </p>
@@ -1759,11 +1759,11 @@ function WarmupPlacementFields({
             {placement === "folder" && (
                 <FieldShell
                     label={`${gmail ? "Label" : "Folder"} name`}
-                    hint={`Created on first use. Leave empty for "Warmbly". Point it at a ${noun} you already use for this if another tool set one up.`}
+                    hint={`Created on first use. Leave empty for "Sendwell". Point it at a ${noun} you already use for this if another tool set one up.`}
                 >
                     <TextInput
                         value={folder}
-                        placeholder="Warmbly"
+                        placeholder="Sendwell"
                         maxLength={64}
                         onChange={(v) => update({ warmup_folder: v.replace(/[/\\.%*"]/g, "") })}
                         className="w-full h-9"
@@ -1795,7 +1795,7 @@ function WarmupRetentionField({
     return (
         <FieldShell
             label="Keep warmup mail for (days)"
-            hint={`Warmup mail older than this is ${where} by Warmbly wherever the setting above keeps it, and the copy Warmbly stores goes with it. 0 follows the instance setting (30 days unless changed); otherwise 3 to 3650. A message is never deleted before its engagement is recorded.`}
+            hint={`Warmup mail older than this is ${where} by Sendwell wherever the setting above keeps it, and the copy Sendwell stores goes with it. 0 follows the instance setting (30 days unless changed); otherwise 3 to 3650. A message is never deleted before its engagement is recorded.`}
         >
             <NumberInput
                 value={days}
@@ -2006,7 +2006,7 @@ function TrackingDomainCard({ mailbox }: { mailbox: Inbox }) {
             {!problem && normalized && status.data && !target && (
                 <div className="flex items-start gap-1.5 text-[11.5px] text-amber-700">
                     <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0 mt-px" />
-                    <span>This Warmbly install has no tracking host configured, so a custom domain cannot be verified yet. Ask your administrator to set TRACKING_DOMAIN.</span>
+                    <span>This Sendwell install has no tracking host configured, so a custom domain cannot be verified yet. Ask your administrator to set TRACKING_DOMAIN.</span>
                 </div>
             )}
 
@@ -2381,7 +2381,7 @@ function DisconnectCard({ mailbox, onDisconnected }: { mailbox: Inbox; onDisconn
         : cloudManaged
             ? "Cloud warmup sending and receiving stop. Its mailbox, sign-in and history stay in your Warmbly Cloud workspace."
             : mailbox.provider === "gmail"
-            ? "Warmbly's access to your Google account is revoked, so it disappears from your third-party access list."
+            ? "Sendwell's access to your Google account is revoked, so it disappears from your third-party access list."
             : mailbox.provider === "outlook"
               ? "The stored Microsoft tokens are destroyed. Microsoft has no way for us to remove the app itself, so do that in your Microsoft account privacy settings."
               : "The stored SMTP and IMAP credentials are destroyed.";
@@ -2521,7 +2521,7 @@ function SettingsTab({ form, update, mailbox, onDisconnected }: { form: Inbox; u
                                 Keep a copy of sent mail
                             </div>
                             <div className="text-[11px] text-slate-400">
-                                Files each message Warmbly sends into this mailbox's Sent
+                                Files each message Sendwell sends into this mailbox's Sent
                                 folder. Turn it off if your provider already saves one, or
                                 you will see every message twice.
                             </div>
@@ -2547,7 +2547,7 @@ function SettingsTab({ form, update, mailbox, onDisconnected }: { form: Inbox; u
                             Archive, Delete and Move to inbox in the unibox move the message in
                             the mailbox too, so a conversation is only cleaned up once. Delete
                             moves it to the mailbox's Trash and never removes it for good. Turn
-                            it off to keep filing inside Warmbly.
+                            it off to keep filing inside Sendwell.
                         </div>
                     </div>
                     <Toggle

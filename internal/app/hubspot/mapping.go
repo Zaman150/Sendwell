@@ -40,8 +40,8 @@ const (
 )
 
 var warmblyProperties = []PropertyDef{
-	{Name: propStatus, Label: "Warmbly status", Type: "enumeration", FieldType: "select", GroupName: propGroup,
-		Description: "Where this contact stands in Warmbly outreach.",
+	{Name: propStatus, Label: "Sendwell status", Type: "enumeration", FieldType: "select", GroupName: propGroup,
+		Description: "Where this contact stands in Sendwell outreach.",
 		Options: []PropertyOption{
 			{Label: "Contacted", Value: statusContacted, DisplayOrder: 0},
 			{Label: "Replied", Value: statusReplied, DisplayOrder: 1},
@@ -51,16 +51,16 @@ var warmblyProperties = []PropertyDef{
 			{Label: "Bounced", Value: statusBounced, DisplayOrder: 5},
 			{Label: "Unsubscribed", Value: statusUnsubscribed, DisplayOrder: 6},
 		}},
-	{Name: propLastCampaign, Label: "Warmbly last campaign", Type: "string", FieldType: "text", GroupName: propGroup},
-	{Name: propLastContacted, Label: "Warmbly last contacted", Type: "datetime", FieldType: "date", GroupName: propGroup},
-	{Name: propLastReplied, Label: "Warmbly last replied", Type: "datetime", FieldType: "date", GroupName: propGroup},
-	{Name: propReplyIntent, Label: "Warmbly reply intent", Type: "string", FieldType: "text", GroupName: propGroup,
-		Description: "How Warmbly classified the contact's latest reply."},
-	{Name: propLastOpened, Label: "Warmbly last opened", Type: "datetime", FieldType: "date", GroupName: propGroup},
-	{Name: propLastClicked, Label: "Warmbly last clicked", Type: "datetime", FieldType: "date", GroupName: propGroup},
-	{Name: propUnsubscribed, Label: "Warmbly unsubscribed", Type: "bool", FieldType: "booleancheckbox", GroupName: propGroup,
+	{Name: propLastCampaign, Label: "Sendwell last campaign", Type: "string", FieldType: "text", GroupName: propGroup},
+	{Name: propLastContacted, Label: "Sendwell last contacted", Type: "datetime", FieldType: "date", GroupName: propGroup},
+	{Name: propLastReplied, Label: "Sendwell last replied", Type: "datetime", FieldType: "date", GroupName: propGroup},
+	{Name: propReplyIntent, Label: "Sendwell reply intent", Type: "string", FieldType: "text", GroupName: propGroup,
+		Description: "How Sendwell classified the contact's latest reply."},
+	{Name: propLastOpened, Label: "Sendwell last opened", Type: "datetime", FieldType: "date", GroupName: propGroup},
+	{Name: propLastClicked, Label: "Sendwell last clicked", Type: "datetime", FieldType: "date", GroupName: propGroup},
+	{Name: propUnsubscribed, Label: "Sendwell unsubscribed", Type: "bool", FieldType: "booleancheckbox", GroupName: propGroup,
 		Options: []PropertyOption{{Label: "Yes", Value: "true", DisplayOrder: 0}, {Label: "No", Value: "false", DisplayOrder: 1}}},
-	{Name: propLink, Label: "Open in Warmbly", Type: "string", FieldType: "text", GroupName: propGroup},
+	{Name: propLink, Label: "Open in Sendwell", Type: "string", FieldType: "text", GroupName: propGroup},
 }
 
 // ensureProperties creates the Warmbly property group in the portal. Only a
@@ -72,7 +72,7 @@ func (s *Service) ensureProperties(ctx context.Context, o *org) error {
 			return nil
 		}
 	}
-	if err := o.Client.EnsureContactProperties(ctx, propGroup, "Warmbly", warmblyProperties); err != nil {
+	if err := o.Client.EnsureContactProperties(ctx, propGroup, "Sendwell", warmblyProperties); err != nil {
 		return err
 	}
 	if s.d.Cache != nil {

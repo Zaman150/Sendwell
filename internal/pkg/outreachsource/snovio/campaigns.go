@@ -330,7 +330,7 @@ func (s *session) walk(ctx context.Context, campaignID string, info campaignInfo
 		}
 	}
 	if dropped {
-		notes = append(notes, "Signature tags were removed; Warmbly adds the mailbox signature itself.")
+		notes = append(notes, "Signature tags were removed; Sendwell adds the mailbox signature itself.")
 	}
 	return out, notes, nil
 }

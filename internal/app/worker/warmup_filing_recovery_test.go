@@ -111,7 +111,7 @@ func TestDisconnectFilesKnownWarmupBeforeDroppingMailboxEvenOnFailure(t *testing
 			}
 			w, _ := filingWorker(account, imap)
 			if err := w.HandleRemoveEmail(context.Background(), &models.RemoveWorkerEmail{EmailID: account.String(), UserID: uuid.NewString(),
-				WarmupMessageIDs: []string{"<warmup@example.test>"}, WarmupFolder: "Warmbly"}); err != nil {
+				WarmupMessageIDs: []string{"<warmup@example.test>"}, WarmupFolder: "Sendwell"}); err != nil {
 				t.Fatal(err)
 			}
 			if imap.moves != 1 || w.mailManager.Has(account) {
@@ -322,7 +322,7 @@ func TestGraphFilingProviderFloorSurvivesReoffersAndLostDeferralResponse(t *test
 						case strings.HasSuffix(r.URL.Path, "/mailFolders/deleteditems"):
 							body = `{"id":"trash-id"}`
 						case strings.HasSuffix(r.URL.Path, "/mailFolders"):
-							body = `{"value":[{"id":"target-id","displayName":"Warmbly"}]}`
+							body = `{"value":[{"id":"target-id","displayName":"Sendwell"}]}`
 						case strings.HasSuffix(r.URL.Path, "/messages/resolved"):
 							body = `{"parentFolderId":"inbox-id"}`
 						case strings.HasSuffix(r.URL.Path, "/messages/resolved/move"):
@@ -509,7 +509,7 @@ func TestDurableGmailFilingResolvesStableIDAndRetriesProviderFailure(t *testing.
 		case strings.HasSuffix(r.URL.Path, "/messages"):
 			body = `{"messages":[{"id":"resolved"}]}`
 		case strings.HasSuffix(r.URL.Path, "/labels"):
-			body = `{"labels":[{"id":"label","name":"Warmbly"}]}`
+			body = `{"labels":[{"id":"label","name":"Sendwell"}]}`
 		case strings.HasSuffix(r.URL.Path, "/messages/resolved"):
 			body = `{"id":"resolved","labelIds":["INBOX"]}`
 		case strings.HasSuffix(r.URL.Path, "/messages/resolved/modify"):
@@ -556,7 +556,7 @@ func TestDurableGraphFilingRetriesWithoutRestoringTrashedMail(t *testing.T) {
 		case strings.HasSuffix(r.URL.Path, "/mailFolders/deleteditems"):
 			body = `{"id":"trash-id"}`
 		case strings.HasSuffix(r.URL.Path, "/mailFolders"):
-			body = `{"value":[{"id":"target-id","displayName":"Warmbly"}]}`
+			body = `{"value":[{"id":"target-id","displayName":"Sendwell"}]}`
 		case strings.HasSuffix(r.URL.Path, "/messages/resolved"):
 			body = `{"parentFolderId":"` + parent + `"}`
 		case strings.HasSuffix(r.URL.Path, "/messages/resolved/move"):
@@ -619,7 +619,7 @@ func TestDurableGraphFilingFailureReleasesCommandWithoutFilingAcknowledgement(t 
 				case strings.HasSuffix(r.URL.Path, "/mailFolders/deleteditems"):
 					body = `{"id":"trash-id"}`
 				case strings.HasSuffix(r.URL.Path, "/mailFolders"):
-					body = `{"value":[{"id":"target-id","displayName":"Warmbly"}]}`
+					body = `{"value":[{"id":"target-id","displayName":"Sendwell"}]}`
 				case strings.HasSuffix(r.URL.Path, "/messages/resolved"):
 					body = `{"parentFolderId":"inbox-id"}`
 				case strings.HasSuffix(r.URL.Path, "/messages/resolved/move"):

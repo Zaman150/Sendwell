@@ -119,7 +119,7 @@ type DeploymentBrand struct {
 }
 
 // accountsDocsURL is the page every registration refusal points at.
-const accountsDocsURL = "https://docs.warmbly.com/development/accounts-and-access/"
+const accountsDocsURL = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs"
 
 // AuthConfig serves GET /v1/auth/config. Public and unauthenticated by design:
 // it is the first request the login screen makes.

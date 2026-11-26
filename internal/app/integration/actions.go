@@ -134,7 +134,7 @@ func slackPostMessage(ctx context.Context, token, channel string, msg eventMessa
 		"color":    notifyAccentHex,
 		"fallback": slackEscape(msg.plainText()),
 		"title":    slackEscape(truncateRunes(msg.Title, 256)),
-		"footer":   "Warmbly",
+		"footer":   "Sendwell",
 		"ts":       time.Now().Unix(),
 	}
 	if msg.Custom != "" {
@@ -190,7 +190,7 @@ func discordEmbedPayload(msg eventMessage) map[string]any {
 	embed := map[string]any{
 		"title":     truncateRunes(msg.Title, 256),
 		"color":     notifyAccentInt,
-		"footer":    map[string]any{"text": "Warmbly"},
+		"footer":    map[string]any{"text": "Sendwell"},
 		"timestamp": time.Now().UTC().Format(time.RFC3339),
 	}
 	if msg.Custom != "" {

@@ -27,7 +27,7 @@ func checkUpdateAvailable(ctx context.Context, d Deps, _ Input) *Finding {
 	var msg string
 	switch {
 	case st.Reason == "release" && st.Latest != nil:
-		msg = fmt.Sprintf("Warmbly %s is available and this instance runs %s. ", st.Latest.Tag, st.Running.Version)
+		msg = fmt.Sprintf("Sendwell %s is available and this instance runs %s. ", st.Latest.Tag, st.Running.Version)
 	case st.Updater.Checkout != nil:
 		msg = fmt.Sprintf("The checkout is %d commits behind %s. ", st.Updater.Checkout.Behind, st.Updater.Checkout.Branch)
 	default:

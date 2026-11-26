@@ -151,7 +151,7 @@ func (s *Service) ensureFields(ctx context.Context, o *org) warmblyFieldSet {
 		}
 	}
 	if failure != nil {
-		log.Info().Err(failure).Str("org_id", o.ID.String()).Msg("pipedrive: could not add the Warmbly person fields")
+		log.Info().Err(failure).Str("org_id", o.ID.String()).Msg("pipedrive: could not add the Sendwell person fields")
 		s.recordRun(ctx, o, "fields", nil, failure)
 	} else {
 		s.recordRun(ctx, o, "fields", ptrNow(), nil)

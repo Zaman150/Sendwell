@@ -247,7 +247,7 @@ func (s *Service) StartBackfill(ctx context.Context, orgID uuid.UUID, req *model
 	}
 	if err := s.d.Repo.EnqueueJob(ctx, &models.CRMSyncJob{
 		OrganizationID: orgID, Provider: provider, Kind: models.CRMJobBackfill,
-		DedupeKey: "backfill", Subject: "Copy Warmbly CRM data to HubSpot",
+		DedupeKey: "backfill", Subject: "Copy Sendwell CRM data to HubSpot",
 		Payload: map[string]any{"deals": req.Deals, "tasks": req.Tasks, "notes": req.Notes},
 	}); err != nil {
 		return errx.InternalError()

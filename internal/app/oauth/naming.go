@@ -10,8 +10,8 @@ import (
 	"github.com/warmbly/warmbly/internal/pkg/displayname"
 )
 
-// platformName is the name no third-party app may present itself under.
-const platformName = "warmbly"
+// platformNames are the names no third-party app may present itself under: this product's and its upstream's.
+var platformNames = []string{"sendwell", "warmbly"}
 
 // dcrFallbackName stands in for a self-registered client with no usable name.
 const dcrFallbackName = "MCP client"
@@ -22,6 +22,7 @@ var (
 		"0", "o", "1", "l", "|", "l", "!", "l", "i", "l", "ı", "l", "4", "a", "@", "a",
 		"а", "a", "α", "a", "ɑ", "a", "у", "y", "ʏ", "y", "ԝ", "w", "ᴡ", "w",
 		"ʀ", "r", "ᴍ", "m", "ʙ", "b", "ʟ", "l",
+		"5", "s", "$", "s", "ѕ", "s", "3", "e", "е", "e", "ԁ", "d",
 	)
 	digraphs = strings.NewReplacer("rn", "m", "vv", "w")
 	// A bracketed aside, as MCP clients append the server's local label: "Claude Code (warmbly)".
@@ -38,12 +39,18 @@ func mentionsPlatform(name string) bool {
 			b.WriteRune(r)
 		}
 	}
-	return strings.Contains(digraphs.Replace(b.String()), platformName)
+	folded = digraphs.Replace(b.String())
+	for _, p := range platformNames {
+		if strings.Contains(folded, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func errPlatformName() error {
 	return errx.NewWithIdentifier(errx.BadRequest, displayname.ErrorCode,
-		"name cannot include Warmbly: people connecting the app would take it for Warmbly's own.")
+		"name cannot include Sendwell: people connecting the app would take it for Sendwell's own.")
 }
 
 // appName applies the shared naming rules plus the platform-name rule. A name

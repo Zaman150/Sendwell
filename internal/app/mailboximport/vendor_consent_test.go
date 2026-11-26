@@ -15,7 +15,7 @@ import (
 
 func TestAuthorizingMessageNamesTheVendorSigninStage(t *testing.T) {
 	trust := authorizingMessage(VendorAuthorization{Pending: true, Trusting: true, Vendor: "Zapmail", Stage: "queued"}, causeGoogleSignin, "acme.io")
-	for _, want := range []string{"Authorizing: Zapmail is adding Warmbly as a trusted app on acme.io", "Zapmail status: queued", "signs in to each mailbox", "within 2 hours"} {
+	for _, want := range []string{"Authorizing: Zapmail is adding Sendwell as a trusted app on acme.io", "Zapmail status: queued", "signs in to each mailbox", "within 2 hours"} {
 		if !strings.Contains(trust, want) {
 			t.Fatalf("trust message %q lacks %q", trust, want)
 		}
@@ -114,7 +114,7 @@ func TestResumeAsksEachMailboxOnceTheDomainIsTrusted(t *testing.T) {
 		"leo@trusting.io": {Message: "must not be asked: the domain answer covers it"},
 		"mia@signing.io":  {Pending: true, SigningIn: true, Vendor: "InboxKit", Stage: "queued"},
 		"noah@signing.io": {Pending: true, SigningIn: true, Vendor: "InboxKit", Stage: "processing"},
-		"zoe@signing.io":  {Message: "InboxKit could not sign in to zoe@signing.io for Warmbly. Use Sign in on this row."},
+		"zoe@signing.io":  {Message: "InboxKit could not sign in to zoe@signing.io for Sendwell. Use Sign in on this row."},
 	}}
 	s := &Service{repo: repo, cipher: ciph, vendors: vendors, kick: make(chan struct{}, 1)}
 	s.resumeVendorAuthorizations(context.Background())

@@ -243,9 +243,9 @@ func chargeDescription(c *models.SavedCardCharge) string {
 		return c.Description
 	}
 	if c.Kind == models.SavedCardAutoReload {
-		return fmt.Sprintf("Warmbly balance, automatic reload of $%.2f", c.Amount.USD())
+		return fmt.Sprintf("Sendwell balance, automatic reload of $%.2f", c.Amount.USD())
 	}
-	return fmt.Sprintf("Warmbly balance, $%.2f added", c.Amount.USD())
+	return fmt.Sprintf("Sendwell balance, $%.2f added", c.Amount.USD())
 }
 
 // refusal reads a Stripe error as a card refusal; ok=false means anything
@@ -302,7 +302,7 @@ func (s *stripeService) CreateBalanceCheckout(ctx context.Context, userID, orgID
 		Params:          stripe.Params{Context: ctx},
 		Mode:            stripe.String(string(stripe.CheckoutSessionModePayment)),
 		InvoiceCreation: &stripe.CheckoutSessionInvoiceCreationParams{Enabled: stripe.Bool(true)},
-		LineItems:       businesscheckout.TopUpLineItems("Warmbly balance", amount.Cents()),
+		LineItems:       businesscheckout.TopUpLineItems("Sendwell balance", amount.Cents()),
 		PaymentIntentData: &stripe.CheckoutSessionPaymentIntentDataParams{
 			SetupFutureUsage: stripe.String("off_session"),
 			Metadata:         meta,

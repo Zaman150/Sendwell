@@ -3,7 +3,7 @@ import type Inbox from "@/lib/api/models/app/emails/Inbox";
 
 /** Why a live purchased mailbox has no disconnect: removing it would not stop its billing. */
 export const PURCHASED_LOCKED =
-    "This mailbox was bought through Warmbly and stays billed while you have it. Cancel it under Subscription to stop it at the end of the paid month, or switch it off to pause it.";
+    "This mailbox was bought through Sendwell and stays billed while you have it. Cancel it under Subscription to stop it at the end of the paid month, or switch it off to pause it.";
 
 export type PurchaseState = { kind: "none" } | { kind: "live" } | { kind: "cancelled"; on: string | null };
 

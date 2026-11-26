@@ -117,7 +117,7 @@ function GoogleDelegationRetired({ none }: { none: boolean }) {
     return (
         <p className="text-[11.5px] text-slate-500 leading-relaxed">
             {none ? "This workspace holds no Google domain-wide delegation grant. " : ""}
-            New Google Workspace domains are no longer connected with delegation: your Workspace admin marks Warmbly as a trusted
+            New Google Workspace domains are no longer connected with delegation: your Workspace admin marks Sendwell as a trusted
             app, then each mailbox signs in with Google, or connects with an app password.{" "}
             {none ? "" : "The grants above keep working, and you can connect more of their mailboxes."}
         </p>

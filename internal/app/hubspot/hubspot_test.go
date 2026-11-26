@@ -139,7 +139,7 @@ func TestConfigValidate(t *testing.T) {
 	bad := models.DefaultCRMProviderConfig()
 	bad.FieldMap["nickname"] = "firstname"
 	if bad.Validate() == nil {
-		t.Fatal("unknown Warmbly field accepted")
+		t.Fatal("unknown Sendwell field accepted")
 	}
 	bad = models.DefaultCRMProviderConfig()
 	bad.FieldMap["company"] = "company; DROP"

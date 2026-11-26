@@ -200,7 +200,7 @@ export default function SigninMigrationDialog({
                                             {signinGroups && (
                                                 <div className="rounded-md border border-slate-200 px-3 py-2.5 space-y-2">
                                                     <p className="text-[12px] font-medium text-slate-900">
-                                                        Before reconnecting, your Workspace admin trusts Warmbly, once per domain
+                                                        Before reconnecting, your Workspace admin trusts Sendwell, once per domain
                                                     </p>
                                                     <TrustedAppSteps clientId={clientId} />
                                                 </div>
@@ -271,7 +271,7 @@ function GroupCard({
         route === "grant"
             ? "This domain already has an admin grant. Moving signs each mailbox in through it."
             : route === "signin"
-              ? "Reconnect each mailbox with the new Google sign-in once your admin trusts Warmbly, or switch it to an app password."
+              ? "Reconnect each mailbox with the new Google sign-in once your admin trusts Sendwell, or switch it to an app password."
               : "A personal address moves to an app password, one mailbox at a time.";
 
     return (

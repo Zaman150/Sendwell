@@ -293,7 +293,7 @@ report what would stop it. Nothing is sent.`,
 resume them. The contact stays subscribed and stays a lead; the sequence picks
 up where it stopped. This is not an unsubscribe and not a suppression.
 
-Warmbly writes the same hold by itself when a recipient answers with an
+Sendwell writes the same hold by itself when a recipient answers with an
 out-of-office auto-reply.`,
 				Example: "warmbly campaign pause-lead CAMPAIGN_ID CONTACT_ID --until 2026-09-21T17:00:00Z --reason \"On holiday\"",
 				Method:  http.MethodPost, Path: "/campaigns/{id}/leads/{contact}/pause", Body: bodyOptional,
@@ -682,7 +682,7 @@ dashboard warns, and it should.`,
 This is not reversible. The mailbox's imported mail, warmup history,
 credentials and scheduled sends go with it, the stored message bodies are
 deleted from object storage, and for a Gmail mailbox the OAuth grant is handed
-back to Google so Warmbly disappears from the account's third-party access
+back to Google so Sendwell disappears from the account's third-party access
 list. Microsoft publishes no such endpoint, so an Outlook mailbox's tokens are
 destroyed here and the app is removed by the account owner.
 
@@ -749,7 +749,7 @@ so a removed alias stops being used instead of failing every send.`,
 				Name: "skip-folders", Short: "Choose the folders an IMAP mailbox's sync leaves alone",
 				Long: `Replaces the list of folders the sync never opens, named as the mail
 server lists them (see "mailbox sync" for the names). Each also covers its
-subfolders. Mail already imported from a folder is removed from Warmbly
+subfolders. Mail already imported from a folder is removed from Sendwell
 when it is skipped; the mail itself stays in the mailbox. Inbox, sent,
 drafts, spam, trash and archive cannot be skipped. Sending an empty list
 with --input follows every folder again from then on; the mail removed
@@ -1850,7 +1850,7 @@ func auditSpec() resource {
 func advisorSpec() resource {
 	return resource{
 		Name:  "advisor",
-		Short: "Warmbly's recommendations for this workspace",
+		Short: "Sendwell's recommendations for this workspace",
 		Group: groupData,
 		Endpoints: []endpoint{
 			{Name: "summary", Short: "What the advisor thinks overall", Method: http.MethodGet, Path: "/advisor/summary"},
@@ -1902,7 +1902,7 @@ func webhookSpec() resource {
 		Aliases: []string{"webhooks"},
 		Short:   "Webhook endpoints and their deliveries",
 		Group:   groupDevelop,
-		Long: `Manage the HTTPS endpoints Warmbly posts events to.
+		Long: `Manage the HTTPS endpoints Sendwell posts events to.
 
 Every delivery is HMAC signed with the endpoint's secret, so rotating a secret
 means updating the receiver at the same time.`,
@@ -2401,7 +2401,7 @@ Creating a client needs AGENCY_MANAGE_CLIENTS as well as AGENCY_MIGRATE.`
 	}
 	return []endpoint{
 		{
-			Name: "providers", Short: "List the tools Warmbly migrates from and the credentials each needs",
+			Name: "providers", Short: "List the tools Sendwell migrates from and the credentials each needs",
 			Method: http.MethodGet, Path: base + "/providers", Args: withLead(),
 			Table: output.Table{Root: "data", Columns: []output.Column{
 				col("ID", "id"), col("NAME", "label"), col("WORKSPACES", "workspaces"), col("KEY PER WORKSPACE", "multi_key"), col("MAILBOX PASSWORDS", "mailbox_secrets"),

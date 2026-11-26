@@ -20,10 +20,24 @@ import (
 )
 
 // TrackingServiceHeader marks the tracking service's own answers, telling a visit that reached it from one a proxy answered.
-const TrackingServiceHeader = "X-Warmbly-Service"
+const TrackingServiceHeader = "X-Tracking-Service"
 
 // TrackingHostHeader is the host the tracking service looked a 404 up under.
-const TrackingHostHeader = "X-Warmbly-Host"
+const TrackingHostHeader = "X-Tracking-Host"
+
+// Names a tracking service from before the rename sends; read until every one has been replaced.
+const (
+	legacyTrackingServiceHeader = "X-Warmbly-Service"
+	legacyTrackingHostHeader    = "X-Warmbly-Host"
+)
+
+// trackingHeader reads a tracking header under its current name, else its legacy one.
+func trackingHeader(h http.Header, name, legacy string) string {
+	if v := h.Get(name); v != "" {
+		return v
+	}
+	return h.Get(legacy)
+}
 
 // ReachProber opens a verified redirect's domain the way a visitor does.
 type ReachProber interface {
@@ -112,7 +126,7 @@ func (p *httpReach) fetch(ctx context.Context, raw, domain, target string) hit {
 	defer res.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
 	out.status, out.proxy = res.StatusCode, proxyOf(res, body)
-	tracking := res.Header.Get(TrackingServiceHeader) == "tracking"
+	tracking := trackingHeader(res.Header, TrackingServiceHeader, legacyTrackingServiceHeader) == "tracking"
 	if res.StatusCode >= 300 && res.StatusCode < 400 {
 		if loc, err := res.Location(); err == nil && !sameSite(loc.Hostname(), domain) {
 			out.location = loc.String()
@@ -134,7 +148,7 @@ func (p *httpReach) fetch(ctx context.Context, raw, domain, target string) hit {
 				out.hint, out.edgeCode = edgeHints[string(code[1])], string(code[1])
 			}
 		}
-	case sameSite(res.Header.Get(TrackingHostHeader), domain):
+	case sameSite(trackingHeader(res.Header, TrackingHostHeader, legacyTrackingHostHeader), domain):
 		// The visit arrived under the right name; the lookup behind it has not caught up yet.
 		out.hint = models.RedirectHintSettling
 	default:
@@ -253,10 +267,10 @@ func combineHits(domain, target string, plain, secure hit) models.RedirectReach 
 				by = " from " + name
 			}
 			return models.RedirectReach{Status: models.RedirectReachNotReaching, Hint: h.hint,
-				Detail: fmt.Sprintf("Opening %s answered %d%s without sending the visit to Warmbly.", h.url, h.status, by)}
+				Detail: fmt.Sprintf("Opening %s answered %d%s without sending the visit to Sendwell.", h.url, h.status, by)}
 		case models.RedirectHintHostHeader:
 			return models.RedirectReach{Status: models.RedirectReachNotReaching, Hint: h.hint,
-				Detail: fmt.Sprintf("Warmbly's tracking service received the visit to %s under a different hostname, so it did not recognise the domain.", domain)}
+				Detail: fmt.Sprintf("Sendwell's tracking service received the visit to %s under a different hostname, so it did not recognise the domain.", domain)}
 		case models.RedirectHintWrongTarget:
 			return models.RedirectReach{Status: models.RedirectReachNotReaching, Hint: h.hint,
 				Detail: fmt.Sprintf("%s redirects to %s, not to %s.", domain, h.location, target)}
@@ -265,10 +279,10 @@ func combineHits(domain, target string, plain, secure hit) models.RedirectReach 
 	switch {
 	case plain.transient || secure.transient:
 		return models.RedirectReach{Status: models.RedirectReachUnreachable,
-			Detail: fmt.Sprintf("Opening %s got an answer, but the service behind it could not respond just now, which is usually Warmbly restarting. It is checked again later.", domain)}
+			Detail: fmt.Sprintf("Opening %s got an answer, but the service behind it could not respond just now, which is usually Sendwell restarting. It is checked again later.", domain)}
 	case plain.hint == models.RedirectHintSettling || secure.hint == models.RedirectHintSettling:
 		return models.RedirectReach{Status: models.RedirectReachUnreachable, Hint: models.RedirectHintSettling,
-			Detail: fmt.Sprintf("Warmbly's tracking service received the visit to %s but has not picked up the redirect yet. It is checked again in a few minutes.", domain)}
+			Detail: fmt.Sprintf("Sendwell's tracking service received the visit to %s but has not picked up the redirect yet. It is checked again in a few minutes.", domain)}
 	case secure.hint == models.RedirectHintCertificate && (plain.ok() || plain.hint == models.RedirectHintCertificate):
 		// Also when http only upgrades to https: the visitor still meets the certificate.
 		return models.RedirectReach{Status: models.RedirectReachHTTPSError, Hint: models.RedirectHintCertificate,
@@ -287,7 +301,7 @@ func combineHits(domain, target string, plain, secure hit) models.RedirectReach 
 			Detail: fmt.Sprintf("Nothing listens on ports 80 and 443 at %s's address, so visitors get no answer.", domain)}
 	}
 	return models.RedirectReach{Status: models.RedirectReachUnreachable, Hint: models.RedirectHintNoListener,
-		Detail: fmt.Sprintf("Warmbly could not open %s from this server to confirm it.", domain)}
+		Detail: fmt.Sprintf("Sendwell could not open %s from this server to confirm it.", domain)}
 }
 
 func firstNonEmpty(v ...string) string {

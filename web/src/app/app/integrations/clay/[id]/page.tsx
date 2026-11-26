@@ -182,7 +182,7 @@ function InboundCard({ connectionId, minted }: { connectionId: string; minted: b
     return (
         <SettingsCard
             title="Send rows from Clay"
-            description="Add an HTTP API column to a Clay table and point it at this URL. Each row it runs becomes a Warmbly contact, created or updated by email address."
+            description="Add an HTTP API column to a Clay table and point it at this URL. Each row it runs becomes a Sendwell contact, created or updated by email address."
         >
             <CardRow className="space-y-2">
                 <Label>Your Clay URL</Label>

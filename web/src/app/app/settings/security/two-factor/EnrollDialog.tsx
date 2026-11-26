@@ -250,7 +250,7 @@ function ScanStep({ info }: { info: TwoFactorEnrollStart | null }) {
                         In the app, add an account and point the camera at the code.
                     </Instruction>
                     <Instruction n={3} title="Enter the 6-digit code">
-                        Press Continue, then type the code the app shows for Warmbly.
+                        Press Continue, then type the code the app shows for Sendwell.
                     </Instruction>
                 </ol>
             </div>
@@ -367,7 +367,7 @@ function VerifyStep({
             <div>
                 <p className="text-[13px] font-medium text-slate-900">Enter the code from your app</p>
                 <p className="text-[12px] text-slate-500 leading-relaxed mt-0.5">
-                    Open your authenticator and type the 6-digit code shown next to Warmbly. It changes every 30
+                    Open your authenticator and type the 6-digit code shown next to Sendwell. It changes every 30
                     seconds.
                 </p>
             </div>

@@ -8,10 +8,10 @@ import { LockedStoreIllustration } from "./Illustrations";
 import { PressButton } from "./Press";
 import StorePaused from "./StorePaused";
 
-export const STORE_SETUP_DOCS = "https://docs.warmbly.com/guides/buy-mailboxes/#self-hosted-instances";
+export const STORE_SETUP_DOCS = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs";
 
 /** The note a member sends their operator; plain text so it pastes anywhere. */
-export const OPERATOR_MESSAGE = `Hi, could you add a GraphKit API key to our Warmbly instance? It lets us buy domains at cost and ready-to-send Google or Microsoft mailboxes that connect and start warming on their own. It goes in the admin panel under Setup and health > Integrations: ${STORE_SETUP_DOCS}`;
+export const OPERATOR_MESSAGE = `Hi, could you add a GraphKit API key to our Sendwell instance? It lets us buy domains at cost and ready-to-send Google or Microsoft mailboxes that connect and start warming on their own. It goes in the admin panel under Setup and health > Integrations: ${STORE_SETUP_DOCS}`;
 
 const BENEFITS = [
     "Domains at cost, registered next to your main one",

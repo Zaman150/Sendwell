@@ -419,7 +419,7 @@ func (r *run) buildCampaign(c source.Campaign, name string) (*models.CreateCampa
 			emptyCopy = true
 		}
 		subject, body = safeCopy(subject, body, main.HTML, func() {
-			plan.note("step %d had merge fields Warmbly could not read, so they were removed. Check the copy before launching.", i+1)
+			plan.note("step %d had merge fields Sendwell could not read, so they were removed. Check the copy before launching.", i+1)
 		})
 		seq := models.CreateSequenceInput{Name: fmt.Sprintf("Step %d", i+1), Subject: subject}
 		if main.HTML {
@@ -443,7 +443,7 @@ func (r *run) buildCampaign(c source.Campaign, name string) (*models.CreateCampa
 			}
 			if days > maxWaitDays {
 				days = maxWaitDays
-				plan.note("the wait before step %d was shortened to %d days, the longest Warmbly allows.", i+2, maxWaitDays)
+				plan.note("the wait before step %d was shortened to %d days, the longest Sendwell allows.", i+2, maxWaitDays)
 			}
 			seq.WaitAfter = &days
 		}
@@ -468,7 +468,7 @@ func (r *run) schedule(sc *source.Schedule, data *models.CreateCampaign, plan *c
 		if _, err := time.LoadLocation(tz); err == nil {
 			data.Timezone = &tz
 		} else {
-			plan.note("its time zone %q is not one Warmbly knows, so the workspace's is used.", tz)
+			plan.note("its time zone %q is not one Sendwell knows, so the workspace's is used.", tz)
 		}
 	}
 	var days uint8
@@ -498,7 +498,7 @@ func (r *run) schedule(sc *source.Schedule, data *models.CreateCampaign, plan *c
 		}
 	}
 	if sc.MinGapMinutes > 0 {
-		plan.note("the gap between sends is set per mailbox in Warmbly, so its %d minute gap was not copied.", sc.MinGapMinutes)
+		plan.note("the gap between sends is set per mailbox in Sendwell, so its %d minute gap was not copied.", sc.MinGapMinutes)
 	}
 }
 
@@ -586,7 +586,7 @@ func (r *run) variants(campaignID uuid.UUID, name string, perStep [][]source.Var
 				continue
 			}
 			subject, body := safeCopy(strings.TrimSpace(v.Subject), v.Body, v.HTML, func() {
-				r.note("%s: a variant of step %d had merge fields Warmbly could not read, so they were removed.", name, i+1)
+				r.note("%s: a variant of step %d had merge fields Sendwell could not read, so they were removed.", name, i+1)
 			})
 			active := !v.Disabled
 			req := &models.CreateCampaignABVariantRequest{

@@ -145,7 +145,7 @@ func TestReconcilerRetriesAGmailSignatureWithoutRewritingWarmblys(t *testing.T) 
 		t.Fatalf("the reconciler did not retry Gmail: %q", h.delegator.signatures)
 	}
 	if got := mm.signatures[*m.EmailAccountID]; len(got) != 1 {
-		t.Fatalf("Warmbly's copy was written %d times", len(got))
+		t.Fatalf("Sendwell's copy was written %d times", len(got))
 	}
 	if fresh := h.repo.mailboxes[m.ID]; fresh.SignatureProviderAt == nil {
 		t.Fatal("the retried set was not recorded")

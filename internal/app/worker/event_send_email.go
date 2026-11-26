@@ -361,8 +361,8 @@ func (w *WorkerService) failSend(ctx context.Context, sendEmail models.SendEmail
 
 // Fixed reasons for a send the worker could not open; they never carry the underlying error.
 const (
-	sendReasonKeyUnavailable = "Nothing was sent because Warmbly could not load this workspace's encryption key just now. This is a problem on Warmbly's side, not with the mailbox or the recipient. A campaign tries the step again on its own; send a single email again in a few minutes. If it keeps happening, contact Warmbly support, or your instance's operator if Warmbly is self-hosted."
-	sendReasonUndecryptable  = "Nothing was sent because Warmbly could not read the stored message. This is a problem on Warmbly's side, not with the mailbox or the recipient. Contact Warmbly support, or your instance's operator if Warmbly is self-hosted, and mention when it failed."
+	sendReasonKeyUnavailable = "Nothing was sent because Sendwell could not load this workspace's encryption key just now. This is a problem on Sendwell's side, not with the mailbox or the recipient. A campaign tries the step again on its own; send a single email again in a few minutes. If it keeps happening, contact Sendwell support, or your instance's operator if Sendwell is self-hosted."
+	sendReasonUndecryptable  = "Nothing was sent because Sendwell could not read the stored message. This is a problem on Sendwell's side, not with the mailbox or the recipient. Contact Sendwell support, or your instance's operator if Sendwell is self-hosted, and mention when it failed."
 )
 
 var (

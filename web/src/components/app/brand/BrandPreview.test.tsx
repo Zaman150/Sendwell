@@ -8,7 +8,7 @@ const brand: PublicBrand = {
     name: "Northwind Growth",
     accent_color: "#dc2626",
     theme: { font: "serif", corners: "round", appearance: "dark", sign_in_layout: "split", sign_in_background: "accent", support_url: "https://northwind.test/help" },
-    powered_by: { name: "Warmbly" },
+    powered_by: { name: "Sendwell" },
 };
 
 // jsdom lays nothing out, so the stage is given the room a browser would report.

@@ -190,7 +190,7 @@ func (s *Service) googleRetired(ctx context.Context, orgID uuid.UUID, domain str
 		return nil
 	}
 	return errx.NewWithIdentifier(errx.Forbidden, ErrIDGoogleRetired,
-		"New Google Workspace domain-wide delegation grants are no longer set up. Have a Workspace administrator mark Warmbly as a trusted app, then sign in each mailbox with Google, or connect it with an app password. Grants already made keep working. See https://docs.warmbly.com/guides/mailboxes/#google-workspace-with-google-sign-in")
+		"New Google Workspace domain-wide delegation grants are no longer set up. Have a Workspace administrator mark Sendwell as a trusted app, then sign in each mailbox with Google, or connect it with an app password. Grants already made keep working. See https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs")
 }
 
 // StartGoogle begins the proof for a Workspace domain the workspace already holds a grant for.

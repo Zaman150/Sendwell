@@ -185,7 +185,7 @@ func (s *Service) handleApproval(ctx context.Context, p *interaction, value, dec
 		return
 	}
 	if !ok {
-		s.whisper(ctx, a.token, p, "This approval card is from an earlier version and can no longer decide anything. Ask Warmbly again, or approve it in the dashboard.")
+		s.whisper(ctx, a.token, p, "This approval card is from an earlier version and can no longer decide anything. Ask Sendwell again, or approve it in the dashboard.")
 		return
 	}
 	row, err := s.repo.GetAgentThreadByID(ctx, a.link.OrganizationID, rowID)
@@ -247,7 +247,7 @@ func (s *Service) handleNotificationDraft(ctx context.Context, p *interaction, v
 		return
 	}
 	if !s.conversationInOrg(ctx, a.link.OrganizationID, v) {
-		s.whisper(ctx, a.token, p, "That conversation is not in your Warmbly workspace.")
+		s.whisper(ctx, a.token, p, "That conversation is not in your Sendwell workspace.")
 		return
 	}
 	channel, ts := p.channelID(), p.Container.MessageTS
@@ -319,7 +319,7 @@ func (s *Service) askAboutMessage(ctx context.Context, p *interaction) {
 			quoted = c
 		}
 	}
-	question := quoted + "Help me with the quoted Slack message: summarize what it says and suggest what to do next in Warmbly."
+	question := quoted + "Help me with the quoted Slack message: summarize what it says and suggest what to do next in Sendwell."
 	turn := agentTurn{
 		conn: a.conn, token: a.token, link: a.link, inv: invocation(a.member, a.link),
 		channel: channel, threadTS: threadTS, messageID: "slack:shortcut:" + p.TriggerID, text: question,

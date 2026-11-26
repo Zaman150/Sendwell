@@ -16,7 +16,7 @@ import (
 
 // ErrPartnershipRequired refuses a Partnership tool to a workspace on another plan.
 var ErrPartnershipRequired = errx.NewWithIdentifier(errx.Forbidden, "partnership_plan_required",
-	"This is part of the Partnership plan. Ask Warmbly to offer it to this workspace.")
+	"This is part of the Partnership plan. Ask Sendwell to offer it to this workspace.")
 
 // partnerOrg resolves the workspace and refuses it unless it may use the Partnership tools.
 func (h *Handler) partnerOrg(c *gin.Context) (uuid.UUID, bool) {

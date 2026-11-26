@@ -12,7 +12,7 @@ const fileStamp = () => new Date().toISOString().slice(0, 10);
 
 function sheet(codes: string[], account: string): string {
     return [
-        "Warmbly two-factor recovery codes",
+        "Sendwell two-factor recovery codes",
         `Account: ${account}`,
         `Generated: ${fileStamp()}`,
         "",
@@ -45,12 +45,12 @@ function printRecoveryCodes(codes: string[], account: string) {
     const esc = (s: string) => s.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch] ?? ch);
     w.document.open();
     w.document.write(
-        `<!doctype html><html><head><meta charset="utf-8"><title>Warmbly recovery codes</title>` +
+        `<!doctype html><html><head><meta charset="utf-8"><title>Sendwell recovery codes</title>` +
             `<style>body{font-family:ui-sans-serif,system-ui,sans-serif;color:#0f172a;padding:32px;max-width:480px}` +
             `h1{font-size:18px;margin:0 0 4px}p{font-size:12px;color:#475569;margin:0 0 6px}` +
             `ol{columns:2;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;padding-left:24px;margin-top:20px}` +
             `li{margin:0 0 8px;break-inside:avoid}</style></head><body>` +
-            `<h1>Warmbly two-factor recovery codes</h1>` +
+            `<h1>Sendwell two-factor recovery codes</h1>` +
             `<p>Account: ${esc(account)}</p><p>Generated: ${fileStamp()}</p>` +
             `<p>Each code signs you in once if you lose your authenticator. Keep this sheet somewhere safe.</p>` +
             `<ol>${codes.map((c) => `<li>${esc(c)}</li>`).join("")}</ol></body></html>`,

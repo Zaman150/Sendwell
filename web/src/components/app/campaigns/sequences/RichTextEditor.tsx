@@ -930,7 +930,7 @@ export function VariableMenu({
                         </div>
 
                         <HelpLink
-                            href="https://docs.warmbly.com/learn/personalization/"
+                            href="https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs"
                             onMouseDown={(e) => e.preventDefault()}
                             className="flex items-center justify-between gap-2 border-t border-slate-100 px-3 py-2 text-[11.5px] font-medium text-sky-600 transition-colors hover:bg-sky-50/60"
                             portalLabel={<>Get help <span aria-hidden="true">↗</span></>}

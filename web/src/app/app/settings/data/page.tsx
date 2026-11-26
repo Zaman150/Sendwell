@@ -33,7 +33,7 @@ export default function DataSettingsPage() {
         return (
             <SectionShell
                 title="Data"
-                description="Move this workspace to or from another Warmbly instance."
+                description="Move this workspace to or from another Sendwell instance."
             >
                 <Section eyebrow="Restricted">
                     <p className="text-[12.5px] text-slate-500 leading-relaxed">
@@ -49,7 +49,7 @@ export default function DataSettingsPage() {
     return (
         <SectionShell
             title="Data"
-            description="Move this workspace to or from another Warmbly instance."
+            description="Move this workspace to or from another Sendwell instance."
         >
             <Section
                 eyebrow="Export"

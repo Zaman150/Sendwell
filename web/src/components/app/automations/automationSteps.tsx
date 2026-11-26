@@ -222,7 +222,7 @@ export function pickerItems({
         if (isAIAction(a)) continue;
         items.push({
             key: `native:${a}`,
-            group: "Warmbly",
+            group: "Sendwell",
             label: actionLabel(a),
             icon: actionIcon(a),
             tone: actionTone(a),

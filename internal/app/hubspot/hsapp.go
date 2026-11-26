@@ -65,12 +65,12 @@ func (s *Service) portalOrg(ctx context.Context, portalID string) (*org, *errx.E
 	}
 	if len(ids) == 0 {
 		return nil, errx.NewWithIdentifier(errx.NotFound, "crm_not_connected",
-			"This HubSpot account is not connected to a Warmbly workspace in HubSpot mode.")
+			"This HubSpot account is not connected to a Sendwell workspace in HubSpot mode.")
 	}
 	// A portal must name exactly one workspace, or nothing is chosen for it.
 	if len(ids) > 1 {
 		return nil, errx.New(errx.Conflict,
-			"This HubSpot account is connected to more than one Warmbly workspace in HubSpot mode. Keep HubSpot mode on in one of them.")
+			"This HubSpot account is connected to more than one Sendwell workspace in HubSpot mode. Keep HubSpot mode on in one of them.")
 	}
 	o, err := s.resolve(ctx, ids[0])
 	if err != nil || o == nil {
@@ -92,10 +92,10 @@ func (s *Service) cardMember(ctx context.Context, o *org, u User, perm models.Or
 	}
 	if id == nil {
 		return "", errx.New(errx.Forbidden,
-			"Your HubSpot user is not matched to a Warmbly member. Ask a workspace admin to match you under Owners on the HubSpot page in Warmbly.")
+			"Your HubSpot user is not matched to a Sendwell member. Ask a workspace admin to match you under Owners on the HubSpot page in Sendwell.")
 	}
 	if !perms.HasPermission(perm) {
-		return "", errx.New(errx.Forbidden, "Your Warmbly role does not allow this. Ask a workspace admin for access.")
+		return "", errx.New(errx.Forbidden, "Your Sendwell role does not allow this. Ask a workspace admin for access.")
 	}
 	return id.String(), nil
 }
@@ -283,7 +283,7 @@ func (s *Service) SetPaused(ctx context.Context, portalID string, u User, hsCont
 		return errx.InternalError()
 	}
 	if c == nil {
-		return errx.New(errx.NotFound, "This contact is not in Warmbly.")
+		return errx.New(errx.NotFound, "This contact is not in Sendwell.")
 	}
 	if paused {
 		if s.d.Holds != nil {

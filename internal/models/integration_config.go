@@ -116,7 +116,7 @@ func (c AutomationConfig) Validate(pc *ProviderCapability, action IntegrationAct
 				return fmt.Errorf("the static mapping for %q needs a value", fm.ExternalField)
 			}
 		} else if fm.WarmblyField == "" {
-			return fmt.Errorf("the mapping for %q is missing a Warmbly field", fm.ExternalField)
+			return fmt.Errorf("the mapping for %q is missing a Sendwell field", fm.ExternalField)
 		}
 	}
 	if pc == nil {

@@ -54,8 +54,8 @@ export default function MailboxTable() {
                     : row.independent_smtp || row.cloud?.managed
                     ? `Disconnect Cloud warmup for ${row.email}? Its Cloud mailbox, credentials and warmup history stay on Cloud. Campaigns here keep their existing app-password connection. Cloud warmup sending and receiving stop until you restart them there.`
                     : credentialKeptHere(row)
-                    ? `Stop warming ${row.email} in the Warmbly pool? Its credential never left this server.`
-                    : `Stop warming ${row.email} in the Warmbly pool? The cloud deletes its credential right away.`,
+                    ? `Stop warming ${row.email} in the Sendwell pool? Its credential never left this server.`
+                    : `Stop warming ${row.email} in the Sendwell pool? The cloud deletes its credential right away.`,
                 async () => {
                     await run(row.id, () => unenroll.mutateAsync(row.id), row.managed ? `${row.email} removed from this instance` : `${row.email} removed from the pool`);
                 },

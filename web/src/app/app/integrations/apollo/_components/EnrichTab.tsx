@@ -19,7 +19,7 @@ export default function EnrichTab({ connectionId }: { connectionId: string }) {
         <div className="space-y-6 max-w-5xl">
             <SettingsCard
                 title="How enrichment works"
-                description="Apollo matches each contact by address and name, and Warmbly fills in what it finds: title, seniority, company, LinkedIn, location, website and industry. Addresses are never changed."
+                description="Apollo matches each contact by address and name, and Sendwell fills in what it finds: title, seniority, company, LinkedIn, location, website and industry. Addresses are never changed."
             >
                 <div className="px-4 py-3 flex flex-wrap items-center gap-3">
                     <p className="text-[12px] text-slate-600 flex-1 min-w-[240px] leading-relaxed">

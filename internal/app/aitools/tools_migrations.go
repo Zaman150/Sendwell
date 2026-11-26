@@ -62,7 +62,7 @@ func migrationTools() []migrationTool {
 	return []migrationTool{
 		{
 			name: "list_migration_providers",
-			description: "List the outreach tools Warmbly can migrate from (Smartlead, Instantly, lemlist and others), the credential fields each needs, what each can bring over, and where the person finds the key. " +
+			description: "List the outreach tools Sendwell can migrate from (Smartlead, Instantly, lemlist and others), the credential fields each needs, what each can bring over, and where the person finds the key. " +
 				"In the dashboard, a person connects a tool under Settings > Migrate from another tool; never ask them to paste a key into the chat.",
 			risk:   generation.RiskRead,
 			schema: func(bool) map[string]any { return objectSchema(map[string]any{}) },

@@ -56,7 +56,7 @@ function ServerRow({ label, server }: { label: string; server: MailboxServerCert
                     {!server.tls_unverified
                         ? "Verified by a certificate authority."
                         : pinned
-                          ? "Trusted on its own certificate. Warmbly stops connecting if it changes."
+                          ? "Trusted on its own certificate. Sendwell stops connecting if it changes."
                           : "Trusted on its own certificate, which is not confirmed yet."}
                 </div>
                 {pinned && (
@@ -97,7 +97,7 @@ export default function ServerCertificatesCard({ mailboxId }: { mailboxId: strin
         const legs = LEGS.filter((l) => seen[l.key].tls_unverified);
         const missing = legs.find((l) => !seen[l.key].observed?.fingerprint);
         if (missing) {
-            toast.error(`The ${missing.label} server did not present a certificate Warmbly could read. Try again shortly.`);
+            toast.error(`The ${missing.label} server did not present a certificate Sendwell could read. Try again shortly.`);
             return;
         }
         const lines = legs.map((l) => describe(l.label, seen[l.key].observed!)).join(". ");

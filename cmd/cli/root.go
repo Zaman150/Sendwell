@@ -22,8 +22,8 @@ const (
 func newRootCmd(f *Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "warmbly <command> <subcommand> [flags]",
-		Short: "Warmbly from the command line",
-		Long: `Work with Warmbly from your terminal.
+		Short: "Sendwell from the command line",
+		Long: `Work with Sendwell from your terminal.
 
 Sign in once with ` + "`warmbly auth login`" + `, then drive campaigns, contacts,
 mailboxes and the inbox as yourself. Everything the CLI can do is bounded by
@@ -64,7 +64,7 @@ the scopes you approved, on the hosted service or on your own instance.`,
 		&cobra.Group{ID: groupCore, Title: "Getting started"},
 		&cobra.Group{ID: groupWork, Title: "Doing the work"},
 		&cobra.Group{ID: groupData, Title: "Your data"},
-		&cobra.Group{ID: groupDevelop, Title: "Building on Warmbly"},
+		&cobra.Group{ID: groupDevelop, Title: "Building on Sendwell"},
 		&cobra.Group{ID: groupSetup, Title: "Setting up the CLI"},
 	)
 

@@ -84,7 +84,7 @@ export function MicrosoftConsentStep({
             {onCancel && <CancelSetup label="Back to connected organizations" onClick={onCancel} />}
             <StepHeader
                 provider="microsoft"
-                title="A Global Administrator approves Warmbly"
+                title="A Global Administrator approves Sendwell"
                 sub="One approval covers the whole organization. Nobody else has to approve anything, and there are no passwords."
             />
             <ol className="space-y-3">
@@ -103,7 +103,7 @@ export function MicrosoftConsentStep({
                 </Instruction>
             </ol>
             <div className="rounded-md border border-slate-200 p-3 space-y-1.5 text-[11.5px] text-slate-600 leading-relaxed">
-                <SectionLabel>What Warmbly gets</SectionLabel>
+                <SectionLabel>What Sendwell gets</SectionLabel>
                 <p className="flex items-start gap-1.5">
                     <ShieldCheckIcon className="w-3 h-3 text-slate-400 mt-0.5 shrink-0" />
                     <span>Read, write and send mail for the mailboxes you pick next.</span>
@@ -113,7 +113,7 @@ export function MicrosoftConsentStep({
                     <span>Read the organization&apos;s user list, so you can pick those mailboxes.</span>
                 </p>
                 <p>
-                    To hold Warmbly to specific mailboxes, an Exchange administrator can add an{" "}
+                    To hold Sendwell to specific mailboxes, an Exchange administrator can add an{" "}
                     <a
                         href={MS_ACCESS_POLICY_DOCS}
                         target="_blank"

@@ -655,7 +655,7 @@ func (h *Handler) ReplaceConnectionFieldMappings(c *gin.Context) {
 				return
 			}
 		} else if strings.TrimSpace(m.WarmblyField) == "" {
-			errx.JSON(c, errx.New(errx.BadRequest, "mapping for "+m.ExternalField+" needs a Warmbly field"))
+			errx.JSON(c, errx.New(errx.BadRequest, "mapping for "+m.ExternalField+" needs a Sendwell field"))
 			return
 		}
 		mappings = append(mappings, models.IntegrationFieldMapping{

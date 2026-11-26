@@ -50,7 +50,7 @@ func (p *provider) Info() source.Info {
 		Notes: []string{
 			"Each lemlist team has its own API key, so an agency adds one key per client team.",
 			"Only email steps are brought over. LinkedIn, call, WhatsApp, manual task and condition steps are listed so you can rebuild them.",
-			"Mailbox passwords are not available through the lemlist API, so each mailbox is connected again in Warmbly.",
+			"Mailbox passwords are not available through the lemlist API, so each mailbox is connected again in Sendwell.",
 			"Unsubscribed LinkedIn URLs and phone numbers are not brought over, only addresses and domains.",
 		},
 	}

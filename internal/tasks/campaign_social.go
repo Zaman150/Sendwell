@@ -119,7 +119,7 @@ func (s *tasksService) holdUnknownStep(ctx context.Context, campaign *models.Cam
 	if s.campaignLogRepo != nil {
 		day := now.Truncate(24 * time.Hour).Format("2006-01-02")
 		_, _ = s.campaignLogRepo.CreateLogOnce(ctx, &repository.CampaignLogEntry{CampaignID: campaign.ID, EventType: "action_waiting",
-			Message:  fmt.Sprintf("Step '%s' for %s is waiting: it needs every Warmbly backend on a newer release", stepType, contactLabel(contact)),
+			Message:  fmt.Sprintf("Step '%s' for %s is waiting: it needs every Sendwell backend on a newer release", stepType, contactLabel(contact)),
 			Metadata: map[string]interface{}{"contact_id": contact.ID.String(), "step_id": sequenceID.String(), "day": day}}, "day", day, now.Truncate(24*time.Hour))
 	}
 	if err := s.createCampaignTask(ctx, campaign.ID, accountID, resumeAt); err != nil {

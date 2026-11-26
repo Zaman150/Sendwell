@@ -144,7 +144,7 @@ func (s *Service) authorizeDomain(ctx context.Context, orgID, userID, connection
 			}
 			return DomainAuthorization{Pending: true, Vendor: label, Stage: status.Stage, Note: pendingNote(label, provider, clientID, scopes, st.RequestID, status, time.Now())}
 		case mailvendor.AuthorizationFailed:
-			msg := label + " could not authorize Warmbly on " + domain + reasonSuffix(status.Reason) + ". Sign in on each mailbox instead, or retry these rows once it is fixed."
+			msg := label + " could not authorize Sendwell on " + domain + reasonSuffix(status.Reason) + ". Sign in on each mailbox instead, or retry these rows once it is fixed."
 			_ = s.cache.SetJSON(ctx, key, authState{Failed: msg}, authFailedTTL)
 			return DomainAuthorization{Message: msg}
 		}
@@ -202,7 +202,7 @@ func (s *Service) authorizeDomain(ctx context.Context, orgID, userID, connection
 			_ = s.failed(ctx, c, err)
 		}
 		log.Info().Str("vendor", c.Vendor).Str("domain", domain).Err(err).Msg("vendor connection: app authorization refused")
-		msg := label + " could not authorize Warmbly on " + domain + ". It needs an admin mailbox on the domain. Sign in on each mailbox instead."
+		msg := label + " could not authorize Sendwell on " + domain + ". It needs an admin mailbox on the domain. Sign in on each mailbox instead."
 		_ = s.cache.SetJSON(ctx, key, authState{Failed: msg}, authFailedTTL)
 		return DomainAuthorization{Message: msg}
 	}
@@ -241,7 +241,7 @@ func (s *Service) recordGrant(ctx context.Context, c *models.VendorConnection, c
 		if settling || xerr.Code == errx.Internal || xerr.ResponseCode() == "mailbox_grant_unavailable" {
 			return DomainAuthorization{Pending: true, Vendor: labelOf(c.Vendor)}
 		}
-		msg := labelOf(c.Vendor) + " authorized Warmbly on " + domain + ", but the grant did not verify: " + xerr.Message
+		msg := labelOf(c.Vendor) + " authorized Sendwell on " + domain + ", but the grant did not verify: " + xerr.Message
 		_ = s.cache.SetJSON(ctx, key, authState{Failed: msg}, authFailedTTL)
 		return DomainAuthorization{Message: msg}
 	}
@@ -256,7 +256,7 @@ const authStalled = 20 * time.Minute
 // Admin step the vendor waits on, or who to ask when the vendor has stalled.
 func pendingNote(label, provider, clientID string, scopes []string, requestID string, status mailvendor.AuthorizationStatus, now time.Time) string {
 	if provider == models.GrantProviderGoogle && status.Stage == "pending" {
-		return label + " is waiting for Warmbly's client ID " + clientID + " to be added in the Google Admin console under Security > Access and data control > API controls > Domain-wide delegation, with the scopes " + strings.Join(scopes, ", ") + "."
+		return label + " is waiting for Sendwell's client ID " + clientID + " to be added in the Google Admin console under Security > Access and data control > API controls > Domain-wide delegation, with the scopes " + strings.Join(scopes, ", ") + "."
 	}
 	if !status.UpdatedAt.IsZero() && now.Sub(status.UpdatedAt) > authStalled {
 		id := requestID

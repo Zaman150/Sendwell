@@ -108,12 +108,12 @@ export default function OverviewTab({
                             hint="Every integration in your org shares this allocation."
                         />
                         <Meter
-                            label="Warmbly today"
+                            label="Sendwell today"
                             used={api.calls_today}
                             max={api.budget}
                             hint={
                                 api.budget > 0
-                                    ? "Warmbly stops non-urgent calls at this budget and resumes tomorrow."
+                                    ? "Sendwell stops non-urgent calls at this budget and resumes tomorrow."
                                     : "Automatic budget: a fifth of the org's daily allocation."
                             }
                         />

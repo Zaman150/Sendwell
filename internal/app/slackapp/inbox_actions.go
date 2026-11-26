@@ -43,7 +43,7 @@ func (s *Service) resolveInbox(ctx context.Context, p *interaction, threadID str
 		return nil
 	}
 	if !a.member.Permissions.HasPermission(models.PermAccessUnibox) {
-		s.whisper(ctx, a.token, p, "You need inbox access in Warmbly to do that.")
+		s.whisper(ctx, a.token, p, "You need inbox access in Sendwell to do that.")
 		return nil
 	}
 	mapping, err := s.repo.GetInboxThread(ctx, a.link.OrganizationID, threadID)
@@ -51,7 +51,7 @@ func (s *Service) resolveInbox(ctx context.Context, p *interaction, threadID str
 		return nil
 	}
 	if mapping == nil {
-		s.whisper(ctx, a.token, p, "This conversation belongs to another Warmbly workspace or is no longer mirrored here.")
+		s.whisper(ctx, a.token, p, "This conversation belongs to another Sendwell workspace or is no longer mirrored here.")
 		return nil
 	}
 	return &inboxTarget{a: a, mapping: mapping}
@@ -85,7 +85,7 @@ func (s *Service) openReplyModal(ctx context.Context, p *interaction, threadID s
 		return
 	}
 	if s.registry == nil || s.threads == nil {
-		s.whisper(ctx, t.a.token, p, "Replying from Slack is not available on this Warmbly instance.")
+		s.whisper(ctx, t.a.token, p, "Replying from Slack is not available on this Sendwell instance.")
 		return
 	}
 	to, subject := "", ""
@@ -147,19 +147,19 @@ func (s *Service) submitReply(ctx context.Context, p *interaction) any {
 		return viewErrors("body", "This form expired. Open it again from the conversation.")
 	}
 	if s.registry == nil {
-		return viewErrors("body", "Replying from Slack is not available on this Warmbly instance.")
+		return viewErrors("body", "Replying from Slack is not available on this Sendwell instance.")
 	}
 	a := s.resolveActor(ctx, p.teamID(), p.User.ID)
 	if a == nil || (a.link == nil && !s.autoLink(ctx, a)) {
-		return viewErrors("body", "Link your Warmbly account first: mention @Warmbly or message it, and follow the link it sends you.")
+		return viewErrors("body", "Link your Sendwell account first: mention @Sendwell or message it, and follow the link it sends you.")
 	}
 	if !a.member.Permissions.HasPermission(models.PermAccessUnibox) {
-		return viewErrors("body", "You need inbox access in Warmbly to reply.")
+		return viewErrors("body", "You need inbox access in Sendwell to reply.")
 	}
 	orgID := a.link.OrganizationID
 	mapping, err := s.repo.GetInboxThread(ctx, orgID, meta.ThreadID)
 	if err != nil || mapping == nil {
-		return viewErrors("body", "This conversation belongs to another Warmbly workspace.")
+		return viewErrors("body", "This conversation belongs to another Sendwell workspace.")
 	}
 	// The modal closes now and the send runs once in the background: Slack
 	// allows three seconds here, and a send that outlives an open form invites
@@ -192,7 +192,7 @@ func sendErrorText(err error) string {
 	case errors.Is(err, aitools.ErrInvalidArgs):
 		return "This conversation has no message to reply to."
 	case errors.Is(err, context.DeadlineExceeded):
-		return "Sending took too long. Check the conversation in Warmbly before trying again."
+		return "Sending took too long. Check the conversation in Sendwell before trying again."
 	}
 	return truncateRunes(err.Error(), 300)
 }
@@ -227,7 +227,7 @@ func (s *Service) inboxInterest(ctx context.Context, p *interaction, threadID st
 		return
 	}
 	if s.registry == nil || s.labels == nil || s.threads == nil {
-		s.whisper(ctx, t.a.token, p, "Labelling from Slack is not available on this Warmbly instance.")
+		s.whisper(ctx, t.a.token, p, "Labelling from Slack is not available on this Sendwell instance.")
 		return
 	}
 	orgID := t.a.link.OrganizationID

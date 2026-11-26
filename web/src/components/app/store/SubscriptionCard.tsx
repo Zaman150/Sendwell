@@ -93,8 +93,8 @@ function Card({ m }: { m: StoreMailbox }) {
                     </div>
                     <div className="text-[11px] text-slate-500">
                         {ended
-                            ? "Bought through Warmbly. No longer billed."
-                            : `Bought through Warmbly. ${paid ? `Paid through ${paid}. ` : ""}${nextCharge && !m.cancels_at ? `Next charge ${nextCharge} with your other mailboxes.` : "Billed monthly with your other mailboxes."}`}
+                            ? "Bought through Sendwell. No longer billed."
+                            : `Bought through Sendwell. ${paid ? `Paid through ${paid}. ` : ""}${nextCharge && !m.cancels_at ? `Next charge ${nextCharge} with your other mailboxes.` : "Billed monthly with your other mailboxes."}`}
                     </div>
                 </div>
             </div>

@@ -110,7 +110,7 @@ func TestParseMonth(t *testing.T) {
 // A mailbox waiting on its tenant's consent says which step and why; one with nothing to do keeps its old fingerprint.
 func TestMailboxViewCarriesActionRequired(t *testing.T) {
 	now := time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
-	msg := "Approve Warmbly in Microsoft 365 for getacme.com with the domain's admin mailbox."
+	msg := "Approve Sendwell in Microsoft 365 for getacme.com with the domain's admin mailbox."
 	action := models.ActionMicrosoftConsent
 	v := &repository.PartnerMailboxView{Status: "connecting", WarmupState: "off", ActionRequired: &action,
 		Mailbox: models.PartnerMailbox{ID: uuid.New(), Email: "ada@getacme.com", Provider: "microsoft", Source: models.PartnerSourceInfrastructure,

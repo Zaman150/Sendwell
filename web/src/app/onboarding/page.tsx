@@ -50,7 +50,7 @@ const INPUT = "w-full h-11 rounded-lg border border-slate-200 bg-white px-4 text
 const STEPS = [
     {
         fields: ["first_name", "last_name"] as const,
-        title: "Welcome to Warmbly",
+        title: "Welcome to Sendwell",
         subtitle: "Let's set up your account. First, your name.",
     },
     {
@@ -61,7 +61,7 @@ const STEPS = [
     {
         fields: ["role", "team_size", "referral_source"] as const,
         title: "A few quick questions",
-        subtitle: "This helps us tailor Warmbly to how you send.",
+        subtitle: "This helps us tailor Sendwell to how you send.",
     },
 ];
 

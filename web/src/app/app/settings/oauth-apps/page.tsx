@@ -825,7 +825,7 @@ export default function OAuthAppsPage() {
     return (
         <SectionShell
             title="OAuth apps"
-            description="Apps that connect to Warmbly on a user's behalf via OAuth2."
+            description="Apps that connect to Sendwell on a user's behalf via OAuth2."
             actions={
                 tab === "apps" ? (
                     <button
@@ -882,7 +882,7 @@ export default function OAuthAppsPage() {
                             list.length === 0 ? (
                                 <EmptyBlock
                                     title="No OAuth apps yet"
-                                    body="Register an app to let it request scoped access to Warmbly accounts via OAuth2."
+                                    body="Register an app to let it request scoped access to Sendwell accounts via OAuth2."
                                 />
                             ) : (
                                 <div className="space-y-2">

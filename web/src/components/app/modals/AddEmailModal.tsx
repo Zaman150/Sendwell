@@ -587,7 +587,7 @@ function ProviderNotConfigured({ provider }: { provider: OAuthProvider }) {
                         <p className="text-[12.5px] text-amber-800 mt-1">
                             Connecting these mailboxes needs an OAuth client. Add both values to
                             the <code className="bg-white/70 px-1 rounded">.env</code> at the root of
-                            your Warmbly install, then restart with{" "}
+                            your Sendwell install, then restart with{" "}
                             <code className="bg-white/70 px-1 rounded">make up</code>.
                         </p>
                         <ul className="mt-2 space-y-1">
@@ -605,7 +605,7 @@ function ProviderNotConfigured({ provider }: { provider: OAuthProvider }) {
             </div>
 
             <HelpLink
-                href="https://docs.warmbly.com/development/deployment-guide/#connect-mailboxes"
+                href="https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs"
                 className="mt-3 h-7 px-2.5 inline-flex items-center gap-1.5 rounded-md border border-slate-200 text-[12.5px] text-slate-700 hover:bg-slate-50 transition-colors"
                 portalLabel={<><ExternalLinkIcon className="w-3.5 h-3.5" /> Contact support</>}
             >
@@ -742,7 +742,7 @@ function MethodChooser({
                 title: "Sign in with Google",
                 sub: viaCloud
                     ? "One mailbox at a time, through Warmbly Cloud."
-                    : "Your Workspace admin marks Warmbly as a trusted app once, then each mailbox signs in with Google.",
+                    : "Your Workspace admin marks Sendwell as a trusted app once, then each mailbox signs in with Google.",
                 pill: { label: "Recommended", tone: "sky" },
                 section: WORKSPACE_SECTION,
             });
@@ -773,7 +773,7 @@ function MethodChooser({
                 view: "grant_microsoft",
                 icon: <Building2Icon className="w-4 h-4 text-slate-700" />,
                 title: "Whole organization",
-                sub: "A Global Administrator approves Warmbly once, then you pick the mailboxes. No passwords.",
+                sub: "A Global Administrator approves Sendwell once, then you pick the mailboxes. No passwords.",
                 pill: { label: "Recommended", tone: "sky" },
             });
         }
@@ -793,7 +793,7 @@ function MethodChooser({
             <div className="flex items-center gap-2.5 pb-1">
                 <ProviderLogo id={provider} size="lg" />
                 <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-slate-900">How should Warmbly connect?</p>
+                    <p className="text-[13px] font-medium text-slate-900">How should Sendwell connect?</p>
                     <p className="text-[11.5px] text-slate-500">
                         {provider === "google" ? (gmailOAuth ? "Workspace mailboxes sign in with Google. Personal Gmail uses an app password." : "Personal @gmail.com? Use an app password.") : "Personal @outlook.com or @hotmail.com? Sign in one mailbox."}
                     </p>

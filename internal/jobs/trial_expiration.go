@@ -106,7 +106,7 @@ func (j *TrialExpirationJob) Run(ctx context.Context) error {
 		if j.notifier != nil && sub.OrganizationID != uuid.Nil {
 			j.notifier.NotifyOrg(ctx, sub.OrganizationID, models.PermManageBilling, uuid.Nil,
 				models.NotifBillingAlert,
-				"Your Warmbly trial has ended",
+				"Your Sendwell trial has ended",
 				"Sending and warmup are paused. Your mailboxes, contacts and campaigns are kept, and warmup picks up where it stopped when you choose a plan.",
 				"/app/settings/billing", nil,
 				"trial_expired:"+sub.OrganizationID.String())
@@ -128,7 +128,7 @@ func (j *TrialExpirationJob) notifyTrialExpired(ctx context.Context, userID inte
 		return
 	}
 
-	subject := "Your Warmbly trial has ended"
+	subject := "Your Sendwell trial has ended"
 	body, err := templates.GenerateTrialExpiredHTML()
 	if err != nil {
 		// GenerateTrialExpiredHTML already reported it.

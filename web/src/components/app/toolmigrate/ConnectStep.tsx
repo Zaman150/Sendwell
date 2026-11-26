@@ -85,7 +85,7 @@ export default function ConnectStep({
             </div>
 
             <p className="text-[11.5px] text-slate-500 leading-relaxed">
-                Warmbly only reads from {info.label}. The key is kept encrypted while the migration runs and deleted when it finishes or is canceled.
+                Sendwell only reads from {info.label}. The key is kept encrypted while the migration runs and deleted when it finishes or is canceled.
             </p>
 
             {error && (

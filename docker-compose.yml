@@ -128,7 +128,7 @@ x-selfhost-env: &selfhost-env
   # only). The port defaults per mode, and credentials are never sent over an
   # unencrypted connection.
   MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
-  EMAIL_NAME: ${EMAIL_NAME:-Warmbly}
+  EMAIL_NAME: ${EMAIL_NAME:-Sendwell}
   EMAIL_ADDRESS: ${EMAIL_ADDRESS:-noreply@localhost}
   SMTP_HOST: ${SMTP_HOST:-}
   SMTP_PORT: ${SMTP_PORT:-}

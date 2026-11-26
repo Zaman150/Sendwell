@@ -8,6 +8,7 @@ import useUser from "@/lib/api/hooks/auth/useUser";
 import { useAppStore } from "@/stores";
 import { currentPortal } from "@/lib/portal";
 import { billingPreview } from "./tourUi";
+import { PRODUCT_TOUR_ENABLED } from "@/sendwell/brand";
 
 const ProductTour = lazy(() => import("./ProductTour"));
 
@@ -24,13 +25,13 @@ export default function ProductTourHost() {
     const onPortal = currentPortal().portal;
 
     useEffect(() => {
-        if (onPortal) return;
+        if (onPortal || !PRODUCT_TOUR_ENABLED) return;
         if ((pending || billingPreview() !== null) && orgId) setOpen(true);
     }, [pending, orgId, setOpen, onPortal]);
 
     return (
         <Suspense fallback={null}>
-            <AnimatePresence>{open && !onPortal && <ProductTour key="tour" />}</AnimatePresence>
+            <AnimatePresence>{open && !onPortal && PRODUCT_TOUR_ENABLED && <ProductTour key="tour" />}</AnimatePresence>
         </Suspense>
     );
 }

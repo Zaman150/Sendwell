@@ -204,7 +204,7 @@ export default function APIKeysPage() {
                             body={
                                 search
                                     ? "Try a shorter search."
-                                    : "Create a key to start calling Warmbly from your server or CI."
+                                    : "Create a key to start calling Sendwell from your server or CI."
                             }
                             cta={
                                 !search && (

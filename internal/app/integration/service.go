@@ -1702,9 +1702,9 @@ func (s *service) SendTestEvent(ctx context.Context, orgID, connID uuid.UUID) (i
 		"event_name":    "Test event",
 		"contact_email": "test@warmbly.com",
 		"invitee_email": "test@warmbly.com",
-		"subject":       "Warmbly test event",
+		"subject":       "Sendwell test event",
 		"intent":        "positive",
-		"content":       "This is a test event from Warmbly.",
+		"content":       "This is a test event from Sendwell.",
 	}
 
 	count := 0

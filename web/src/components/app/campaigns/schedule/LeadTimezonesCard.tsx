@@ -142,7 +142,7 @@ export default function LeadTimezonesCard({
                     </p>
                 ) : !data || data.total === 0 ? (
                     <p className="text-[12px] text-slate-500">
-                        Add leads to see their timezones. Warmbly reads a timezone, country, state, city or location column from your import,
+                        Add leads to see their timezones. Sendwell reads a timezone, country, state, city or location column from your import,
                         then the phone number and the email domain.
                     </p>
                 ) : (

@@ -106,7 +106,7 @@ export function ContactsEditor({ config, patch, disabled }: { config: CRMProvide
         <div className="space-y-3.5">
             <ToggleSetting
                 title={`Create ${crm.words.contacts} in ${crm.name}`}
-                description={`When Warmbly emails someone ${crm.name} does not know yet, a ${crm.name} ${crm.words.contact} is created so the activity has somewhere to go.`}
+                description={`When Sendwell emails someone ${crm.name} does not know yet, a ${crm.name} ${crm.words.contact} is created so the activity has somewhere to go.`}
                 value={config.create_contacts}
                 onChange={(v) => patch((c) => ({ ...c, create_contacts: v }))}
                 disabled={disabled}
@@ -214,7 +214,7 @@ export function FieldMappingTable({
     return (
         <div className="space-y-2">
             <div className={cn("hidden px-1", gridCls)}>
-                <SubLabel>Warmbly</SubLabel>
+                <SubLabel>Sendwell</SubLabel>
                 <span />
                 <SubLabel className="flex items-center gap-1">
                     <CrmMark provider={crm.id} className="w-3 h-3" />
@@ -289,7 +289,7 @@ export function FieldMappingTable({
                             </div>
                             {pushesReadOnly && (
                                 <p className="mt-1.5 text-[11px] text-amber-700">
-                                    {meta?.label} is read-only in {crm.name}, so Warmbly can only read it. Choose {crm.name} wins.
+                                    {meta?.label} is read-only in {crm.name}, so Sendwell can only read it. Choose {crm.name} wins.
                                 </p>
                             )}
                         </div>
@@ -304,10 +304,10 @@ export function FieldMappingTable({
                             value={newField}
                             onChange={pickNewField}
                             options={available}
-                            placeholder={available.length ? "Add a Warmbly field" : "Every field is mapped"}
+                            placeholder={available.length ? "Add a Sendwell field" : "Every field is mapped"}
                             disabled={available.length === 0}
                             fullWidth
-                            aria-label="Warmbly field to sync"
+                            aria-label="Sendwell field to sync"
                         />
                         <ArrowLeftRightIcon className="w-3 h-3 text-slate-300 hidden sm:block" />
                         <SearchSelect
@@ -322,7 +322,7 @@ export function FieldMappingTable({
                             type="button"
                             onClick={add}
                             disabled={!newField || !newProp}
-                            title={!newField ? "Choose a Warmbly field first" : !newProp ? `Choose the ${propNoun} it syncs with` : undefined}
+                            title={!newField ? "Choose a Sendwell field first" : !newProp ? `Choose the ${propNoun} it syncs with` : undefined}
                             className="h-7 px-2.5 rounded-md border border-slate-200 text-[12px] text-slate-700 hover:border-slate-300 hover:text-slate-900 inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <PlusIcon className="w-3 h-3" />
@@ -407,11 +407,11 @@ export function WarmblyPropertiesEditor({ config, patch, disabled }: { config: C
     const crm = usePageCrm();
     return (
         <ToggleSetting
-            title={`Write Warmbly ${crm.words.properties} to ${crm.name}`}
+            title={`Write Sendwell ${crm.words.properties} to ${crm.name}`}
             description={
                 crm.id === "pipedrive"
-                    ? "Adds Warmbly fields to Pipedrive people: Warmbly status, last campaign, last contacted, last replied, last opened, last clicked, reply intent and an Open in Warmbly link. Use them in Pipedrive filters, reports and automations. Adding the fields needs a Pipedrive admin or the contact fields permission."
-                    : "Adds a Warmbly property group to HubSpot contacts: Warmbly status, last campaign, last contacted, last replied, last opened, last clicked, reply intent, unsubscribed and an Open in Warmbly link. Use them in HubSpot views, lists and workflows."
+                    ? "Adds Sendwell fields to Pipedrive people: Sendwell status, last campaign, last contacted, last replied, last opened, last clicked, reply intent and an Open in Sendwell link. Use them in Pipedrive filters, reports and automations. Adding the fields needs a Pipedrive admin or the contact fields permission."
+                    : "Adds a Sendwell property group to HubSpot contacts: Sendwell status, last campaign, last contacted, last replied, last opened, last clicked, reply intent, unsubscribed and an Open in Sendwell link. Use them in HubSpot views, lists and workflows."
             }
             value={config.write_properties}
             onChange={(v) => patch((c) => ({ ...c, write_properties: v }))}
@@ -592,8 +592,8 @@ export function ExitRulesEditor({
                 title={pd ? "They unsubscribe in Pipedrive" : "They opt out of email in HubSpot"}
                 description={
                     pd
-                        ? "An unsubscribe recorded by Pipedrive Campaigns stops Warmbly too."
-                        : "An unsubscribe recorded in HubSpot stops Warmbly too."
+                        ? "An unsubscribe recorded by Pipedrive Campaigns stops Sendwell too."
+                        : "An unsubscribe recorded in HubSpot stops Sendwell too."
                 }
                 value={e.opted_out}
                 onChange={(v) => set({ opted_out: v })}
@@ -656,7 +656,7 @@ export function GuardsEditor({
             />
             <ToggleSetting
                 title={pd ? "Unsubscribed in Pipedrive" : "Opted out of email in HubSpot"}
-                description="Respects unsubscribes collected outside Warmbly."
+                description="Respects unsubscribes collected outside Sendwell."
                 value={g.skip_opted_out}
                 onChange={(v) => set({ skip_opted_out: v })}
                 disabled={disabled}
@@ -719,7 +719,7 @@ export function DisplayPropertiesEditor({
             placeholder={`Choose ${crm.name} ${crm.words.properties}`}
             searchPlaceholder={`Search ${crm.name} ${crm.words.properties}…`}
             disabled={disabled}
-            ariaLabel={`${crm.name} ${crm.words.properties} shown in Warmbly`}
+            ariaLabel={`${crm.name} ${crm.words.properties} shown in Sendwell`}
         />
     );
 }

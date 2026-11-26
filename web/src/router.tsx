@@ -287,7 +287,7 @@ const oauthReturnRoute = standalone("oauth-return", () => import("./app/oauth-re
 // Where the Warmbly app in Slack sends a member to link their account.
 const slackLinkRoute = standalone("slack/link", () => import("./app/slack/link/page"), "Link Slack");
 // First-run claim link printed by the backend on an empty database.
-const setupRoute = standalone("setup", () => import("./app/setup/page"), "Set up Warmbly");
+const setupRoute = standalone("setup", () => import("./app/setup/page"), "Set up Sendwell");
 
 const oauthRoute = createRoute({
     getParentRoute: () => rootRoute,

@@ -12,7 +12,7 @@ import { useAppStore } from "@/stores";
 import { useUpgradeDialog } from "@/hooks/context/upgrade";
 import useFeatureAccess from "@/hooks/useFeatureAccess";
 
-const SELF_HOST_DOCS = "https://docs.warmbly.com/development/deployment-guide/";
+const SELF_HOST_DOCS = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs";
 
 export default function SubscriptionLockedScreen({ feature }: { feature: string }) {
     const isOwner = useAppStore((s) => s.currentOrganization?.role === "owner");

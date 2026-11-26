@@ -29,7 +29,7 @@ type Patch = (fn: (s: SalesforceSettings) => SalesforceSettings) => void;
 const ACTIVITY_HINTS: Partial<Record<SalesforceActivityKind, string>> = {
     sent: "A completed Task for every campaign email.",
     replied: "The reply, with its intent, as a completed Task.",
-    meeting_booked: "Booked through Calendly, Cal.com or added in Warmbly.",
+    meeting_booked: "Booked through Calendly, Cal.com or added in Sendwell.",
     bounced: "So reps know the address is dead.",
     unsubscribed: "Logged alongside the opt-out flag.",
     opened: "Costs one API call per open and clutters the timeline.",
@@ -101,7 +101,7 @@ export default function SyncRulesTab({
 
             <SettingsCard
                 title="Matching"
-                description="How a Warmbly contact finds its Salesforce record. Matching is by email address."
+                description="How a Sendwell contact finds its Salesforce record. Matching is by email address."
             >
                 <CardRow>
                     <ToggleRow
@@ -159,7 +159,7 @@ export default function SyncRulesTab({
                                 <TextInput
                                     value={m.lead_source}
                                     onChange={(v) => setMatching({ lead_source: v })}
-                                    placeholder="Warmbly"
+                                    placeholder="Sendwell"
                                     maxLength={120}
                                     className="w-full"
                                 />
@@ -294,7 +294,7 @@ export default function SyncRulesTab({
 
             <SettingsCard
                 title="Lead status writeback"
-                description="Moves a Lead's status as outreach progresses. Empty means Warmbly leaves the status alone."
+                description="Moves a Lead's status as outreach progresses. Empty means Sendwell leaves the status alone."
             >
                 <CardRow>
                     <ToggleRow
@@ -366,13 +366,13 @@ export default function SyncRulesTab({
 
             <SettingsCard
                 title="When Salesforce changes"
-                description="Warmbly reads Lead and Contact changes back every few minutes."
+                description="Sendwell reads Lead and Contact changes back every few minutes."
             >
                 <CardRow className="space-y-2">
                     <div>
                         <div className="text-[12.5px] text-slate-900 font-medium">Do-not-email sync</div>
                         <p className="text-[11px] text-slate-500 mt-0.5">
-                            Keeps Salesforce's Email Opt Out (HasOptedOutOfEmail) and Warmbly's unsubscribes in step.
+                            Keeps Salesforce's Email Opt Out (HasOptedOutOfEmail) and Sendwell's unsubscribes in step.
                         </p>
                     </div>
                     <OptionSelect
@@ -382,8 +382,8 @@ export default function SyncRulesTab({
                         aria-label="Do-not-email sync"
                         options={[
                             { value: "both", label: "Both ways", hint: "Recommended" },
-                            { value: "to_salesforce", label: "Warmbly to Salesforce only", hint: "Unsubscribes set Email Opt Out" },
-                            { value: "from_salesforce", label: "Salesforce to Warmbly only", hint: "Email Opt Out unsubscribes here" },
+                            { value: "to_salesforce", label: "Sendwell to Salesforce only", hint: "Unsubscribes set Email Opt Out" },
+                            { value: "from_salesforce", label: "Salesforce to Sendwell only", hint: "Email Opt Out unsubscribes here" },
                             { value: "off", label: "Off", hint: "Each side keeps its own list" },
                         ]}
                     />
@@ -433,7 +433,7 @@ export default function SyncRulesTab({
             <SettingsCard title="API budget">
                 <CardRow>
                     <ToggleRow
-                        title="Daily API calls Warmbly may use"
+                        title="Daily API calls Sendwell may use"
                         description="0 is automatic: a fifth of your org's daily allocation. Sync waits until tomorrow once the budget is spent."
                         control={
                             <NumberInput

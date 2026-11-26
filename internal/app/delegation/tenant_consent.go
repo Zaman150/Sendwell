@@ -37,7 +37,7 @@ func IsPurchasedConsentState(state string) bool {
 
 // TenantConsentMessage is what the owner of a mailbox waiting on its tenant's consent reads.
 func TenantConsentMessage(domain string) string {
-	return "Approve Warmbly in Microsoft 365 for " + domain + " with the domain's admin mailbox."
+	return "Approve Sendwell in Microsoft 365 for " + domain + " with the domain's admin mailbox."
 }
 
 func errTenantConsent(domain string) *errx.Error {

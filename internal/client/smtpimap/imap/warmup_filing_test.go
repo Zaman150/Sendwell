@@ -26,12 +26,12 @@ func TestCreateMailboxTreatsAlreadyExistsAsCreated(t *testing.T) {
 	c.lifecycle.RLock()
 	defer c.lifecycle.RUnlock()
 
-	if err := c.createMailboxLocked("Warmbly"); err != nil {
+	if err := c.createMailboxLocked("Sendwell"); err != nil {
 		t.Fatalf("first create: %v", err)
 	}
 	// The memory server answers the second CREATE with NO [ALREADYEXISTS],
 	// which is the exact response the production host gave.
-	if err := c.createMailboxLocked("Warmbly"); err != nil {
+	if err := c.createMailboxLocked("Sendwell"); err != nil {
 		t.Fatalf("a folder that already exists is the outcome we wanted, not an error: %v", err)
 	}
 }
@@ -41,12 +41,12 @@ func TestSameMailboxIgnoresCaseAndALeadingDelimiter(t *testing.T) {
 		a, b string
 		same bool
 	}{
-		{"/Warmbly", "Warmbly", true},
-		{"warmbly", "Warmbly", true},
-		{".Warmbly", "Warmbly", true},
-		{"INBOX.Warmbly", "Warmbly", false},
-		{"Archive/Warmbly", "Warmbly", false},
-		{"Warmbly", "Warmbly2", false},
+		{"/Sendwell", "Sendwell", true},
+		{"sendwell", "Sendwell", true},
+		{".Sendwell", "Sendwell", true},
+		{"INBOX.Sendwell", "Sendwell", false},
+		{"Archive/Sendwell", "Sendwell", false},
+		{"Sendwell", "Warmbly2", false},
 	} {
 		if got := sameMailbox(tc.a, tc.b); got != tc.same {
 			t.Errorf("sameMailbox(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.same)
@@ -58,7 +58,7 @@ func TestSameMailboxIgnoresCaseAndALeadingDelimiter(t *testing.T) {
 // qualified its destination but the engagement leg selected the bare name the
 // worker handed back, and the server refused it as a nonexistent namespace.
 func TestMarkAsReadQualifiesTheFolderName(t *testing.T) {
-	c, wire := recordingServer(t, nil, "INBOX.Warmbly")
+	c, wire := recordingServer(t, nil, "INBOX.Sendwell")
 	if err := c.Connect(); err != nil {
 		t.Fatalf("Connect: %v", err)
 	}
@@ -66,12 +66,12 @@ func TestMarkAsReadQualifiesTheFolderName(t *testing.T) {
 	c.mu.Lock()
 	c.nsPrefix = &prefix
 	c.mu.Unlock()
-	appendMessage(t, c, "INBOX.Warmbly", "<filed@test>")
+	appendMessage(t, c, "INBOX.Sendwell", "<filed@test>")
 
-	if err := c.MarkAsRead(context.Background(), "Warmbly", 1); err != nil {
+	if err := c.MarkAsRead(context.Background(), "Sendwell", 1); err != nil {
 		t.Fatalf("mark as read in the bare folder name: %v", err)
 	}
-	if err := c.MarkImportant(context.Background(), "Warmbly", 1); err != nil {
+	if err := c.MarkImportant(context.Background(), "Sendwell", 1); err != nil {
 		t.Fatalf("mark important in the bare folder name: %v", err)
 	}
 	for _, sel := range wire.commands("SELECT") {
@@ -97,15 +97,15 @@ func TestQualifyNeverPrefixesInbox(t *testing.T) {
 			t.Errorf("qualify(%q) = %q, want it untouched", name, got)
 		}
 	}
-	if got := c.qualifyMailboxLocked("Warmbly"); got != "INBOX.Warmbly" {
-		t.Errorf("qualify(Warmbly) = %q, want INBOX.Warmbly", got)
+	if got := c.qualifyMailboxLocked("Sendwell"); got != "INBOX.Sendwell" {
+		t.Errorf("qualify(Sendwell) = %q, want INBOX.Sendwell", got)
 	}
-	if got := c.qualifyMailboxLocked("INBOX.Warmbly"); got != "INBOX.Warmbly" {
+	if got := c.qualifyMailboxLocked("INBOX.Sendwell"); got != "INBOX.Sendwell" {
 		t.Errorf("an already-qualified name was prefixed again: %q", got)
 	}
 	// Case is the server's to choose for everything but INBOX, so a name it
 	// listed as "inbox.Warmbly" already carries the prefix.
-	if got := c.qualifyMailboxLocked("inbox.Warmbly"); got != "inbox.Warmbly" {
+	if got := c.qualifyMailboxLocked("inbox.Sendwell"); got != "inbox.Sendwell" {
 		t.Errorf("a name carrying the prefix in another case was prefixed again: %q", got)
 	}
 }
@@ -124,7 +124,7 @@ func TestMoveToFolderQualifiesBothEnds(t *testing.T) {
 	c.mu.Unlock()
 	appendMessage(t, c, "INBOX.Junk", "<junk@test>")
 
-	moved, err := c.MoveToFolder(context.Background(), "Junk", "Warmbly", 1)
+	moved, err := c.MoveToFolder(context.Background(), "Junk", "Sendwell", 1)
 	if err != nil {
 		t.Fatalf("move: %v", err)
 	}

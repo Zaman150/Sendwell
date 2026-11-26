@@ -34,9 +34,9 @@ func newAPICmd(f *Factory) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:     "api <endpoint>",
-		Short:   "Call any Warmbly API endpoint",
+		Short:   "Call any Sendwell API endpoint",
 		GroupID: groupDevelop,
-		Long: `Make an authenticated request to the Warmbly REST API.
+		Long: `Make an authenticated request to the Sendwell REST API.
 
 The endpoint is relative to /v1 unless it already names a version, so
 "/campaigns" and "/v1/campaigns" are the same call. The method defaults to GET,

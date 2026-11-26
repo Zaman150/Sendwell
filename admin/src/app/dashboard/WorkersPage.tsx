@@ -295,7 +295,7 @@ export default function WorkersPage() {
                         <span className="text-[12.5px] text-muted-foreground tabular-nums">{data.data.length}</span>
                     ) : undefined
                 }
-                description="Every machine running Warmbly. They enrol themselves, report what they are running, and stay on the version you set."
+                description="Every machine running Sendwell. They enrol themselves, report what they are running, and stay on the version you set."
             >
                 <Button size="sm" asChild>
                     <Link to="/workers/new">

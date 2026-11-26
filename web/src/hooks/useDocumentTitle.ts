@@ -6,7 +6,7 @@ import { currentPortal, portalBrandName } from "@/lib/portal";
 
 // "Section | Warmbly" from the deepest route's `staticData.title` in router.tsx; a portal names its agency instead.
 
-const brand = () => portalBrandName(currentPortal(), "Warmbly");
+const brand = () => portalBrandName(currentPortal(), "Sendwell");
 
 function titleForMatches(title: string | undefined, notFound: boolean): string {
   const BRAND = brand();

@@ -77,7 +77,7 @@ func (s *emailService) OAuthConnectWithCodeForAccount(ctx context.Context, userI
 	if strings.TrimSpace(tok.RefreshToken) == "" {
 		return nil, errx.New(errx.BadRequest,
 			"The provider did not return a long-lived token for this mailbox, so it would stop working within the hour. "+
-				"Remove Warmbly's access in your account settings and connect it again.")
+				"Remove Sendwell's access in your account settings and connect it again.")
 	}
 
 	owner, xerr := fetchInboxOwner(ctx, provider, tok.AccessToken)
