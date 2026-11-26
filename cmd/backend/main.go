@@ -139,6 +139,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/store"
 	"github.com/warmbly/warmbly/internal/app/stripe"
 	"github.com/warmbly/warmbly/internal/app/subscription"
+	"github.com/warmbly/warmbly/internal/app/supabasesync"
 	"github.com/warmbly/warmbly/internal/app/sysstatus"
 	"github.com/warmbly/warmbly/internal/app/team"
 	"github.com/warmbly/warmbly/internal/app/template"
@@ -434,6 +435,7 @@ func main() {
 	var attachmentRepoForHandler repository.AttachmentRepository
 	var emailImageRepoForHandler repository.EmailImageRepository
 	var leadSyncServiceForHandler leadsync.Service
+	var supabaseSyncForHandler *supabasesync.Service
 	var salesforceServiceForHandler *salesforce.Service
 	var apolloServiceForHandler *apollo.Service
 	var leadFinderServiceForHandler *leadfinder.Service
@@ -1594,6 +1596,11 @@ func main() {
 		// the contact service for the upsert. No worker / scheduler involvement.
 		leadSyncRepository := repository.NewLeadSyncRepository(primaryDB.Pool)
 		leadSyncServiceForHandler = leadsync.NewService(leadSyncRepository, integrationServiceForHandler, contactService)
+
+		// Sendwell: scheduled and on-demand import of enriched leads from a Supabase table.
+		supabaseCfg := supabasesync.ConfigFromEnv()
+		supabaseSyncForHandler = supabasesync.NewService(supabaseCfg, repository.NewSupabaseLeadSourceRepository(primaryDB.Pool), supabasesync.NewFetcher(supabaseCfg), supabasesync.CommitThrough(contactService.ImportCommit))
+		go supabaseSyncForHandler.Start(ctx)
 
 		apiKeyService = apikey.NewService(cache, apiKeyRepository)
 		agencyKeyService = apikey.NewAgencyKeyService(repository.NewAgencyAPIKeyRepository(primaryDB.Pool), repository.NewAgencyRepository(primaryDB.Pool), cache)
@@ -3097,6 +3104,7 @@ func main() {
 
 		// On-demand Google Sheets -> leads sync
 		LeadSyncService: leadSyncServiceForHandler,
+		SupabaseSync:    supabaseSyncForHandler,
 
 		// Native Salesforce sync
 		SalesforceService: salesforceServiceForHandler,

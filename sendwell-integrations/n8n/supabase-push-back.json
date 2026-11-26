@@ -1,0 +1,108 @@
+{
+  "name": "Sendwell events to Supabase leads",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sendwell-events",
+        "responseMode": "responseNode",
+        "options": { "rawBody": true }
+      },
+      "id": "a1f5c1d0-0001-4000-8000-000000000001",
+      "name": "Sendwell webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "sendwell-events"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto and the SENDWELL_WEBHOOK_SECRET env var on the n8n instance.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst raw = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\nconst header = item.json.headers['x-warmbly-signature'] || '';\nconst parts = Object.fromEntries(header.split(',').map((p) => p.trim().split('=')));\nconst t = Number(parts.t);\nconst fresh = Math.abs(Date.now() / 1000 - t) <= 300;\nconst expected = crypto.createHmac('sha256', $env.SENDWELL_WEBHOOK_SECRET).update(`${t}.${raw}`).digest('hex');\nconst valid = fresh && parts.v1 && parts.v1.length === expected.length && crypto.timingSafeEqual(Buffer.from(parts.v1), Buffer.from(expected));\nconst payload = valid ? JSON.parse(raw) : {};\nconst d = payload.data || {};\nconst email = [d.contact_email, d.recipient_email, d.email, d.to].find((v) => typeof v === 'string' && v.includes('@'));\nreturn [{ json: {\n  valid: !!valid,\n  challenge: typeof d.challenge === 'string' ? d.challenge : null,\n  event_id: payload.id || null,\n  event_type: payload.event_type || null,\n  email: email ? email.trim().toLowerCase() : null,\n  campaign_id: typeof d.campaign_id === 'string' ? d.campaign_id : null,\n  at: payload.created_at || new Date().toISOString()\n} }];"
+      },
+      "id": "a1f5c1d0-0002-4000-8000-000000000002",
+      "name": "Verify and read",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            { "conditions": { "conditions": [{ "leftValue": "={{ $json.valid }}", "rightValue": false, "operator": { "type": "boolean", "operation": "false" } }] }, "renameOutput": true, "outputKey": "refuse" },
+            { "conditions": { "conditions": [{ "leftValue": "={{ $json.challenge }}", "rightValue": "", "operator": { "type": "string", "operation": "notEmpty" } }] }, "renameOutput": true, "outputKey": "challenge" },
+            { "conditions": { "conditions": [{ "leftValue": "={{ ['campaign.email_sent','campaign.email_opened','campaign.email_clicked','campaign.reply_received','campaign.email_bounced','campaign.unsubscribed'].includes($json.event_type) && !!$json.email }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true" } }] }, "renameOutput": true, "outputKey": "apply" }
+          ]
+        },
+        "options": { "fallbackOutput": "extra" }
+      },
+      "id": "a1f5c1d0-0003-4000-8000-000000000003",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [480, 0]
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ { error: 'bad signature' } }}", "options": { "responseCode": 401 } },
+      "id": "a1f5c1d0-0004-4000-8000-000000000004",
+      "name": "Refuse",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [720, -200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { challenge: $json.challenge } }}",
+        "options": { "responseHeaders": { "entries": [{ "name": "X-Warmbly-Webhook-Challenge", "value": "={{ $json.challenge }}" }] } }
+      },
+      "id": "a1f5c1d0-0005-4000-8000-000000000005",
+      "name": "Echo challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [720, -60]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SUPABASE_URL }}/rest/v1/rpc/sendwell_apply_event",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "apikey", "value": "={{ $env.SUPABASE_SERVICE_ROLE_KEY }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { p_email: $json.email, p_event: $json.event_type, p_campaign: $json.campaign_id, p_at: $json.at } }}",
+        "options": {}
+      },
+      "id": "a1f5c1d0-0006-4000-8000-000000000006",
+      "name": "Update lead in Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 80],
+      "credentials": { "httpHeaderAuth": { "id": "", "name": "Supabase service role (Authorization: Bearer <key>)" } }
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ { ok: true } }}", "options": {} },
+      "id": "a1f5c1d0-0007-4000-8000-000000000007",
+      "name": "Acknowledge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [960, 80]
+    }
+  ],
+  "connections": {
+    "Sendwell webhook": { "main": [[{ "node": "Verify and read", "type": "main", "index": 0 }]] },
+    "Verify and read": { "main": [[{ "node": "Route", "type": "main", "index": 0 }]] },
+    "Route": {
+      "main": [
+        [{ "node": "Refuse", "type": "main", "index": 0 }],
+        [{ "node": "Echo challenge", "type": "main", "index": 0 }],
+        [{ "node": "Update lead in Supabase", "type": "main", "index": 0 }],
+        [{ "node": "Acknowledge", "type": "main", "index": 0 }]
+      ]
+    },
+    "Update lead in Supabase": { "main": [[{ "node": "Acknowledge", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

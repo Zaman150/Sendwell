@@ -1691,6 +1691,13 @@ func Run(
 				leadSync.PATCH("/sources/:id", h.UpdateLeadSyncSource)
 				leadSync.DELETE("/sources/:id", h.DeleteLeadSyncSource)
 				leadSync.POST("/sources/:id/sync", h.SyncLeadSyncSourceNow)
+
+				// Sendwell: a workspace's Supabase table of enriched leads, on a schedule and on demand (n8n).
+				leadSync.GET("/supabase/sources", h.ListSupabaseLeadSources)
+				leadSync.POST("/supabase/sources", h.CreateSupabaseLeadSource)
+				leadSync.PATCH("/supabase/sources/:id", h.UpdateSupabaseLeadSource)
+				leadSync.DELETE("/supabase/sources/:id", h.DeleteSupabaseLeadSource)
+				leadSync.POST("/supabase/sources/:id/sync", h.SyncSupabaseLeadSource)
 			}
 
 			// Warmup routing rules (org-scoped). Lets customers define

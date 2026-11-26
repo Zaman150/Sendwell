@@ -15,6 +15,7 @@ under `docs/content/docs/`, which is not published.
 | [Branding](branding.md) | Where the name, logo and colours come from, and how to change them |
 | [Upstream merges](upstream-merges.md) | How to bring in upstream changes without losing the rebrand |
 | [What recipients see](recipient-facing.md) | The surfaces a lead sees, and the check that keeps them clean |
+| [Supabase lead sync](supabase-sync.md) | Import leads from Supabase and write campaign events back |
 
 Nothing in Sendwell or in these docs is legal advice. Have a lawyer review how
 you collect leads and send cold email before you rely on it.

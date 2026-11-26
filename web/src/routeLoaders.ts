@@ -104,6 +104,7 @@ import { mailboxOAuthAppsQuery } from "./lib/api/hooks/app/emails/useMailboxOAut
 import { appliedDiscountsQuery } from "./lib/api/hooks/app/subscription/useAppliedDiscounts";
 import { planOffersQuery } from "./lib/api/hooks/app/subscription/usePlanOffers";
 import { toolMigrationProvidersQuery, toolMigrationsQuery } from "./lib/api/hooks/app/toolmigrate/useToolMigrations";
+import { supabaseSourcesQuery } from "@/sendwell/supabase/api";
 
 // Declaring `params` here would become every route's inferred params; the router passes it anyway.
 export interface PageLoaderContext {
@@ -290,6 +291,7 @@ export const campaignStepsLoader = pageLoader((qc, { params }) => [!!params.id &
 
 export const analyticsLoader = pageLoader((qc) => [can("VIEW_ANALYTICS") && qc.prefetchQuery(dashboardQuery("7d"))]);
 export const sendwellDashboardLoader = pageLoader((qc) => [can("VIEW_ANALYTICS") && qc.prefetchQuery(dashboardQuery("30d")), can("VIEW_ANALYTICS") && qc.prefetchQuery(dashboardQuery("7d"))]);
+export const supabaseLeadsLoader = pageLoader((qc) => [can("MANAGE_CONTACTS") && qc.prefetchQuery(supabaseSourcesQuery)]);
 
 // Mirrors the deliverability page's persisted window.
 function deliverabilityRange(): "7d" | "30d" | "90d" {

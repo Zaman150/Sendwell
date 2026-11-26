@@ -4,6 +4,21 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 4: Supabase lead sync
+
+- **Import.** Workspaces connect Supabase tables of enriched leads
+  (Settings > Supabase leads, `/v1/lead-sync/supabase/sources`), read every 15
+  minutes by default and on demand from n8n. Only `valid` addresses unless a
+  source allows catch-all or unknown; suppressed addresses and domains and
+  people already known (by address, or by domain and name) are skipped; existing
+  contacts are never changed. Each contact keeps `source` and `scraped_at`.
+- **Push-back.** A Supabase Edge Function and an n8n flow
+  (`sendwell-integrations/`) record campaign events on the lead row from the
+  existing signed webhooks, once per event.
+- **Data.** Migration `000422` adds `supabase_lead_sources` (in workspace
+  export) and the contact source `supabase_sync`. New settings:
+  `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+
 ## Phase 3: design
 
 - **Design tokens.** `web/src/sendwell/theme.css` lays the Kindwell palette

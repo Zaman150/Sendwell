@@ -772,6 +772,12 @@ var Tables = []Table{
 		ResetOnImport: []string{"last_synced_at", "last_result", "last_error"},
 	},
 	{
+		Name: "supabase_lead_sources", Group: models.OrgDataGroupAutomations,
+		Scope:         scopeOrg,
+		ResetOnImport: []string{"cursor_scraped_at", "status", "running_since", "next_run_at", "last_synced_at", "last_result", "last_error"},
+		Note:          "Supabase lead sync bindings. The destination reads the table from the start with its own SUPABASE_URL and key; the dedupe keeps contacts already imported.",
+	},
+	{
 		Name: "salesforce_import_sources", Group: models.OrgDataGroupAutomations,
 		Scope:         scopeOrg,
 		ResetOnImport: []string{"status", "last_run_at", "last_result", "last_error"},

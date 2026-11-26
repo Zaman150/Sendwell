@@ -867,6 +867,8 @@ const (
 	// ContactSourceLeadFinder is a business found on the lead finder map; the
 	// detail names the search.
 	ContactSourceLeadFinder ContactSource = "lead_finder"
+	// ContactSourceSupabaseSync is a lead read from a workspace's Supabase table; the detail names the table.
+	ContactSourceSupabaseSync ContactSource = "supabase_sync"
 )
 
 // Valid reports whether the value is one the database accepts.
@@ -875,7 +877,7 @@ func (s ContactSource) Valid() bool {
 	case ContactSourceUnknown, ContactSourceManual, ContactSourceCampaign, ContactSourceImport,
 		ContactSourceSheetSync, ContactSourceAPI, ContactSourceAIAssistant, ContactSourceForm,
 		ContactSourceAutomation, ContactSourceCRMSync, ContactSourceApollo, ContactSourceClay,
-		ContactSourceLeadFinder:
+		ContactSourceLeadFinder, ContactSourceSupabaseSync:
 		return true
 	}
 	return false

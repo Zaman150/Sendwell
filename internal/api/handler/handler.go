@@ -90,6 +90,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/store"
 	"github.com/warmbly/warmbly/internal/app/stripe"
 	"github.com/warmbly/warmbly/internal/app/subscription"
+	"github.com/warmbly/warmbly/internal/app/supabasesync"
 	"github.com/warmbly/warmbly/internal/app/sysstatus"
 	"github.com/warmbly/warmbly/internal/app/team"
 	"github.com/warmbly/warmbly/internal/app/template"
@@ -385,6 +386,9 @@ type Handler struct {
 	// On-demand Google Sheets -> leads sync. Reuses the google_sheets OAuth
 	// connection's token to read sheets and the contact import path to upsert.
 	LeadSyncService leadsync.Service
+
+	// SupabaseSync imports enriched leads from a workspace's Supabase table (Sendwell).
+	SupabaseSync *supabasesync.Service
 
 	// SalesforceService is the native Salesforce sync: settings, imports, the
 	// activity log and the contact panel.
