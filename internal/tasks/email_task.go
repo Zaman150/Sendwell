@@ -312,6 +312,15 @@ func (s *tasksService) HandleEmailTask(task *proto.ProcessTask) *errx.Error {
 	// it was scheduled. Rolling again here would square the rate, so a 30%
 	// reply rate would answer 9% of the time.
 	directedReply := partner != nil
+	// Sendwell: a new thread waits until the pool meets its minimum; replies still finish.
+	if partner == nil && s.poolWaiting(ctx, poolType) {
+		_ = s.taskRepo.UpdateTaskStatus(ctx, taskID, "skipped_warmup_protected")
+		if createErr := s.createWarmupTask(ctx, account.ID, poolRecheckTime()); createErr != nil {
+			log.Warn().Err(createErr).Str("task_id", taskID.String()).Str("email_account_id", account.ID.String()).Msg("Failed to reschedule warmup task while the pool is below its minimum")
+		}
+		executionStatus = "completed"
+		return nil
+	}
 	if partner == nil {
 		partner, err = s.selectWarmupPartner(ctx, *account)
 	}

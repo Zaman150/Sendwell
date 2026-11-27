@@ -123,6 +123,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/pipedrive"
 	"github.com/warmbly/warmbly/internal/app/placement"
 	"github.com/warmbly/warmbly/internal/app/planoffer"
+	"github.com/warmbly/warmbly/internal/app/poolgate"
 	"github.com/warmbly/warmbly/internal/app/poollink"
 	"github.com/warmbly/warmbly/internal/app/portalhandoff"
 	"github.com/warmbly/warmbly/internal/app/ratelimit"
@@ -432,6 +433,8 @@ func main() {
 	// instanceSettings and the health registry are built after the handler
 	// dependencies, so the pool is hoisted out of the connection block.
 	var instanceSettings instancesettings.Service
+	// poolGate holds new warmup threads until the pool meets its minimum (Sendwell).
+	var poolGate *poolgate.Gate
 	// opsNotifier fans instance-wide operator alerts out to the Discord/Slack/
 	// webhook/email channels an admin configured. Nil-safe everywhere: a
 	// deployment with no channels simply never delivers anything.
@@ -801,6 +804,7 @@ func main() {
 		instanceChecksDB = primaryDB.Pool
 		instanceSettings = instancesettings.NewService(instancesettings.NewStore(primaryDB.Pool))
 		bootstrapInstanceSettings(ctx, instanceSettings)
+		poolGate = poolgate.New(repository.NewWarmupPoolGateRepository(primaryDB.Pool), instanceSettings)
 		if err != nil {
 			errs.CaptureFatal(err)
 			log.Fatal(err)
@@ -1480,6 +1484,9 @@ func main() {
 		// A successful mailbox reconnect resolves the credential errors it fixed.
 		emailService.WireAccountErrors(emailAccountErrorRepository)
 		analyticsService = analytics.NewService(analyticsRepository, emailRepostory, campaignRepostory, emailAccountErrorRepository, warmupRepository)
+		if aware, ok := analyticsService.(analytics.SendwellAware); ok && instanceSettings != nil && poolGate != nil {
+			aware.WireSendwell(instanceSettings, poolGate)
+		}
 		// A mailbox out of cold rotation says so in its drawer; an active one
 		// needs no notice.
 		if aware, ok := analyticsService.(analytics.LifecycleAware); ok {
@@ -1679,6 +1686,11 @@ func main() {
 		// direction: a missing policy must never block a send.
 		if aware, ok := schedulerService.(scheduler.DomainAuthAware); ok && instanceSettings != nil {
 			aware.WireDomainAuth(instanceSettings)
+		}
+		// Sendwell: the new-mailbox schedule, and warmup ramps counted from the pool's opening.
+		if aware, ok := schedulerService.(scheduler.SendwellAware); ok && instanceSettings != nil && poolGate != nil {
+			aware.WireNewMailboxRamp(instanceSettings)
+			aware.WirePoolOpenings(poolGate)
 		}
 		// Recipient-timezone send-time optimization reads the org's outreach
 		// settings; without it every send stays on the sending mailbox's clock.
@@ -2420,6 +2432,9 @@ func main() {
 		// shared pool's reputation.
 		if instanceSettings != nil {
 			tasksService.SetDomainAuthPolicy(instanceSettings)
+		}
+		if aware, ok := tasksService.(interface{ SetWarmupPoolGate(tasks.WarmupPoolGate) }); ok && poolGate != nil {
+			aware.SetWarmupPoolGate(poolGate)
 		}
 		if cloudLinkService != nil {
 			tasksService.SetCloudLink(cloudLinkService)
@@ -3202,6 +3217,7 @@ func main() {
 		Outbox:          outboxRepository,
 		Triage:          triageService,
 		GHLSync:         ghlServiceForHandler,
+		PoolGate:        poolGate,
 
 		// Native Salesforce sync
 		SalesforceService: salesforceServiceForHandler,

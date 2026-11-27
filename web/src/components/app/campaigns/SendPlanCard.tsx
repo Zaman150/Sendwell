@@ -33,6 +33,11 @@ const LIMIT_META: Record<SendLimitKind, LimitMeta> = {
         hint: "A mailbox that warmed starts cold at 5 to 20 a day and adds 5 each clean day until it reaches its cap.",
         to: "/app/emails",
     },
+    new_mailbox_ramp: {
+        label: "New mailbox schedule",
+        hint: "A mailbox connected in the last few weeks follows this instance's starting schedule (by default 5 a day in week one, then 10, 20 and 30) before its own cap. A bounce, complaint or spam placement pauses it for 3 days.",
+        to: "/app/emails",
+    },
     workspace_risk: {
         label: "Workspace sending posture",
         hint: "The workspace is restricted, so every mailbox sends a fraction of its cap.",
@@ -140,6 +145,7 @@ const LIMITED_BY: Record<MailboxPlan["limited_by"], string> = {
     campaign_daily_limit: "campaign limit",
     campaign_ramp: "ramp-up",
     warmup_graduation: "easing out of warmup",
+    new_mailbox_ramp: "new mailbox schedule",
     workspace_risk: "workspace posture",
 };
 

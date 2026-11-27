@@ -17,11 +17,14 @@ func (s *schedulerService) coldRampStates(ctx context.Context, accounts []models
 	ids := make([]uuid.UUID, 0, len(accounts))
 	for _, a := range accounts {
 		states[a.ID] = repository.ColdRampState{WarmupStartedAt: a.Warmup}
-		// Every reader ignores the state of a mailbox that never warmed.
+		// Every graduation reader ignores the state of a mailbox that never warmed.
 		if a.Warmup != nil {
 			ids = append(ids, a.ID)
 		}
 	}
+	// Sendwell: a never-warmed mailbox on the new-mailbox schedule needs only its freezes.
+	fresh := newMailboxIDs(accounts, s.newMailboxRamp(ctx), time.Now())
+	ids = append(ids, fresh...)
 	if s.warmupRepo == nil || len(ids) == 0 {
 		return states
 	}
@@ -33,6 +36,9 @@ func (s *schedulerService) coldRampStates(ctx context.Context, accounts []models
 		if a.Warmup != nil {
 			states[a.ID] = observed[a.ID].WithKnownWarmup(a.Warmup)
 		}
+	}
+	for _, id := range fresh {
+		states[id] = repository.ColdRampState{Placements: observed[id].Placements}
 	}
 	return states
 }

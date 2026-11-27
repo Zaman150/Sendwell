@@ -68,6 +68,8 @@ type analyticsService struct {
 	// placementRepo reads warmup placement history. Optional/nil-safe.
 	placementRepo repository.WarmupPlacementRepository
 	cloudReports  CloudWarmupReports
+	// sendwell holds the new-mailbox schedule and pool gate (WireSendwell). Optional/nil-safe.
+	sendwell sendwellDeps
 }
 
 func NewService(
@@ -441,7 +443,7 @@ func (s *analyticsService) assembleAccountStatus(ctx context.Context, email *mod
 	// Build warmup status if warmup has ever been enabled (active or paused).
 	var warmupStatus *models.WarmupStatusInfo
 	if email.Warmup != nil {
-		target, hold := s.warmupTargetAndHold(ctx, email, warmupHealthState(warmupHealth), inCampaign, reads)
+		target, hold := s.warmupTargetAndHold(ctx, email, s.warmupAnchor(ctx, email, warmupHealth), warmupHealthState(warmupHealth), inCampaign, reads)
 		var limit *models.WarmupPartnerLimit
 		if withPartners {
 			limit = s.warmupPartnerLimit(ctx, email, warmupHealth, target)
@@ -469,7 +471,7 @@ func (s *analyticsService) assembleAccountStatus(ctx context.Context, email *mod
 		}
 	}
 
-	coldRamp := coldRampNotice(email, reads.coldRamp, reads.now)
+	coldRamp := stricterRampNotice(email, coldRampNotice(email, reads.coldRamp, reads.now), reads.coldRamp[email.ID], reads.newRamp, reads.now)
 	holdReason := ""
 	if held {
 		holdReason = hold.Reason
@@ -494,6 +496,7 @@ func (s *analyticsService) assembleAccountStatus(ctx context.Context, email *mod
 		Placement:          placement,
 		InCampaign:         inCampaign,
 		ColdRamp:           coldRamp,
+		WarmupPool:         s.poolWaiting(ctx, email, warmupHealth),
 		SendLifecycle:      lifecycle,
 		SendRecoveryReason: holdReason,
 		SendPause:          sendPause,
@@ -890,7 +893,7 @@ func accountErrorPenalty(severity string) int {
 // is holding it down. It runs the shared warmupramp policy rather than its own
 // arithmetic: a drawer saying "target 25" for a mailbox sending 18 is worse
 // than no number.
-func (s *analyticsService) warmupTargetAndHold(ctx context.Context, email *models.Email, health models.WarmupHealthState, inCampaign bool, reads *statusReads) (int, *models.WarmupRampHold) {
+func (s *analyticsService) warmupTargetAndHold(ctx context.Context, email *models.Email, anchor time.Time, health models.WarmupHealthState, inCampaign bool, reads *statusReads) (int, *models.WarmupRampHold) {
 	if email.Warmup == nil {
 		return 0, nil
 	}
@@ -902,7 +905,7 @@ func (s *analyticsService) warmupTargetAndHold(ctx context.Context, email *model
 	}
 	plan := warmupramp.Resolve(ctx, reader, warmupramp.Input{
 		AccountID:       email.ID,
-		WarmupStart:     *email.Warmup,
+		WarmupStart:     anchor,
 		ActivelyWarming: email.IsWarmingActive(),
 		Base:            email.WarmupBase,
 		Increase:        email.WarmupIncrease,

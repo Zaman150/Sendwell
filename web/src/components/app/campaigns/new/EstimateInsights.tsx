@@ -49,7 +49,7 @@ export function MailboxMix({ e, limit, className }: { e: CampaignEstimateResult;
     const warming = w.mailboxes > 0;
     const now = mean(w.per_day, w.mailboxes);
     const without = mean(w.per_day_without ?? w.per_day, w.mailboxes);
-    const ramping = e.bottleneck === "warmup_graduation" || e.ramping > 0;
+    const ramping = e.bottleneck === "warmup_graduation" || e.bottleneck === "new_mailbox_ramp" || e.ramping > 0;
 
     return (
         <div className={cn("rounded-md border border-slate-200 bg-white", className)}>

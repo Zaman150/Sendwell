@@ -132,6 +132,7 @@ type projectedSender struct {
 	risk     models.OrgRiskState // workspace risk, applied after the ramp and graduation as stagedCap does
 	cold     repository.ColdRampState
 	hasCold  bool
+	newRamp  warmupramp.NewMailboxRamp // Sendwell new-mailbox schedule, applied after graduation
 	health   models.WarmupHealthState
 	other    float64
 	loc      *time.Location
@@ -149,8 +150,8 @@ func (p *projectedSender) riskCut(c int) int {
 
 // senderDay is one mailbox's day with the clamps that shaped it.
 type senderDay struct {
-	sends, warmup                                                      int
-	ramp, graduation, risk, other, health, spacing, behaviorLoss, held int
+	sends, warmup                                                               int
+	ramp, graduation, newRamp, risk, other, health, spacing, behaviorLoss, held int
 }
 
 // warmupOnDay is the warmup mail a mailbox sends on its local day, while it
@@ -237,6 +238,10 @@ func projectSenderDay(p *projectedSender, spans []span, midnight, rampStart time
 			d.graduation = c - g
 			c = g
 		}
+	}
+	if g := p.newRamp.Ceiling(p.acct.CreatedAt, p.cold.Placements, noon, c); g < c {
+		d.newRamp = c - g
+		c = g
 	}
 	d.risk = p.riskCut(c)
 	c -= d.risk
@@ -363,6 +368,7 @@ func (s *schedulerService) ProjectCampaign(ctx context.Context, in CampaignProje
 		p.risk = pass.risk
 		p.cold = pass.coldRamp[acct.ID].WithKnownWarmup(acct.Warmup)
 		p.hasCold = campaign.WarmupGraduation && p.cold.CeilingApplies()
+		p.newRamp = pass.newRamp
 		h := s.healthFor(ctx, pass, acct.ID)
 		if h.known {
 			p.health = h.state
@@ -548,12 +554,13 @@ func (s *schedulerService) ProjectCampaign(ctx context.Context, in CampaignProje
 			losses[models.EstimateBottleneckCampaignRamp] += d.ramp
 			losses[models.EstimateBottleneckWorkspaceRisk] += d.risk
 			losses[models.EstimateBottleneckGraduation] += d.graduation
+			losses[models.EstimateBottleneckNewMailboxRamp] += d.newRamp
 			losses[models.EstimateBottleneckOtherCampaigns] += d.other
 			losses[models.EstimateBottleneckHealth] += d.health
 			losses[models.EstimateBottleneckSpacing] += d.spacing
 			losses[models.EstimateBottleneckSendingBehavior] += d.behaviorLoss
 			losses[models.EstimateBottleneckHeld] += d.held
-			if d.graduation > 0 {
+			if d.graduation > 0 || d.newRamp > 0 {
 				out.Ramping++
 				if p.state == models.EstimateSenderReady {
 					p.state = models.EstimateSenderRamping
@@ -596,7 +603,7 @@ func (s *schedulerService) ProjectCampaign(ctx context.Context, in CampaignProje
 	biggest := 0
 	for _, kind := range []string{
 		models.EstimateBottleneckWorkspaceRisk, models.EstimateBottleneckHeld, models.EstimateBottleneckCampaignLimit,
-		models.EstimateBottleneckCampaignRamp, models.EstimateBottleneckGraduation, models.EstimateBottleneckOtherCampaigns, models.EstimateBottleneckHealth,
+		models.EstimateBottleneckCampaignRamp, models.EstimateBottleneckGraduation, models.EstimateBottleneckNewMailboxRamp, models.EstimateBottleneckOtherCampaigns, models.EstimateBottleneckHealth,
 		models.EstimateBottleneckSendingBehavior, models.EstimateBottleneckSpacing, models.EstimateBottleneckOrgDailyLimit,
 	} {
 		if losses[kind] > biggest {

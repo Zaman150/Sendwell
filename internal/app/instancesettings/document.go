@@ -317,6 +317,9 @@ type Document struct {
 	MailboxSignin  MailboxSignin  `json:"mailbox_signin"`
 	Usage          Usage          `json:"usage"`
 	Store          StoreRetail    `json:"store"`
+	// Sendwell sections.
+	NewMailboxRamp NewMailboxRamp `json:"new_mailbox_ramp"`
+	WarmupPoolGate WarmupPoolGate `json:"warmup_pool_gate"`
 }
 
 // Defaults is the document a fresh instance behaves as if it had.
@@ -337,6 +340,8 @@ func Defaults() Document {
 		MailboxSignin:  MailboxSignin{AutoVendorReconnect: true},
 		Usage:          DefaultUsage(),
 		Store:          DefaultStoreRetail(),
+		NewMailboxRamp: DefaultNewMailboxRamp(),
+		WarmupPoolGate: DefaultWarmupPoolGate(),
 	}
 }
 
@@ -434,6 +439,8 @@ func (d *Document) Normalize() {
 	d.Notifications.Normalize()
 	d.Usage.Normalize()
 	d.Store.Normalize()
+	d.NewMailboxRamp.Normalize()
+	d.WarmupPoolGate.Normalize()
 }
 
 // Normalize clamps the grace window. Zero and negative resolve to the compiled
@@ -576,6 +583,7 @@ type Patch struct {
 		SocialSeatAgencyMicros    *int64 `json:"social_seat_agency_micros"`
 		SocialSeatAgencyProMicros *int64 `json:"social_seat_agency_pro_micros"`
 	} `json:"store"`
+	sendwellPatch
 }
 
 // Apply merges a patch onto a document.
@@ -754,5 +762,6 @@ func (p Patch) Apply(doc Document) Document {
 			doc.Store.SocialSeatAgencyProMicros = &n
 		}
 	}
+	p.sendwellPatch.apply(&doc)
 	return doc
 }

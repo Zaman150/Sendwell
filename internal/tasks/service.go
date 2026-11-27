@@ -191,6 +191,8 @@ type tasksService struct {
 	// Optional/nil-safe: without it the persisted auth state stays
 	// observe-only and no warmup send is ever blocked.
 	domainAuth DomainAuthPolicy
+	// poolGate holds new warmup threads until the pool meets its minimum (Sendwell).
+	poolGate WarmupPoolGate
 	// cloudLink is nil on instances that are not linked to Warmbly Cloud.
 	cloudLink CloudLinkReader
 

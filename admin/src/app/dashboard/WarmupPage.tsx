@@ -37,6 +37,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, Panel, Section, Stat, StatGrid, StatusBadge } from "@/components/ui/kit";
 import { ErrorState } from "@/components/ErrorState";
+import { PoolGatePanel } from "@/sendwell/PoolGatePanel";
 import {
     Dialog,
     DialogContent,
@@ -143,6 +144,10 @@ function Overview() {
     return (
         <div>
             <HealthSummary />
+
+            <div className="mt-8">
+                <PoolGatePanel />
+            </div>
 
             <Section title="Pools" className="mt-8 first:mt-8">
                 <PoolsList />

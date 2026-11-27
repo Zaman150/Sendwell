@@ -79,6 +79,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/pipedrive"
 	"github.com/warmbly/warmbly/internal/app/placement"
 	"github.com/warmbly/warmbly/internal/app/planoffer"
+	"github.com/warmbly/warmbly/internal/app/poolgate"
 	"github.com/warmbly/warmbly/internal/app/poollink"
 	"github.com/warmbly/warmbly/internal/app/portalhandoff"
 	"github.com/warmbly/warmbly/internal/app/ratelimit"
@@ -403,6 +404,8 @@ type Handler struct {
 	Triage *inboxtriage.Service
 	// GHLSync is the Sendwell HighLevel sync.
 	GHLSync *ghl.Service
+	// PoolGate is the Sendwell warmup pool minimum.
+	PoolGate *poolgate.Gate
 
 	// SalesforceService is the native Salesforce sync: settings, imports, the
 	// activity log and the contact panel.

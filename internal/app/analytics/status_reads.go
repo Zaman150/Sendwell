@@ -26,6 +26,7 @@ type statusReads struct {
 	sendHolds            map[uuid.UUID]repository.SendRecoveryHold
 	sendHoldsUnavailable bool
 	sendPauses           map[uuid.UUID]models.SendPauseInfo
+	newRamp              warmupramp.NewMailboxRamp
 }
 
 // loadStatusReads reads the signals for emails, asking each query only for the
@@ -106,6 +107,8 @@ func (s *analyticsService) loadStatusReads(ctx context.Context, emails []models.
 			reads.failures = m
 		}
 	}
+	reads.newRamp = s.newMailboxRamp(ctx)
+	coldRamp = append(coldRamp, freshMailboxIDs(emails, reads.newRamp, reads.now)...)
 	if len(coldRamp) > 0 {
 		if m, err := s.warmupRepo.ColdRampStateForAccounts(ctx, coldRamp, reads.now.Add(-warmupramp.LookbackWindow)); err == nil {
 			reads.coldRamp = m

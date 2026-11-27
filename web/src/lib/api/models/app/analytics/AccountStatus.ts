@@ -133,6 +133,8 @@ export default interface AccountStatus {
     warmup_status?: WarmupStatusInfo;
     /** Present only while graduation holds the cold cap below the configured one. */
     cold_ramp?: ColdRampInfo;
+    /** Present while the mailbox warms in a pool below its minimum size; new warmup threads wait. */
+    warmup_pool?: WarmupPoolReadiness;
     /** Names a send safety hold; absent while sending is not held. "authentication" and "permanent" clear on a successful reconnect; a Gmail or Outlook "permanent" also clears once the mailbox syncs again; "domain_auth" clears once the sending domain's check passes. */
     send_recovery_reason?: "authentication" | "permanent" | "domain_auth" | "conflict" | "unknown";
     /** A provider's pause on this mailbox's sending; absent while it sends normally. */
@@ -153,6 +155,8 @@ export interface ColdRampInfo {
     mailbox_cap: number;
     days_to_full_cap: number;
     held: boolean;
+    /** "new_mailbox" when the new-mailbox schedule sets the ceiling; absent for warmup graduation. */
+    source?: "new_mailbox";
 }
 
 export type SendLifecycle = "active" | "resting" | "reserve";
@@ -162,4 +166,26 @@ export interface SendLifecycleState {
     state: SendLifecycle;
     since?: Date;
     reason?: string;
+}
+
+export interface WarmupPoolMakeup {
+    mailboxes: number;
+    workspaces: number;
+    domains: number;
+    google: number;
+    microsoft: number;
+}
+
+/** Whether a warmup pool may start new threads (Sendwell pool minimum). */
+export interface WarmupPoolReadiness {
+    pool_type: string;
+    enabled: boolean;
+    ready: boolean;
+    makeup: WarmupPoolMakeup;
+    min_mailboxes: number;
+    min_workspaces: number;
+    min_domains: number;
+    require_google_and_microsoft: boolean;
+    missing?: ("mailboxes" | "workspaces" | "domains" | "google" | "microsoft")[];
+    opened_at?: string;
 }

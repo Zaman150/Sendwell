@@ -32,6 +32,7 @@ export type EstimateBottleneck =
     | "campaign_limit"
     | "campaign_ramp"
     | "warmup_graduation"
+    | "new_mailbox_ramp"
     | "spacing"
     | "other_campaigns"
     | "health"

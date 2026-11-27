@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/warmbly/warmbly/internal/app/behavior"
+	"github.com/warmbly/warmbly/internal/app/warmupramp"
 	"github.com/warmbly/warmbly/internal/config"
 	"github.com/warmbly/warmbly/internal/models"
 	"github.com/warmbly/warmbly/internal/repository"
@@ -89,6 +90,8 @@ type campaignPass struct {
 	enforceAuth     bool
 	authGrace       time.Duration
 	risk            models.OrgRiskState
+	// newRamp is the Sendwell new-mailbox schedule, read once per pass.
+	newRamp warmupramp.NewMailboxRamp
 
 	sentToday map[uuid.UUID]int
 	health    map[uuid.UUID]healthRead
@@ -123,6 +126,7 @@ func (s *schedulerService) newCampaignPass(ctx context.Context, campaign *models
 	return &campaignPass{
 		campaign:        campaign,
 		coldRamp:        s.coldRampStates(ctx, accounts),
+		newRamp:         s.newMailboxRamp(ctx),
 		lifecycles:      lifecycles,
 		lifecyclesKnown: known,
 		behaviors:       s.behaviorForAll(ctx, accounts),

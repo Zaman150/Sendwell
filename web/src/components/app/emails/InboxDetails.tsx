@@ -55,6 +55,7 @@ import {
 } from "lucide-react";
 import { relativeTime } from "@/lib/unibox/messageDetails";
 import useMailboxSwitch from "@/components/app/emails/useMailboxSwitch";
+import { NewMailboxRampNotice, PoolWaitNotice } from "@/sendwell/mailboxes/RampNotices";
 import toast from "react-hot-toast/headless";
 
 import type Inbox from "@/lib/api/models/app/emails/Inbox";
@@ -869,7 +870,9 @@ function OverviewTab({ status, loading, mailbox, warmup, warmupState, onOpenSign
 
             {ws?.ramp_hold && <RampHoldNotice hold={ws.ramp_hold} />}
             {status?.send_lifecycle && <LifecycleNotice mailboxId={mailbox.id} state={status.send_lifecycle} hasHealthSignal={!!status.warmup_health} />}
-            {status?.cold_ramp && <ColdRampNotice ramp={status.cold_ramp} />}
+            {status?.warmup_pool && <PoolWaitNotice pool={status.warmup_pool} />}
+            {status?.cold_ramp &&
+                (status.cold_ramp.source === "new_mailbox" ? <NewMailboxRampNotice ramp={status.cold_ramp} /> : <ColdRampNotice ramp={status.cold_ramp} />)}
             {status && <SendHoldControl mailboxId={mailbox.id} state={status.send_lifecycle} />}
 
             {/* Errors */}

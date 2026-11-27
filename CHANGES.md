@@ -4,6 +4,19 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 9: warmup pool minimum and new mailbox schedule
+
+- **New mailbox schedule.** Every mailbox is capped at 5, 10, 20, then 30
+  campaign emails a day by week from the day it is connected, in every
+  campaign and whether or not it warms; a bounce, complaint or spam placement
+  pauses the climb for 3 days. Shown in the mailbox drawer, the send plan and
+  campaign estimates.
+- **Warmup pool minimum.** New warmup conversations wait until the pool has 30
+  mailboxes, 3 workspaces, 5 domains and both Google and Microsoft; warmup
+  ramps count from the day the pool first opened (migration `000430`).
+- **Admin.** A Warmup pools card shows each pool's makeup and edits both
+  settings; `GET /admin/warmup/pool-gate`.
+
 ## Phase 8: FoxReach parity
 
 - **Local AI.** With no `AI_PROVIDER` and no key, AI runs on a local Ollama;

@@ -6,6 +6,7 @@ export type SendLimitKind =
     | "campaign_daily_limit"
     | "campaign_ramp"
     | "warmup_graduation"
+    | "new_mailbox_ramp"
     | "workspace_risk"
     | "domain_auth"
     | "resting"
@@ -83,7 +84,7 @@ export interface MailboxPlan {
     provider: string;
     configured_cap: number;
     cap_today: number;
-    limited_by: "mailbox_daily_cap" | "campaign_daily_limit" | "campaign_ramp" | "warmup_graduation" | "workspace_risk";
+    limited_by: "mailbox_daily_cap" | "campaign_daily_limit" | "campaign_ramp" | "warmup_graduation" | "new_mailbox_ramp" | "workspace_risk";
     sent_today: number;
     sent_by_other_campaigns: number;
     expected_remaining: number;

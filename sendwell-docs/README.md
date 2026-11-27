@@ -25,6 +25,7 @@ under `docs/content/docs/`, which is not published.
 | [Deliverability tools](deliverability-tools.md) | Public domain, DKIM, blocklist and spam-score pages |
 | [Email verification](email-verification.md) | How addresses are checked, rechecked and suppressed, and the port 25 fallback |
 | [Inbox Board and Triage](inbox.md) | Board and Triage views, categories, intent chips and keyboard shortcuts |
+| [Warmup pool minimum and new mailboxes](warmup-and-new-mailboxes.md) | The campaign schedule every new mailbox follows, and why warmup waits for a big enough pool |
 
 Nothing in Sendwell or in these docs is legal advice. Have a lawyer review how
 you collect leads and send cold email before you rely on it.

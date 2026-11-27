@@ -238,6 +238,8 @@ type EmailAccountStatus struct {
 	// is below the mailbox's own cap. Without it the cap just reads lower than
 	// the number the owner configured.
 	ColdRamp *ColdRampInfo `json:"cold_ramp,omitempty"`
+	// WarmupPool is present while the mailbox warms in a pool below its minimum (Sendwell).
+	WarmupPool *WarmupPoolReadiness `json:"warmup_pool,omitempty"`
 	// SendRecoveryReason names a send safety hold ("authentication", "permanent", "domain_auth", "conflict" or "unknown"); absent when sending is not held.
 	SendRecoveryReason string `json:"send_recovery_reason,omitempty"`
 	// SendPause is a provider's pause on this mailbox's sending; absent while it sends normally.
@@ -276,6 +278,8 @@ type ColdRampInfo struct {
 	DaysToFullCap int `json:"days_to_full_cap"`
 	// Held is set when a recent spam placement is pausing the climb.
 	Held bool `json:"held"`
+	// Source is "new_mailbox" when the new-mailbox schedule sets Ceiling; empty for warmup graduation.
+	Source string `json:"source,omitempty"`
 }
 
 // WarmupHealthSourceCloud marks a standing Warmbly Cloud reported for a mailbox it warms.

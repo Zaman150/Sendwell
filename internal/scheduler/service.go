@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/warmbly/warmbly/internal/app/behavior"
+	"github.com/warmbly/warmbly/internal/app/warmupramp"
 	"github.com/warmbly/warmbly/internal/models"
 	"github.com/warmbly/warmbly/internal/repository"
 )
@@ -58,6 +59,10 @@ type schedulerService struct {
 	workers WorkerLiveness
 	// social lets a campaign with no sending mailbox run its social steps (WireSocial). Optional/nil-safe.
 	social SocialWake
+	// newRamp is the Sendwell new-mailbox cold schedule. Optional/nil-safe: without it no mailbox is held by it.
+	newRamp warmupramp.NewMailboxRampSource
+	// poolOpenings is when each warmup pool first met its minimum. Optional/nil-safe.
+	poolOpenings PoolOpenings
 }
 
 // WorkerLiveness reports whether a worker is heartbeating, the check the send

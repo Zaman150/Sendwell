@@ -68,10 +68,7 @@ func (s *schedulerService) WarmupExecutionNotBefore(ctx context.Context, id, tas
 	if health == nil {
 		return time.Time{}, errors.New("warmup health unavailable")
 	}
-	anchor := now
-	if a.Warmup != nil {
-		anchor = *a.Warmup
-	}
+	anchor := s.warmupAnchor(ctx, a, pool, now)
 	plan := warmupramp.Resolve(ctx, s.warmupRepo, warmupramp.Input{AccountID: id, WarmupStart: anchor, ActivelyWarming: a.IsWarmingActive(), Base: a.WarmupBase, Increase: a.WarmupIncrease, Max: a.WarmupMax, InCampaign: inCampaign, Health: health.HealthState, Now: now})
 	target := plan.Target
 	if a.IsWarmingActive() && target > 0 {

@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/warmbly/warmbly/internal/app/warmupramp"
 )
 
 // cacheTTL is the whole invalidation strategy. Do not add a bus for it: the
@@ -59,6 +61,10 @@ type Service interface {
 	UsagePrices(ctx context.Context) Usage
 	// StoreRetail is what the store charges for domains and mailboxes, already normalized.
 	StoreRetail(ctx context.Context) StoreRetail
+	// NewMailboxRamp is the Sendwell cold schedule for new mailboxes, already normalized.
+	NewMailboxRamp(ctx context.Context) warmupramp.NewMailboxRamp
+	// PoolGate is the Sendwell warmup pool minimum, already normalized.
+	PoolGate(ctx context.Context) WarmupPoolGate
 }
 
 type service struct {

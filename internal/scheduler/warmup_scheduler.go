@@ -171,10 +171,11 @@ func (s *schedulerService) CalculateNextWarmupTime(ctx context.Context, accountI
 	// STEP 2: One shared resolve, so this target and the one the mailbox
 	// drawer reports cannot drift apart.
 	healthState := s.resolveHealthState(ctx, accountID)
-	rampAnchor := time.Now()
-	if account.Warmup != nil {
-		rampAnchor = *account.Warmup
+	anchorPool := ""
+	if s.poolOpenings != nil {
+		anchorPool = s.warmupPoolTypeForAccount(ctx, account)
 	}
+	rampAnchor := s.warmupAnchor(ctx, account, anchorPool, time.Now())
 	plan := warmupramp.Resolve(ctx, s.warmupRepo, warmupramp.Input{
 		AccountID:       accountID,
 		WarmupStart:     rampAnchor,

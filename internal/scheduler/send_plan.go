@@ -46,6 +46,7 @@ type mailboxDay struct {
 	byCampaignLimit     int
 	byRamp              int
 	byGraduation        int
+	byNewRamp           int
 	byRisk              int
 	byGate              int
 	byOther             int
@@ -90,6 +91,8 @@ func stagedCap(p *campaignPass, acct models.Email) (stages [5]int, limitedBy str
 	} else {
 		stages[3] = cur
 	}
+	// Sendwell: the new-mailbox schedule holds every campaign, opted out or not.
+	clamp(3, p.newMailboxCeiling(acct, cur, time.Now()), capByNewMailbox)
 	if m := p.risk.CapMultiplier(); m < 1 {
 		risked := int(float64(cur)*m + 0.5)
 		// A restricted organization still sends, just far less. Zeroing it
@@ -136,10 +139,18 @@ func (s *schedulerService) planMailbox(ctx context.Context, pass *campaignPass, 
 	}
 	d.byCampaignLimit = step(stages[1])
 	d.byRamp = step(stages[2])
-	d.byGraduation = step(stages[3])
+	gradStage := stages[2]
+	if pass.campaign.WarmupGraduation {
+		gradStage = min(gradStage, coldCeilingFor(pass.coldRamp[acct.ID].WithKnownWarmup(acct.Warmup), stages[2]))
+	}
+	d.byGraduation = step(gradStage)
+	d.byNewRamp = step(stages[3])
 	d.byRisk = step(stages[4])
 	if st := pass.coldRamp[acct.ID].WithKnownWarmup(acct.Warmup); stages[3] < stages[2] {
 		d.graduation = warmupramp.Notice(st.WarmupStartedAt, st.ColdRampStartedAt, st.Placements, stages[2], now, st.ConfirmedReplies)
+		if n := pass.newRamp.Notice(acct.CreatedAt, st.Placements, now, stages[2]); n != nil && n.Ceiling == stages[3] {
+			d.graduation = n
+		}
 	}
 
 	// Standing gates: authentication, cold rotation, warmup health. Asked with
@@ -493,7 +504,7 @@ func (s *schedulerService) PlanCampaignDay(ctx context.Context, campaignID uuid.
 	}
 	tallies := []tally{
 		{kind: models.SendLimitCampaignDailyLimit}, {kind: models.SendLimitCampaignRamp},
-		{kind: models.SendLimitWarmupGraduation}, {kind: models.SendLimitWorkspaceRisk},
+		{kind: models.SendLimitWarmupGraduation}, {kind: models.SendLimitNewMailboxRamp}, {kind: models.SendLimitWorkspaceRisk},
 		{kind: models.SendLimitDomainAuth}, {kind: models.SendLimitResting}, {kind: models.SendLimitHealthHold},
 		{kind: models.SendLimitCloudStatusHold}, {kind: models.SendLimitRecovery}, {kind: models.SendLimitCooldown},
 		{kind: models.SendLimitOtherCampaigns}, {kind: models.SendLimitHealthPace},
@@ -519,6 +530,7 @@ func (s *schedulerService) PlanCampaignDay(ctx context.Context, campaignID uuid.
 		add(models.SendLimitCampaignDailyLimit, d.byCampaignLimit)
 		add(models.SendLimitCampaignRamp, d.byRamp)
 		add(models.SendLimitWarmupGraduation, d.byGraduation)
+		add(models.SendLimitNewMailboxRamp, d.byNewRamp)
 		add(models.SendLimitWorkspaceRisk, d.byRisk)
 		switch d.gate.reason {
 		case gateAuth:

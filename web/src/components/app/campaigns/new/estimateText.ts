@@ -71,6 +71,8 @@ export function paceLabel(e: CampaignEstimateResult | undefined): string | null 
     switch (e?.bottleneck) {
         case "warmup_graduation":
             return "Paced by replies";
+        case "new_mailbox_ramp":
+            return "Paced by the new mailbox schedule";
         case "spacing":
             return "Paced by the sending window";
         case "campaign_limit":
@@ -117,6 +119,8 @@ export function wontHelpText(e: CampaignEstimateResult): string | null {
     switch (e.bottleneck) {
         case "warmup_graduation":
             return "Raising the daily limit would not change the date: replies set the pace, not the limit.";
+        case "new_mailbox_ramp":
+            return "Raising the daily limit would not change the date: new mailboxes follow a fixed starting schedule.";
         case "spacing":
             return "Raising the daily limit would not change the date: mailboxes run out of hours first.";
         default:
@@ -147,6 +151,8 @@ export function bottleneckText(e: CampaignEstimateResult, limit?: number): strin
         }
         case "spacing":
             return "The sending window is the limit: with the gap between sends, and warmup sharing the same clock, mailboxes run out of hours before they reach their cap. A wider window goes faster.";
+        case "new_mailbox_ramp":
+            return `${plural(e.ramping, "mailbox", "mailboxes")} were connected recently and follow the starting schedule (by default 5 a day in week one, then 10, 20 and 30) before their own cap. A bounce, complaint or spam placement pauses the climb for 3 days. Adding mailboxes goes faster than raising limits.`;
         case "campaign_ramp":
             return "The ramp-up schedule is the limit: every mailbox starts at its first-day volume and adds the same amount each sending day until the ceiling. A higher start or a faster increase goes sooner.";
         case "campaign_limit":
