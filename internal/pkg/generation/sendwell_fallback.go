@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/rs/zerolog/log"
 )
@@ -138,3 +139,6 @@ func FallbackFromEnv(primary Provider, search SearchClient, getenv func(string) 
 	}
 	return WithFallback(primary, fb)
 }
+
+// localProviderTimeout bounds one call to a local model, which on a CPU-only server is far slower than a hosted API.
+const localProviderTimeout = 5 * time.Minute

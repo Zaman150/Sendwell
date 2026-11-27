@@ -1899,8 +1899,9 @@ merge_env() {
     _existing=$1; _new=$2
     _keys=$(printf '%s\n' "$_new" | sed -n 's/^\([A-Z_][A-Z0-9_]*\)=.*/\1/p')
     printf '%s\n' "$_new"
-    _extra=$(printf '%s\n' "$_existing" | awk -v keys="$_keys" '
-        BEGIN { split(keys, k, "\n"); for (i in k) own[k[i]] = 1 }
+    # Through the environment: BSD awk refuses a newline inside a -v value.
+    _extra=$(printf '%s\n' "$_existing" | OWN_KEYS="$_keys" awk '
+        BEGIN { split(ENVIRON["OWN_KEYS"], k, "\n"); for (i in k) own[k[i]] = 1 }
         /^[A-Z_][A-Z0-9_]*=/ {
             split($0, parts, "=")
             if (parts[1] in own) next

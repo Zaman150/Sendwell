@@ -61,7 +61,7 @@ sudo deploy/sendwell/install.sh \
   --prefix ghcr.io/kindwell/sendwell \
   --tag sendwell-0cc0896c849f \
   --tracking-domain t.example-mail.nl \
-  --sidecars ollama,rspamd --ai-model qwen3:4b \
+  --sidecars ollama,rspamd --ai-model qwen3:4b-instruct \
   --smtp-host smtp.example.com --smtp-user sendwell@example.com --smtp-from noreply@example.com
 ```
 
@@ -83,14 +83,25 @@ their own, and the old volume can be deleted.
 
 ### First sign-in
 
-The backend prints a single-use claim link to its log:
+Print a single-use setup link and open it:
 
 ```bash
-cd /opt/sendwell && docker compose logs backend | grep -i claim
+cd /opt/sendwell && docker compose exec backend warmblyctl setup-link
 ```
 
-Open it, set your password, and you are the instance owner. Then turn on a
-second factor; the admin panel requires one.
+Set your password there and you are the instance owner. Then turn on a second
+factor; the admin panel requires one. `docker compose exec backend warmblyctl
+status` shows the instance and runs every health check from the command line.
+
+### AI
+
+AI features need a model. Either add the `ollama` sidecar with `--ai-model`, or
+set `AI_PROVIDER` and `AI_API_KEY` for a hosted model in `.env`. With neither,
+the health page warns that Ollama is not answering. The Ollama image is about
+6 GB, and a model adds 1.5 to 5 GB. On a CPU-only server a draft can take a
+minute or more, so Sendwell waits up to five minutes for a local model and
+switches its reasoning off. See [Local AI](local-ai.md) for which models you
+may use commercially and how fast they are.
 
 ### Secrets
 
@@ -244,20 +255,26 @@ sudo deploy/sendwell/install.sh <same options> --sidecars ollama,rspamd,searxng
 ## n8n
 
 Ready flows are in `sendwell-integrations/n8n/`. Import one in n8n
-(Workflows, Import from file), then set the variables it names on the n8n
-instance. The webhook flows check Sendwell's signature, so they also need
-`NODE_FUNCTION_ALLOW_BUILTIN=crypto` and `SENDWELL_WEBHOOK_SECRET`.
+(Workflows, Import from file), activate it, and set the variables it names on
+the n8n instance. The flows read them with `$env`, so set
+`N8N_BLOCK_ENV_ACCESS_IN_NODE=false`. The two reply flows check Sendwell's
+signature in a Code node, which also needs `NODE_FUNCTION_ALLOW_BUILTIN=crypto`.
+Tested on n8n 2.49.
 
 | Flow | What it does | Needs |
 |---|---|---|
 | `trigger-supabase-sync.json` | Runs the Supabase lead import by hand or every hour | `SENDWELL_API_URL`, `SENDWELL_SUPABASE_SOURCE_ID`, an API key credential |
 | `supabase-push-back.json` | Writes campaign events back to the lead rows | See [Supabase lead sync](supabase-sync.md) |
-| `slack-replies.json` | Posts every human reply to Slack, with its intent | `SLACK_WEBHOOK_URL`, `SENDWELL_APP_URL` |
-| `ghl-interested-replies.json` | Interested replies become a tagged HighLevel contact and an open opportunity | `GHL_TOKEN`, `GHL_LOCATION_ID`, optionally `GHL_PIPELINE_ID` and `GHL_STAGE_ID` |
+| `slack-replies.json` | Posts every human reply to Slack, with its intent; out-of-office and automated replies are skipped | `SLACK_WEBHOOK_URL`, `SENDWELL_APP_URL`, `SENDWELL_SLACK_WEBHOOK_SECRET` |
+| `ghl-interested-replies.json` | Interested replies (agreed or scheduling) become a tagged HighLevel contact and an open opportunity | `GHL_TOKEN`, `GHL_LOCATION_ID`, `SENDWELL_GHL_WEBHOOK_SECRET`, optionally `GHL_PIPELINE_ID` and `GHL_STAGE_ID` |
 
-For the two reply flows, add a webhook in Sendwell (Settings, Webhooks) pointing
-at the flow's production URL with the `campaign.reply_received` event, and use
-its signing secret as `SENDWELL_WEBHOOK_SECRET`. Sendwell's own HighLevel
+For each reply flow, add its own webhook in Sendwell (Settings, Webhooks)
+pointing at the flow's production URL (`/webhook/sendwell-replies` or
+`/webhook/sendwell-ghl`) with the `campaign.reply_received` event, and put that
+webhook's signing secret in the flow's own variable. Sendwell verifies the
+address with a signed challenge, which the flow answers. To change a flow,
+edit `generate.mjs` and run `node sendwell-integrations/n8n/generate.mjs
+sendwell-integrations/n8n`. Sendwell's own HighLevel
 integration (Settings, HighLevel) does the same as the HighLevel flow without
 n8n; use one or the other, not both.
 

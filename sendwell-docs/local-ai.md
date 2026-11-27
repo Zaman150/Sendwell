@@ -27,42 +27,50 @@ are not charged to the workspace either.
 
 ## Which model on a modest VPS
 
-Check the licence first. A model is downloaded data, not code, but its licence
-still decides whether a business may use it. `qwen2.5:3b` looks like the
-obvious small model and is not one you can use: it is under the Qwen Research
-License, which does not cover commercial use. The 1.5B and 7B sizes of
-Qwen2.5 are Apache-2.0.
+Use `qwen3:4b-instruct` (Apache-2.0, about 2.5 GB). In testing it tagged a
+Dutch reply correctly on every flag, including the competitor it named, and
+answered it in Dutch with two call times and the price. `granite3.3:2b`
+(Apache-2.0, about 1.5 GB) is the smaller choice: just as good a draft, but it
+missed the competitor.
 
-Small models whose licences allow commercial use:
+Measured on an Apple M4 Pro forced onto the CPU with 4 threads, the same Dutch
+reply each time. A typical VPS core is slower, so expect several times these
+numbers:
 
-| Model | Licence | Download | Notes |
-|---|---|---|---|
-| `qwen3:4b` | Apache-2.0 | about 2.5 GB | Strongest at Dutch of the three. It reasons before answering unless told not to, which costs time on a CPU |
-| `phi4-mini` | MIT | about 2.5 GB | Weaker outside English |
-| `granite3.3:2b` | Apache-2.0 | about 1.5 GB | Smallest and fastest |
-| `qwen2.5:7b` | Apache-2.0 | about 4.7 GB | Better answers; slow on a CPU-only VPS |
+| Model | Licence | First call, with load | Tag a reply | Draft a reply | Answers |
+|---|---|---|---|---|---|
+| `qwen3:4b-instruct` | Apache-2.0 | 6.1 s | 0.6 s | 2.0 s | All correct, Dutch |
+| `granite3.3:2b` | Apache-2.0 | 4.1 s | 0.5 s | 2.3 s | Missed the competitor, Dutch |
+| `qwen2.5:1.5b` | Apache-2.0 | 2.0 s | 0.3 s | 0.5 s | Wrong intent, English reply |
 
-None of these has been measured here yet. The default, `llama3.1`, is an
-8-billion-parameter model under the Llama 3.1 Community License, which allows
-commercial use under conditions; on a CPU-only VPS expect a reply draft to take
-tens of seconds.
+Avoid these:
 
-Do not use `qwen2.5:1.5b`. It is fast, but in testing it tagged a Dutch reply
-that asks for a call and the price as "not now" with every flag false, on a
-second prompt answered with an intent that is not on the list, once answered
-the Dutch reply in English, and given Sendwell's tools it called none of them.
+- `qwen2.5:3b`: the Qwen Research License does not cover commercial use. The
+  1.5B and 7B sizes of Qwen2.5 are Apache-2.0.
+- `qwen3:4b` (the reasoning build): it writes its reasoning into the draft
+  itself, even with reasoning switched off. Use `qwen3:4b-instruct`.
+- `qwen2.5:1.5b`: fast but wrong.
 
-Measured on an Apple M4 Pro forced onto the CPU with 4 threads, so a typical
-VPS will be slower:
+The code default, `llama3.1`, is an 8-billion-parameter model under the Llama
+3.1 Community License, which allows commercial use under conditions; it is slow
+on a CPU-only VPS.
 
-| Model | First call, including load | Tag a reply | Draft a reply | Answer quality |
-|-------|------|------|------|------|
-| `qwen2.5:1.5b` | 2.0 s | 0.3 s | 0.5 s | Not usable |
+Two settings matter for any local model, and Sendwell sets both:
 
-Before you choose, time the model on the server that will run it:
+- **Reasoning off.** With the `ollama` provider Sendwell sends
+  `reasoning_effort: "none"` on every call. A reasoning model otherwise thinks
+  first; one tagging call took 39 seconds that way and under one second without.
+- **Context length.** Ollama's default context is 4,096 tokens, and the
+  assistant's and MCP's tool lists are larger. The Ollama sidecar starts
+  with `OLLAMA_CONTEXT_LENGTH=16384`; a larger context uses more memory.
+
+Sendwell waits up to five minutes for a local model, against 90 seconds for a
+hosted one. Inside Docker Desktop on a Mac the sidecar ran at about 2 tokens a
+second, far below the native speed above, so time the model on the server that
+will run it:
 
 ```sh
-scripts/sendwell/ai-bench.sh qwen3:4b http://localhost:11434
+scripts/sendwell/ai-bench.sh qwen3:4b-instruct http://localhost:11434
 ```
 
 It needs only `curl` and `awk`, tags and drafts a reply to one Dutch message,

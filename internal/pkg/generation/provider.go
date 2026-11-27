@@ -243,6 +243,9 @@ type ProviderConfig struct {
 	OpenAIModelTrial string
 	OpenAIModelPaid  string
 
+	// ReasoningOff sends reasoning_effort "none" from the first call (Sendwell, for Ollama).
+	ReasoningOff bool
+
 	// Local marks this as a free/local model backend (AI_FREE). It flips
 	// the empty-model default to a local-friendly tag and lets the agent warn
 	// the user and skip credit charges. Set deliberately by the operator; never

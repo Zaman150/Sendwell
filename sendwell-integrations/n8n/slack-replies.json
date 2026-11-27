@@ -22,7 +22,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto and SENDWELL_WEBHOOK_SECRET on the n8n instance.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst raw = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\nconst header = item.json.headers['x-warmbly-signature'] || '';\nconst parts = Object.fromEntries(header.split(',').map((p) => p.trim().split('=')));\nconst t = Number(parts.t);\nconst fresh = Math.abs(Date.now() / 1000 - t) <= 300;\nconst expected = crypto.createHmac('sha256', $env.SENDWELL_WEBHOOK_SECRET).update(`${t}.${raw}`).digest('hex');\nconst valid = fresh && parts.v1 && parts.v1.length === expected.length && crypto.timingSafeEqual(Buffer.from(parts.v1), Buffer.from(expected));\nconst payload = valid ? JSON.parse(raw) : {};\nconst d = payload.data || {};\nconst s = (v) => (typeof v === 'string' ? v : '');\nreturn [{ json: {\n  valid: !!valid,\n  challenge: typeof d.challenge === 'string' ? d.challenge : null,\n  event_id: payload.id || null,\n  event_type: payload.event_type || null,\n  email: s(d.contact_email).trim().toLowerCase(),\n  intent: s(d.intent),\n  ai_intent: s(d.ai_intent),\n  subject: s(d.subject),\n  snippet: s(d.snippet).slice(0, 500),\n  campaign_id: s(d.campaign_id),\n  thread_id: s(d.thread_id)\n} }];"
+        "jsCode": "// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto and SENDWELL_SLACK_WEBHOOK_SECRET (or SENDWELL_WEBHOOK_SECRET) on the n8n instance.\nconst crypto = require('crypto');\nconst item = $input.first();\nconst raw = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\nconst header = item.json.headers['x-warmbly-signature'] || '';\nconst parts = Object.fromEntries(header.split(',').map((p) => p.trim().split('=')));\nconst t = Number(parts.t);\nconst fresh = Math.abs(Date.now() / 1000 - t) <= 300;\nconst secret = $env.SENDWELL_SLACK_WEBHOOK_SECRET || $env.SENDWELL_WEBHOOK_SECRET || '';\nconst expected = crypto.createHmac('sha256', secret).update(`${t}.${raw}`).digest('hex');\nconst valid = !!secret && fresh && parts.v1 && parts.v1.length === expected.length && crypto.timingSafeEqual(Buffer.from(parts.v1), Buffer.from(expected));\nconst payload = valid ? JSON.parse(raw) : {};\nconst d = payload.data || {};\nconst s = (v) => (typeof v === 'string' ? v : '');\nreturn [{ json: {\n  valid: !!valid,\n  challenge: typeof d.challenge === 'string' ? d.challenge : null,\n  event_id: payload.id || null,\n  event_type: payload.event_type || null,\n  email: s(d.contact_email).trim().toLowerCase(),\n  intent: s(d.intent),\n  ai_intent: s(d.ai_intent),\n  subject: s(d.subject),\n  snippet: s(d.snippet).slice(0, 500),\n  campaign_id: s(d.campaign_id),\n  thread_id: s(d.thread_id)\n} }];"
       },
       "id": "c3a1d0e0-0004-4000-8000-000000000004",
       "name": "Verify and read",
@@ -182,7 +182,12 @@
         "specifyBody": "json",
         "jsonBody": "={{ { text: `*Reply from ${$json.email}*` + ($json.ai_intent ? `  (${$json.ai_intent.replace('_', ' ')})` : '') + `\\n*${$json.subject || '(no subject)'}*\\n>${$json.snippet.replace(/\\n+/g, ' ')}\\n<${$env.SENDWELL_APP_URL}/app/unibox|Open the inbox>` } }}",
         "options": {
-          "timeout": 10000
+          "timeout": 10000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
         }
       },
       "id": "c3a1d0e0-0001-4000-8000-000000000001",

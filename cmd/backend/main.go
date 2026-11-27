@@ -531,11 +531,8 @@ func main() {
 		}
 		kmsForHandler = kms
 
-		geoPath, err := cfg.LoadGeoDBPath(ctx)
-		if err != nil {
-			errs.CaptureFatal(err)
-			log.Fatal(err)
-		}
+		// Unset GEODB_PATH means no city labels, as in the consumer; it must not stop the boot.
+		geoPath, _ := cfg.LoadGeoDBPath(ctx)
 
 		// GeoIP is optional everywhere. It only labels session and audit records
 		// with a city, so a missing database is a cosmetic loss, not a reason to

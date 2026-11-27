@@ -39,7 +39,7 @@ business may use it.
 
 | Model | Licence | Commercial use |
 |---|---|---|
-| `qwen3:4b`, `qwen2.5:1.5b`, `qwen2.5:7b`, `granite3.3:2b` | Apache-2.0 | Yes |
+| `qwen3:4b-instruct` (recommended), `granite3.3:2b`, `qwen2.5:1.5b`, `qwen2.5:7b` | Apache-2.0 | Yes |
 | `phi4-mini` | MIT | Yes |
 | `llama3.1` (the code default) | Llama 3.1 Community License | Yes, under its conditions (attribution, acceptable use) |
 | `qwen2.5:3b` | Qwen Research License | **No.** Do not use it |

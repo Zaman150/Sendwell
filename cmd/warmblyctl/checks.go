@@ -19,6 +19,9 @@ import (
 // relative path, so the CLI is the one that turns it into something clickable.
 const docsBase = "https://github.com/Zaman150/Sendwell/tree/main/sendwell-docs"
 
+// upstreamDocsBase holds the inherited pages, which are kept as source and not published.
+const upstreamDocsBase = "https://github.com/Zaman150/Sendwell/blob/main/docs/content/docs"
+
 // transportTimeout bounds building the mail transport. It dials nothing, but it
 // still reads configuration that can sit behind a network call.
 const transportTimeout = 5 * time.Second
@@ -182,7 +185,15 @@ func docsURL(path string) string {
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path
 	}
-	return docsBase + path
+	// Sendwell pages are .md files; anything else is an inherited page kept as .mdx source.
+	page, anchor, _ := strings.Cut(path, "#")
+	if strings.HasSuffix(page, ".md") {
+		return docsBase + path
+	}
+	if anchor != "" {
+		anchor = "#" + anchor
+	}
+	return upstreamDocsBase + strings.TrimSuffix(page, "/") + ".mdx" + anchor
 }
 
 func wrapText(text string, width int) []string {

@@ -8,9 +8,10 @@ type EmailConfig struct {
 }
 
 func (c *Config) LoadEmailConfig(ctx context.Context) (*EmailConfig, error) {
+	// Sendwell: an unset sender name is the brand name, not a refusal to boot.
 	emailName, err := c.GetStringRaw(ctx, "EMAIL_NAME", "email/name")
 	if err != nil {
-		return nil, err
+		emailName = Brand().Name
 	}
 
 	emailAddress, err := c.GetStringRaw(ctx, "EMAIL_ADDRESS", "email/address")

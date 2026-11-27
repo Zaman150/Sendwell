@@ -48,14 +48,21 @@ file:
 ```
 
 ```sh
-mcphost --config sendwell-mcp.json -m ollama:qwen3:4b
+mcphost --config sendwell-mcp.json -m ollama:qwen3:4b-instruct
 ```
 
 Keep the file private, since it holds the key. Do not run MCPHost with
 `--debug` where others can see the output: it prints the key.
 
-A small local model is the weak link here, not the server. In testing,
-MCPHost connected and listed all 20 tools, but `qwen2.5:1.5b` never called
-one. The confirmation flow itself was tested with the official MCP client SDK:
-wrong arguments are refused, a write without a token returns the confirmation
+Start Ollama with `OLLAMA_CONTEXT_LENGTH=16384` (the Sendwell sidecar does): the
+tool list alone is about 7,000 tokens, more than Ollama's 4,096-token default,
+and a request that does not fit is refused before the model sees it.
+
+Tested end to end with `qwen3:4b-instruct` against an installed instance: the
+model found `update_contact_fields` with `find_tools`, ran it with
+`call_tool`, reported Sendwell's confirmation request word for word, and on
+"I approve" ran it again with the token; the contact changed. `granite3.3:2b`
+found the tool but then stopped, and `qwen2.5:1.5b` never called one. The
+confirmation flow was also tested with the official MCP client SDK: wrong
+arguments are refused, a write without a token returns the confirmation
 request, the token runs it once, and a reused token is refused.

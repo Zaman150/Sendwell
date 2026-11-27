@@ -80,15 +80,22 @@ func newOpenAIProvider(cfg ProviderConfig) *openAIProvider {
 	if paid == "" {
 		paid = fallbackPaid
 	}
-	return &openAIProvider{
+	timeout := 90 * time.Second
+	if cfg.Local {
+		// Sendwell: a local model on a CPU-only server can need minutes for one draft.
+		timeout = localProviderTimeout
+	}
+	p := &openAIProvider{
 		apiKey:     cfg.OpenAIAPIKey,
 		baseURL:    base,
 		modelTrial: trial,
 		modelPaid:  paid,
 		search:     cfg.Search,
 		local:      cfg.Local,
-		http:       &http.Client{Timeout: 90 * time.Second},
+		http:       &http.Client{Timeout: timeout},
 	}
+	p.reasoningEffortNone.Store(cfg.ReasoningOff)
+	return p
 }
 
 func (p *openAIProvider) Name() string { return "openai" }

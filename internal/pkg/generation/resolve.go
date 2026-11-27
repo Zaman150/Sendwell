@@ -104,6 +104,8 @@ func Resolve(s ProviderSettings) (ProviderConfig, error) {
 		OpenAIModelPaid:  firstNonEmpty(s.ModelPaid, s.Model, preset.defaultModel),
 		Local:            free,
 		Search:           s.Search,
+		// Sendwell: a local model that reasons first is many times slower on a CPU, so Ollama gets reasoning off.
+		ReasoningOff: name == "ollama",
 	}, nil
 }
 

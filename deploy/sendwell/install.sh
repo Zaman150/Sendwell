@@ -33,7 +33,7 @@ Usage: deploy/sendwell/install.sh --host HOST --prefix PREFIX --tag TAG [options
                            instead of track.HOST                            (SENDWELL_TRACKING_DOMAIN)
   --sidecars LIST          Comma-separated: ollama,rspamd,searxng,gmaps      (SENDWELL_SIDECARS)
   --ai-model NAME          Model the ollama sidecar pulls; required with it  (SENDWELL_AI_MODEL)
-                           Commercial-use licences: qwen3:4b, phi4-mini, granite3.3:2b
+                           Measured and commercially usable: qwen3:4b-instruct, granite3.3:2b
   --dir PATH               Install directory [/opt/sendwell]                (SENDWELL_DIR)
   --backup-dir PATH        Nightly backup bundles [/var/backups/sendwell]   (SENDWELL_BACKUP_DIR)
   --backup-keep N          Bundles to keep [14]                             (SENDWELL_BACKUP_KEEP)
@@ -159,7 +159,7 @@ parse() {
 		case " $SIDECARS_ALL " in *" $s "*) ;; *) die "unknown sidecar: $s (choose from: $SIDECARS_ALL)" ;; esac
 	done
 	if has_sidecar ollama && [ -z "$AI_MODEL" ] && [ -z "$(get_env AI_MODEL)" ]; then
-		die "--ai-model is required with the ollama sidecar. Pick one whose licence allows commercial use, e.g. qwen3:4b (Apache-2.0), phi4-mini (MIT) or granite3.3:2b (Apache-2.0), and time it with scripts/sendwell/ai-bench.sh"
+		die "--ai-model is required with the ollama sidecar. Pick one whose licence allows commercial use, e.g. qwen3:4b-instruct or granite3.3:2b (both Apache-2.0), and time it with scripts/sendwell/ai-bench.sh"
 	fi
 	REPO=$(cd "$(dirname "$0")/../.." && pwd)
 	INSTALLER="$REPO/site/public/install.sh"
@@ -184,6 +184,8 @@ apply_env() {
 	say "Writing Sendwell settings into $DIR/.env"
 	# No outbound release checks and no self-update: updates go through update.sh.
 	set_env UPDATE_CHECK_ENABLED false
+	# The backend refuses to boot without a sender name for platform mail; the installer writes none.
+	default_env EMAIL_NAME Sendwell
 	if [ -n "$TRACKING" ]; then
 		set_env TRACKING_DOMAIN "$TRACKING"
 	fi
@@ -273,6 +275,9 @@ EOF
     image: \${SENDWELL_OLLAMA_IMAGE:-$OLLAMA_IMAGE_DEFAULT}
     profiles: ["ollama"]
     restart: unless-stopped
+    environment:
+      # Tool schemas alone outgrow Ollama's 4096-token default, so the assistant and MCP need more.
+      OLLAMA_CONTEXT_LENGTH: \${OLLAMA_CONTEXT_LENGTH:-16384}
     volumes:
       - sendwell_ollama:/root/.ollama
     healthcheck:
