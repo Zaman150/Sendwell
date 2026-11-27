@@ -280,3 +280,49 @@ n8n; use one or the other, not both.
 
 n8n itself is under the Sustainable Use License, not an open-source licence.
 Sendwell does not ship or depend on it.
+
+## Dashboards on Vercel (optional)
+
+The dashboard and the admin panel are static apps and can be served from
+Vercel instead of the VPS. Everything else (the API, workers, database, cache,
+event bus, tracking, forms, portal and realtime) stays on the VPS; Vercel can
+run none of them. `vercel.json` in the repository root defines the two Vercel
+services:
+
+| Service | Folder | Served on |
+|---|---|---|
+| `web` | `web/` | Every host except the admin one, e.g. `app.example.com` |
+| `admin` | `admin/` | A host starting with `admin.`, e.g. `admin.example.com` |
+
+Neither calls the other, so there are no service bindings: both call the API on
+the VPS from the browser.
+
+Project settings in Vercel:
+
+- **Root Directory**: the repository root (empty), so Vercel reads `vercel.json`.
+  A Root Directory of `web` or `admin`, or the Next.js preset, makes the build
+  fail with "No Next.js version detected".
+- **Framework Preset**: Other. Each service sets its own build.
+- **Environment variables** (Production): `WARMBLY_API_URL=https://api.example.com`
+  and `WARMBLY_APP_URL=https://app.example.com`. The build stops without
+  `WARMBLY_API_URL`. Add `WARMBLY_TURNSTILE_KEY` if sign-in uses Turnstile.
+  When realtime runs on its own host, add `WARMBLY_CSP_CONNECT_ORIGINS=wss://ws.example.com`
+  so the dashboard may open its socket; the build also tries to read it from the
+  API, which works when the VPS is up.
+- **Domains**: add `app.example.com` and `admin.example.com` and point their DNS
+  at Vercel as it shows. Keep `api.`, `ws.`, `track.`, `forms.` and `portal.`
+  on the VPS.
+
+Because the hostnames stay the same, the VPS `.env` needs no change: `APP_URL`
+and the allowed origins already name them. Caddy on the VPS keeps a site block
+for `app.` and `admin.` and logs a failed certificate renewal once their DNS
+points elsewhere; that is harmless.
+
+The build (`deploy/sendwell/vercel-build.sh`) renders `config.js` from those
+variables, the same way the container does at start, and puts the dashboard's
+content security policy in a meta tag, since Vercel cannot send a header
+computed during the build. Changing a variable needs a redeploy.
+
+Preview deployments on `*.vercel.app` load, but the API refuses their origin,
+so sign-in only works on your own domains. The admin panel is only served on
+its `admin.` host.
