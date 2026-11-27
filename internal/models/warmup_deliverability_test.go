@@ -88,8 +88,11 @@ func TestNewWarmupPlacementRate(t *testing.T) {
 	if r := NewWarmupPlacementRate(17, 0, 3); r.Band != WarmupPlacementBandFair {
 		t.Fatalf("85%% is fair: %+v", r)
 	}
-	if r := NewWarmupPlacementRate(15, 0, 5); r.Band != WarmupPlacementBandPoor {
-		t.Fatalf("75%% is poor: %+v", r)
+	if r := NewWarmupPlacementRate(15, 0, 5); r.Band != WarmupPlacementBandFair {
+		t.Fatalf("75%% is fair (Sendwell bands: 70 to 89): %+v", r)
+	}
+	if r := NewWarmupPlacementRate(13, 0, 7); r.Band != WarmupPlacementBandPoor {
+		t.Fatalf("65%% is poor: %+v", r)
 	}
 }
 

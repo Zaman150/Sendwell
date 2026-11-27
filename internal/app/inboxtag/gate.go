@@ -3,6 +3,7 @@ package inboxtag
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -58,4 +59,31 @@ func DraftDecision(r *repository.InboxTagResult) (bool, string) {
 		return false, "a one-line acknowledgement is not worth a draft"
 	}
 	return true, ""
+}
+
+// verdictPoll is how often ShouldDraftAfterTagging looks for the verdict.
+const verdictPoll = 2 * time.Second
+
+// ShouldDraftAfterTagging is ShouldDraft for a message tagging may still be
+// working on: it waits up to wait for the stored verdict before deciding, so a
+// reply is never drafted just because the tagger had not finished.
+func (g *DraftGate) ShouldDraftAfterTagging(ctx context.Context, orgID uuid.UUID, messageID string, wait time.Duration) (bool, string) {
+	if g == nil || g.repo == nil || messageID == "" {
+		return true, ""
+	}
+	deadline := time.Now().Add(wait)
+	for {
+		stored, err := g.repo.GetByMessageID(ctx, orgID, messageID)
+		if err == nil && stored != nil {
+			return DraftDecision(stored)
+		}
+		if time.Now().Add(verdictPoll).After(deadline) {
+			return true, ""
+		}
+		select {
+		case <-ctx.Done():
+			return false, "cancelled while waiting for tagging"
+		case <-time.After(verdictPoll):
+		}
+	}
 }

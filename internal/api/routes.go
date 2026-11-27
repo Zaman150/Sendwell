@@ -12,6 +12,7 @@ import (
 	"github.com/warmbly/warmbly/internal/api/handler"
 	"github.com/warmbly/warmbly/internal/api/handler/grouph"
 	"github.com/warmbly/warmbly/internal/api/middleware"
+	"github.com/warmbly/warmbly/internal/app/delivtools"
 	"github.com/warmbly/warmbly/internal/config"
 	"github.com/warmbly/warmbly/internal/models"
 )
@@ -74,6 +75,8 @@ func Run(
 	r.POST("/api/v1/integrations/inbound/calendly/:secret", h.InboundCalendly)
 	r.POST("/api/v1/integrations/inbound/cal-com/:secret", h.InboundCalCom)
 	r.POST("/api/v1/integrations/inbound/clay/:secret", h.InboundClay)
+	ghlH := handler.NewGHLHandler(h, h.GHLSync)
+	r.POST("/api/v1/integrations/inbound/gohighlevel/:hookId", m.PublicIPRateLimitMiddleware(), ghlH.InboundGHLWebhook)
 	// Generic per-automation inbound trigger: the token in the path is the
 	// credential, resolving to one automation that runs with the JSON body.
 	r.POST("/api/v1/integrations/inbound/automation/:token", h.InboundAutomation)
@@ -364,6 +367,17 @@ func Run(
 	// (health, signed webhooks, OAuth bouncers, worker enroll, the internal API,
 	// and /admin) are NOT versioned and stay at their bare paths.
 	v1 := r.Group("/v1")
+	// Sendwell public deliverability tools: no login, rate limited per IP.
+	dt := handler.NewDelivToolsHandler(delivtools.NewFromEnv())
+	publicTools := v1.Group("/public/tools")
+	publicTools.Use(m.PublicIPRateLimitMiddleware())
+	{
+		publicTools.GET("/config", dt.ToolsConfig)
+		publicTools.POST("/domain-check", dt.DomainCheck)
+		publicTools.POST("/dkim-check", dt.DKIMCheck)
+		publicTools.POST("/blacklist-check", dt.BlacklistCheck)
+		publicTools.POST("/spam-check", dt.SpamCheck)
+	}
 	v1.GET("/campaign-attachments/download/:token", m.PublicIPRateLimitMiddleware(), h.DownloadCampaignAttachment)
 	v1.GET("/realtime/socket/websocket", m.PublicIPRateLimitMiddleware(), h.ProxyWebsocket)
 	v1.POST("/dashboard-image/public", m.PublicIPRateLimitMiddleware(), h.PublicDashboardImage)
@@ -1323,6 +1337,11 @@ func Run(
 				// fixed path wins over the catch-all.
 				unibox.GET("/thread/labels", m.RequireAccess(models.PermAccessUnibox, models.APIPermReadUnibox), h.GetUniboxThreadLabels)
 				unibox.PUT("/thread/labels", m.RequireAccess(models.PermAccessUnibox, models.APIPermWriteUnibox), h.SetUniboxThreadLabels)
+				// Sendwell Board and Triage: categories, intent chips, correcting a category, starring.
+				unibox.GET("/triage/categories", m.RequireAccess(models.PermAccessUnibox, models.APIPermReadUnibox), h.GetTriageCategories)
+				unibox.POST("/triage/insights", m.RequireAccess(models.PermAccessUnibox, models.APIPermReadUnibox), h.GetTriageInsights)
+				unibox.PUT("/thread/category", m.RequireAccess(models.PermAccessUnibox, models.APIPermWriteUnibox), h.SetThreadCategory)
+				unibox.POST("/thread/star", m.RequireAccess(models.PermAccessUnibox, models.APIPermWriteUnibox), h.ToggleThreadStar)
 
 				unibox.PATCH("/seen", m.RequireAccess(models.PermAccessUnibox, models.APIPermWriteUnibox), h.UniboxMarkSeen)
 				unibox.PATCH("/folder", m.RequireAccess(models.PermAccessUnibox, models.APIPermWriteUnibox), h.UniboxMoveFolder)
@@ -1549,6 +1568,12 @@ func Run(
 			{
 				read := m.RequireAnyAccess(models.APIPermIntegrations, models.PermManageSettings, models.PermUseIntegrations)
 				write := m.RequireAccess(models.PermManageSettings, models.APIPermIntegrations)
+				// Sendwell HighLevel sync; settings carry the inbound secret, so reading them needs the write gate.
+				integrations.GET("/gohighlevel/settings", write, ghlH.GetGHLSettings)
+				integrations.PUT("/gohighlevel/settings", write, ghlH.UpdateGHLSettings)
+				integrations.POST("/gohighlevel/test", write, ghlH.TestGHLConnection)
+				integrations.GET("/gohighlevel/pipelines", write, ghlH.ListGHLPipelines)
+				integrations.GET("/gohighlevel/pushes", read, ghlH.ListGHLPushes)
 				operate := m.RequireAccess(models.PermUseIntegrations, models.APIPermIntegrations)
 
 				integrations.GET("/catalog", read, h.ListIntegrationCatalog)

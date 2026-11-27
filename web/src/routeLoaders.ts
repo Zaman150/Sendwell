@@ -107,6 +107,7 @@ import { toolMigrationProvidersQuery, toolMigrationsQuery } from "./lib/api/hook
 import { supabaseSourcesQuery } from "@/sendwell/supabase/api";
 import { complianceQuery } from "@/sendwell/compliance/api";
 import { icpQuery, outboxQuery } from "@/sendwell/leadgen/api";
+import { ghlSettingsQuery } from "@/sendwell/ghl/api";
 
 // Declaring `params` here would become every route's inferred params; the router passes it anyway.
 export interface PageLoaderContext {
@@ -546,3 +547,4 @@ export const agencyBillingLoader = agencyPage((qc, id) => [
 export const complianceLoader = pageLoader((qc) => [can("VIEW_CAMPAIGNS") && qc.prefetchQuery(complianceQuery)]);
 export const icpLoader = pageLoader((qc) => [can("VIEW_CAMPAIGNS") && qc.prefetchQuery(icpQuery)]);
 export const outboxLoader = pageLoader((qc) => [can("VIEW_CAMPAIGNS") && qc.prefetchQuery(outboxQuery)]);
+export const ghlLoader = pageLoader((qc) => [can("MANAGE_SETTINGS") && qc.prefetchQuery(ghlSettingsQuery)]);

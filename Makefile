@@ -559,9 +559,9 @@ CREDENTIALS_KEY_DEV := 0123456789abcdef0123456789abcdef0123456789abcdef012345678
 # CODEC_PROVIDER=json: the worker command/result envelopes carry `any`
 # bodies that Avro cannot serialize, so worker messaging only works on the
 # JSON codec. tracking-events stays Avro (dedicated Avrov2 path).
-# AI provider for dev. Off by default (no provider => the assistant returns a
-# clean 503). Pick a backend with AI_PROVIDER and supply a key + model; the preset
-# fills in the base URL. AI_PROVIDER=ollama runs a free local model with no key.
+# AI provider for dev. With no provider and no key, Sendwell uses a local Ollama
+# (http://localhost:11434). Pick a backend with AI_PROVIDER and supply a key + model;
+# the preset fills in the base URL. AI_PROVIDER=ollama runs a free local model with no key.
 #   make backend AI_PROVIDER=ollama                                    # free, local, no key
 #   make backend AI_PROVIDER=openrouter AI_KEY=sk-or-... AI_MODEL=deepseek/deepseek-chat
 #   make backend AI_PROVIDER=groq AI_KEY=gsk_... AI_MODEL=openai/gpt-oss-20b

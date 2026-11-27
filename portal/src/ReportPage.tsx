@@ -451,7 +451,7 @@ function Replies({ rows, snippets }: { rows: NonNullable<ReportView["replies"]>;
             {rows.map((r, i) => (
                 <li key={`${r.email}-${r.replied_at}-${i}`} className="wr-reply">
                     <div className="wr-reply-top">
-                        <span className="wr-reply-from">{r.name || r.email}</span>
+                        <span className="wr-reply-from">{r.name || r.email || "A lead"}</span>
                         {r.name && <span className="wr-muted wr-reply-email">{r.email}</span>}
                         <span className={`wr-chip is-${Object.hasOwn(CLASS_LABEL, r.classification) ? r.classification : "unknown"}`}>
                             {CLASS_LABEL[r.classification] ?? r.classification}

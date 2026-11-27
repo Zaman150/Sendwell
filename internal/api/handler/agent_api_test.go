@@ -95,13 +95,16 @@ func mcpTestHandler() *Handler {
 	return &Handler{AITools: r}
 }
 
+// mcpTestOrg is one workspace for every mcpCall, so a confirmation token from one call is valid in the next.
+var mcpTestOrg = uuid.New()
+
 func mcpCall(t *testing.T, h *Handler, name, args string) map[string]any {
 	t.Helper()
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
 	c.Request = httptest.NewRequest(http.MethodPost, "/v1/mcp", nil)
 	params, _ := json.Marshal(map[string]any{"name": name, "arguments": json.RawMessage(args)})
-	h.mcpToolCall(c, aitools.Invocation{OrgID: uuid.New(), IsAPIKey: true, APIPerms: ^uint64(0)}, jsonRPCRequest{ID: json.RawMessage(`1`), Params: params})
+	h.mcpToolCall(c, aitools.Invocation{OrgID: mcpTestOrg, IsAPIKey: true, APIPerms: ^uint64(0)}, jsonRPCRequest{ID: json.RawMessage(`1`), Params: params})
 	var out map[string]any
 	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
@@ -132,7 +135,12 @@ func TestMCPListsCoreToolsAndReachesTheRestThroughDiscovery(t *testing.T) {
 	if !strings.Contains(text, "create_deal") || strings.Contains(text, "send_reply") {
 		t.Fatalf("find_tools = %s", text)
 	}
-	ran := mcpCall(t, h, mcpCallTool, `{"name":"create_deal","arguments":{"title":"x"}}`)
+	asked := mcpCall(t, h, mcpCallTool, `{"name":"create_deal","arguments":{"title":"x"}}`)
+	askedText := asked["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"].(string)
+	if !strings.Contains(askedText, "Confirmation needed") {
+		t.Fatalf("a write ran without confirmation: %v", asked)
+	}
+	ran := mcpCall(t, h, mcpCallTool, `{"name":"create_deal","arguments":{"title":"x","confirm":"`+confirmToken(t, askedText)+`"}}`)
 	if got := ran["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"]; got != `ran {"title":"x"}` {
 		t.Fatalf("call_tool = %v", ran)
 	}

@@ -27,7 +27,8 @@ import (
 
 // draftTimeout bounds the whole draft (thread fetch + one completion) on the
 // detached background context.
-const draftTimeout = 45 * time.Second
+// draftTimeout covers waiting for tagging and a local model on a CPU.
+const draftTimeout = 150 * time.Second
 
 // maxThreadMessages caps how much thread history grounds the draft.
 const maxThreadMessages = 20
@@ -75,7 +76,7 @@ type Service interface {
 // DraftGate answers whether an inbound message is worth a paid draft, from
 // its stored classification, and says why when it is not.
 type DraftGate interface {
-	ShouldDraft(ctx context.Context, orgID uuid.UUID, messageID string) (bool, string)
+	ShouldDraftAfterTagging(ctx context.Context, orgID uuid.UUID, messageID string, wait time.Duration) (bool, string)
 }
 
 type service struct {
@@ -168,10 +169,14 @@ func (s *service) draft(ctx context.Context, r models.InboxAgentReply) {
 	if !replyclassify.WorthModeling(replyclassify.Input{BodyText: replyText}) {
 		return
 	}
+	if skip, why := neverDraft(r.IntentClass, r.Subject, replyText); skip {
+		log.Debug().Str("thread_id", r.ThreadID).Str("reason", why).Msg("inbox agent: no draft for this reply")
+		return
+	}
 	// The classifier's verdict, when the message has one: nothing spent
 	// answering "no thanks", "please remove me" or a threat to sue.
 	if s.gate != nil {
-		if ok, why := s.gate.ShouldDraft(ctx, r.OrganizationID, r.InReplyTo); !ok {
+		if ok, why := s.gate.ShouldDraftAfterTagging(ctx, r.OrganizationID, r.InReplyTo, taggingWait); !ok {
 			log.Debug().Str("thread_id", r.ThreadID).Str("reason", why).Msg("inbox agent: draft skipped on the classifier's verdict")
 			return
 		}

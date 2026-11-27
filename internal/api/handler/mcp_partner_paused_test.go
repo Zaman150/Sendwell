@@ -48,6 +48,10 @@ func TestMCPRefusesWriteToolsInAPausedWorkspace(t *testing.T) {
 	call := func(name string, args map[string]any) rpcReply {
 		args["organization_id"] = w.client.String()
 		_, got := w.rpc(t, "", "tools/call", map[string]any{"name": name, "arguments": args})
+		if got.Error == nil && len(got.Result.Content) > 0 && strings.Contains(got.Result.Content[0].Text, "Confirmation needed") {
+			args["confirm"] = confirmToken(t, got.Result.Content[0].Text)
+			_, got = w.rpc(t, "", "tools/call", map[string]any{"name": name, "arguments": args})
+		}
 		return got
 	}
 	if got := call("rename_campaign", map[string]any{}); got.Error != nil || w.writes != 1 {

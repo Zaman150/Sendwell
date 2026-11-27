@@ -17,7 +17,7 @@ import { checkPermission, isAccessRestricted } from '@/hooks/usePermission'
 import { checkWorkspaceWritable, showWorkspaceReadOnly } from '@/hooks/useWorkspaceWritable'
 import { shortcutAction, type ShortcutActions } from '@/hooks/useShortcutActions'
 
-export type ShortcutGroupId = 'navigation' | 'list' | 'actions' | 'assistant'
+export type ShortcutGroupId = 'navigation' | 'list' | 'inbox' | 'actions' | 'assistant'
 
 export interface ShortcutRow {
   /** As shown in the modal. */
@@ -30,7 +30,7 @@ export interface ShortcutRow {
   available?: () => boolean
 }
 
-type Ctx = { navigate: ReturnType<typeof useNavigate> }
+type Ctx = { navigate: ReturnType<typeof useNavigate>; event?: KeyboardEvent }
 
 export interface GlobalShortcut extends ShortcutRow {
   /** Single-press form. */
@@ -170,6 +170,15 @@ export const globalShortcuts: GlobalShortcut[] = [
     run: () => shortcutAction('listEdge')?.('last'),
   },
   {
+    // Ahead of the list's Enter: only Triage provides it, and there Enter decides.
+    keys: ['Enter'],
+    description: 'Accept the suggestion, or go to the next reply',
+    group: 'inbox',
+    needs: 'triageAccept',
+    match: (e) => !mod(e) && !e.altKey && e.key === 'Enter' && !onAControl(e.target),
+    run: () => shortcutAction('triageAccept')?.(),
+  },
+  {
     keys: ['Enter'],
     description: 'Open selected item',
     group: 'list',
@@ -208,6 +217,50 @@ export const globalShortcuts: GlobalShortcut[] = [
     needs: 'labelThread',
     match: plain('c'),
     run: () => shortcutAction('labelThread')?.(),
+  },
+
+  // ── Inbox triage: the open conversation, or the focused Board / Triage card ──
+  {
+    keys: ['s'],
+    description: 'Star / unstar the conversation',
+    group: 'inbox',
+    needs: 'toggleStar',
+    match: plain('s'),
+    run: () => shortcutAction('toggleStar')?.(),
+  },
+  {
+    keys: ['t'],
+    description: 'Correct the category',
+    group: 'inbox',
+    needs: 'correctCategory',
+    match: plain('t'),
+    run: () => shortcutAction('correctCategory')?.(),
+  },
+  {
+    keys: ['1-6'],
+    description: 'Set the category (Board, Triage)',
+    group: 'inbox',
+    needs: 'setCategory',
+    match: (e) => !mod(e) && !e.altKey && !e.shiftKey && /^[1-6]$/.test(typeof e.key === 'string' ? e.key : ''),
+    run: ({ event }) => {
+      if (event) shortcutAction('setCategory')?.(event.key)
+    },
+  },
+  {
+    keys: ['h'],
+    description: 'Previous column (Board)',
+    group: 'inbox',
+    needs: 'boardColumn',
+    match: plain('h'),
+    run: () => shortcutAction('boardColumn')?.(-1),
+  },
+  {
+    keys: ['l'],
+    description: 'Next column (Board)',
+    group: 'inbox',
+    needs: 'boardColumn',
+    match: plain('l'),
+    run: () => shortcutAction('boardColumn')?.(1),
   },
 
   // ── Actions ───────────────────────────────────────────────────────────────
@@ -377,6 +430,7 @@ export function dispatchPanelShortcut(e: ReactKeyboardEvent, ctx: PanelCtx): boo
 export const shortcutGroupTitles: Record<ShortcutGroupId, string> = {
   navigation: 'Navigation',
   list: 'Lists',
+  inbox: 'Inbox',
   actions: 'Actions',
   assistant: 'Remie',
 }
@@ -412,7 +466,7 @@ export function useKeyboardShortcuts() {
 
       const key = keyOf(event)
       if (!key) return
-      const ctx = { navigate }
+      const ctx = { navigate, event }
 
       // Escape always abandons a half-typed sequence, typing or not.
       if (key === 'escape' && keySequence.length > 0) clearSequence()

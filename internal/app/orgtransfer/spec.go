@@ -796,6 +796,22 @@ var Tables = []Table{
 		Note:          "Supabase lead sync bindings. The destination reads the table from the start with its own SUPABASE_URL and key; the dedupe keeps contacts already imported.",
 	},
 	{
+		Name: "ghl_settings", Group: models.OrgDataGroupAutomations,
+		Scope: scopeOrg,
+		Secrets: []SecretColumn{
+			{Column: "token_encrypted", Domain: KeyDomainOrgDEK},
+			{Column: "inbound_secret_encrypted", Domain: KeyDomainOrgDEK, Digest: "inbound_secret_digest"},
+		},
+		ResetOnImport: []string{"inbound_hook_id", "last_error", "last_pushed_at"},
+		Note:          "HighLevel sync settings and token. The inbound webhook gets a new URL on the destination, so the HighLevel workflow needs the new one.",
+	},
+	{
+		Name: "ghl_pushes", Group: models.OrgDataGroupAutomations,
+		Scope:         scopeOrg,
+		ResetOnImport: []string{"claimed_until"},
+		Note:          "Which contacts were already pushed to HighLevel, so the destination never opens a second opportunity for them.",
+	},
+	{
 		Name: "salesforce_import_sources", Group: models.OrgDataGroupAutomations,
 		Scope:         scopeOrg,
 		ResetOnImport: []string{"status", "last_run_at", "last_result", "last_error"},
@@ -1187,6 +1203,8 @@ var Tables = []Table{
 // with the reason. Kept as data so the docs page and the coverage test both
 // read from one list instead of restating it.
 var ExcludedTables = map[string]string{
+	"sender_health":                    "Derived hourly from verified warmup deliveries on this instance; the destination rebuilds it.",
+	"sender_health_history":            "Derived hourly from verified warmup deliveries on this instance; the destination rebuilds it.",
 	"store_accounts":                   "Bought through this instance's GraphKit partner account and billed from this instance's ledger; the purchase cannot move with an archive. The connected mailboxes travel, and a domain leaves through transfer-out.",
 	"store_quotes":                     "Bought through this instance's GraphKit partner account and billed from this instance's ledger; the purchase cannot move with an archive. The connected mailboxes travel, and a domain leaves through transfer-out.",
 	"store_graphkit_connection":        "The instance's own GraphKit connection, not workspace data; its secrets are sealed under this instance's key.",

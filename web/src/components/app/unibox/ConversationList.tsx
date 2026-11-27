@@ -115,6 +115,8 @@ interface ConversationListProps {
   onSearchAllMail?: () => void;
   /** Opens the mobile view switcher; the rail is hidden below lg. */
   onOpenScopeSheet?: () => void;
+  /** List | Board | Triage, shown in the title row. */
+  viewSwitch?: React.ReactNode;
 }
 
 export function ConversationList({
@@ -127,6 +129,7 @@ export function ConversationList({
   setSearch,
   onSearchAllMail,
   onOpenScopeSheet,
+  viewSwitch,
 }: ConversationListProps) {
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const readOnly = useScopeReadOnly("ACCESS_UNIBOX");
@@ -620,37 +623,41 @@ export function ConversationList({
       </div>
 
       <div className="px-3 pb-2 shrink-0 border-b border-slate-200">
-        <div className="h-8 px-2.5 rounded-md bg-slate-100/80 flex items-center gap-2 focus-within:bg-white focus-within:ring-1 focus-within:ring-sky-300 transition-[background-color,box-shadow]">
-          <SearchIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <input
-            ref={searchRef}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            // Escape gives the keyboard back to the list instead of bubbling up
-            // to the global dispatcher, which ignores keys typed into an input.
-            onKeyDown={(e) => {
-              if (e.key === "Escape") e.currentTarget.blur();
-            }}
-            // The box searches people, subject and message body, and naming
-            // that is the difference between it looking broken and looking
-            // useful: nobody tries an address in a box labelled "Search inbox".
-            placeholder={`Search ${scopeLabel.toLowerCase()}: name, address, or any word`}
-            title={'Searches the sender, recipients, subject and message body. "quoted phrases", OR and -exclude work.'}
-            className="flex-1 min-w-0 h-full bg-transparent text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none"
-          />
-          {search ? (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              className="text-[11px] text-slate-400 hover:text-slate-700 shrink-0"
-            >
-              Clear
-            </button>
-          ) : (
-            <kbd className="hidden md:inline-flex h-4 px-1 items-center rounded border border-slate-200 bg-white text-[10px] text-slate-400 font-mono shrink-0">
-              /
-            </kbd>
-          )}
+        {/* The view switch lives beside search: the header row is full at the list pane's width. */}
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0 h-8 px-2.5 rounded-md bg-slate-100/80 flex items-center gap-2 focus-within:bg-white focus-within:ring-1 focus-within:ring-sky-300 transition-[background-color,box-shadow]">
+            <SearchIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <input
+              ref={searchRef}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              // Escape gives the keyboard back to the list instead of bubbling up
+              // to the global dispatcher, which ignores keys typed into an input.
+              onKeyDown={(e) => {
+                if (e.key === "Escape") e.currentTarget.blur();
+              }}
+              // The box searches people, subject and message body, and naming
+              // that is the difference between it looking broken and looking
+              // useful: nobody tries an address in a box labelled "Search inbox".
+              placeholder={`Search ${scopeLabel.toLowerCase()}: name, address, or any word`}
+              title={'Searches the sender, recipients, subject and message body. "quoted phrases", OR and -exclude work.'}
+              className="flex-1 min-w-0 h-full bg-transparent text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none"
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="text-[11px] text-slate-400 hover:text-slate-700 shrink-0"
+              >
+                Clear
+              </button>
+            ) : (
+              <kbd className="hidden md:inline-flex h-4 px-1 items-center rounded border border-slate-200 bg-white text-[10px] text-slate-400 font-mono shrink-0">
+                /
+              </kbd>
+            )}
+          </div>
+          {viewSwitch}
         </div>
         <UniboxFilterChips
           params={params}

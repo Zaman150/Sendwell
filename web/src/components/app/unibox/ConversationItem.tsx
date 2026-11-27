@@ -49,6 +49,8 @@ import { cn, labelInk } from "@/lib/utils";
 import { nameFromAddr } from "@/lib/helper/emailAddress";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useScopeReadOnly } from "@/hooks/usePermission";
+import { useThreadInsights } from "@/sendwell/inbox/useTriage";
+import { IntentChips } from "@/sendwell/inbox/TriageParts";
 
 function relative(d: Date): string {
   const diff = Date.now() - d.getTime();
@@ -131,6 +133,9 @@ export function ConversationItem({
 
   const messageCount = email.message_count ?? 1;
   const labels = email.labels ?? [];
+  // Intent chips ("Wants a call"), batched across the rows on screen; the
+  // newest message's time re-reads them when a reply lands.
+  const chips = useThreadInsights(threadId, date.getTime()).data ?? [];
 
   // A teammate already has this conversation open (or is replying):
   // surface it on the row so nobody double-handles the same email.
@@ -306,9 +311,15 @@ export function ConversationItem({
           <span className="text-[11.5px] text-slate-400 truncate min-w-0">
             {preview || "(no preview)"}
           </span>
+          {chips.length > 0 && (
+            <IntentChips chips={chips} max={1} className="ml-auto shrink-0 flex-nowrap" />
+          )}
           {showMailbox && (
             <span
-              className="ml-auto shrink-0 max-w-[40%] truncate text-[10.5px] text-slate-300 group-hover:text-slate-400 transition-colors"
+              className={cn(
+                "shrink-0 max-w-[40%] truncate text-[10.5px] text-slate-300 group-hover:text-slate-400 transition-colors",
+                chips.length === 0 && "ml-auto",
+              )}
               title={mailbox.email}
             >
               {mailbox.email}

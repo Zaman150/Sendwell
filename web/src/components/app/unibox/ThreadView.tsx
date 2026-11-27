@@ -68,6 +68,8 @@ import {
 import type UniboxEmail from "@/lib/api/models/app/unibox/UniboxEmail";
 import type UniboxScheduledItem from "@/lib/api/models/app/unibox/UniboxScheduled";
 import type { UniboxThreadMessage } from "@/lib/api/models/app/unibox/UniboxThread";
+import { useThreadInsights, useToggleStar } from "@/sendwell/inbox/useTriage";
+import { CategoryMenu, IntentChips, StarButton } from "@/sendwell/inbox/TriageParts";
 
 interface ThreadViewProps {
   threadId: string;
@@ -139,6 +141,9 @@ export function ThreadView({ threadId, emailId, onClose }: ThreadViewProps) {
   // Conversation labels (read for the header chips; the menu writes).
   const threadLabels = useThreadLabels(threadId);
   const [labelMenuOpen, setLabelMenuOpen] = React.useState(false);
+  // `t` opens "Correct category"; `s` stars. Both act on this conversation.
+  const [categoryMenuOpen, setCategoryMenuOpen] = React.useState(false);
+  const toggleStar = useToggleStar();
 
   // Desktop visibility is remembered; mobile drawers start closed.
   const isWide = useMediaQuery(LG_QUERY);
@@ -165,7 +170,15 @@ export function ThreadView({ threadId, emailId, onClose }: ThreadViewProps) {
   // `c` labels the open conversation. The key itself is declared in the global
   // shortcut registry; registering the action here is what makes the row live
   // (and shown in the `?` modal) only while a thread is actually open.
-  useShortcutActions(readOnly ? {} : { labelThread: () => setLabelMenuOpen(true) });
+  useShortcutActions(
+    readOnly
+      ? {}
+      : {
+          labelThread: () => setLabelMenuOpen(true),
+          toggleStar: () => toggleStar.mutate({ threadId }),
+          correctCategory: () => setCategoryMenuOpen(true),
+        },
+  );
 
   // Composer is opt-in. Default: no reply UI mounted. The user has
   // to click Reply (per-message or the footer CTA) before any blank
@@ -299,6 +312,9 @@ export function ThreadView({ threadId, emailId, onClose }: ThreadViewProps) {
   // let a thread re-render reset the reply composer; keep it memoised, and
   // above the early returns below so the hook order stays fixed.
   const messages = React.useMemo(() => (q.data?.data ?? []).map(toUniboxEmail), [q.data]);
+  // Intent chips for the header, keyed like the list row's so the two share a read.
+  const lastMessageAt = messages.length ? messages[messages.length - 1].date.getTime() : undefined;
+  const insights = useThreadInsights(threadId, lastMessageAt);
   // A forward never falls back: it would send a different message. With no
   // target the Reply/Forward bar shows instead of an empty composer slot.
   const replyTarget = replyState
@@ -431,6 +447,7 @@ export function ThreadView({ threadId, emailId, onClose }: ThreadViewProps) {
                 ))}
               </span>
             )}
+            <IntentChips chips={insights.data} max={3} className="ml-1" />
             <ResourceViewers resource={`thread:${threadId}`} className="shrink-0 ml-1" />
           </div>
         </div>
@@ -445,6 +462,13 @@ export function ThreadView({ threadId, emailId, onClose }: ThreadViewProps) {
           )
         ) : (
         <div className="flex flex-wrap items-center gap-0.5 shrink-0">
+          <StarButton threadId={threadId} labels={threadLabels.data} />
+          <CategoryMenu
+            threadId={threadId}
+            labels={threadLabels.data}
+            open={categoryMenuOpen}
+            onOpenChange={setCategoryMenuOpen}
+          />
           <ThreadLabelMenu
             threadId={threadId}
             open={labelMenuOpen}

@@ -3,6 +3,9 @@ const KEYS: { keys: string[]; label: string }[] = [
     { keys: ["J", "K"], label: "move" },
     { keys: ["E"], label: "archive" },
     { keys: ["C"], label: "label" },
+    { keys: ["S"], label: "star" },
+    { keys: ["T"], label: "correct category" },
+    { keys: ["1-6"], label: "set category (Board, Triage)" },
     { keys: ["X"], label: "select" },
     { keys: ["/"], label: "search" },
 ];
@@ -19,7 +22,7 @@ export function ShortcutLegend() {
                                 {k}
                             </kbd>
                         ))}
-                        <span className="ml-1">{label}</span>
+                        <span className="ml-1 truncate">{label}</span>
                     </li>
                 ))}
             </ul>

@@ -44,6 +44,8 @@ func buildView(rep *models.ClientReport, rng models.ClientReportRange, from, to,
 			if !rep.ShowReplySnippets {
 				r.Snippet = ""
 			}
+			// Sendwell: a shared report never names the lead or shows their address or subject.
+			r.Name, r.Email, r.Subject = "", "", ""
 			v.Replies = append(v.Replies, r)
 		}
 	}

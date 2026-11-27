@@ -117,6 +117,7 @@ export const dashboardPages = {
     supabaseLeads: () => import("./sendwell/supabase/SupabaseSyncPage"),
     compliance: () => import("./sendwell/compliance/CompliancePage"),
     icp: () => import("./sendwell/leadgen/ICPPage"),
+    gohighlevel: () => import("./sendwell/ghl/GHLPage"),
     outbox: () => import("./sendwell/leadgen/OutboxPage"),
     connections: () => import("./app/app/settings/connections/page"),
     data: () => import("./app/app/settings/data/page"),
@@ -276,6 +277,12 @@ const standalone = <TPath extends string>(path: TPath, load: () => Promise<{ def
 const selectOrgRoute = standalone("select-org", () => import("./app/select-org/page"), "Select workspace");
 const inviteRoute = standalone("invite", () => import("./app/invite/page"), "Join workspace");
 const connectRoute = standalone("connect", () => import("./app/connect/page"), "Connect");
+// Sendwell public deliverability tools: no login.
+const toolsIndexRoute = standalone("tools", () => import("./sendwell/tools/ToolsIndexPage"), "Free deliverability tools");
+const toolsDomainRoute = standalone("tools/domain-check", () => import("./sendwell/tools/DomainCheckPage"), "Domain check");
+const toolsDkimRoute = standalone("tools/dkim-check", () => import("./sendwell/tools/DkimCheckPage"), "DKIM check");
+const toolsBlacklistRoute = standalone("tools/blacklist-check", () => import("./sendwell/tools/BlacklistCheckPage"), "Blacklist check");
+const toolsSpamRoute = standalone("tools/spam-check", () => import("./sendwell/tools/SpamCheckPage"), "Spam check");
 // Where `warmbly auth login` sends the browser to approve its code.
 const cliRoute = standalone("cli", () => import("./app/cli/page"), "Authorize CLI");
 // Where a "confirm it is you" provider window reports back to the dashboard tab.
@@ -468,6 +475,7 @@ const settingsChildren = [
     dash(settingsRoute, "supabase", dashboardPages.supabaseLeads, "Supabase leads", loaders.supabaseLeadsLoader),
     dash(settingsRoute, "compliance", dashboardPages.compliance, "Compliance", loaders.complianceLoader),
     dash(settingsRoute, "ideal-customer", dashboardPages.icp, "Ideal customer", loaders.icpLoader),
+    dash(settingsRoute, "gohighlevel", dashboardPages.gohighlevel, "HighLevel", loaders.ghlLoader),
     dash(settingsRoute, "connections", dashboardPages.connections, "Connections"),
     dash(settingsRoute, "data", dashboardPages.data, "Data"),
     dash(settingsRoute, "migrate", dashboardPages.migrate, "Migrate from another tool", loaders.migrateLoader),
@@ -515,6 +523,11 @@ const teamLegacy = forward(appRoute, "team", "/app/settings/members");
 
 const routeTree = rootRoute.addChildren([
     indexRoute,
+    toolsIndexRoute,
+    toolsDomainRoute,
+    toolsDkimRoute,
+    toolsBlacklistRoute,
+    toolsSpamRoute,
     authRoute.addChildren([
         registerRoute.addChildren([registerIndex, registerConfirm]),
         loginRoute.addChildren([loginIndex, loginConfirm]),

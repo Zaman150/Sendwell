@@ -4,6 +4,32 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 8: FoxReach parity
+
+- **Local AI.** With no `AI_PROVIDER` and no key, AI runs on a local Ollama;
+  `AI_FALLBACK_*` adds a hosted model used when the local one fails.
+- **Inbox.** Board and Triage views, intent chips, star (S), correct category
+  (T, or 1 to 6); a correction also corrects the stored classification and clears "Needs review".
+  AI drafts are never written for opt-outs, auto-replies, out-of-office or
+  bounces, and wait for tagging instead of drafting before it.
+- **Tracking.** New campaigns start with open tracking off, and the open pixel
+  is never in a contact's first email.
+- **Sender health.** One score (7-day inbox rate at the big three), refreshed
+  hourly; bands green 90+, amber 70 to 89, red below 70, "building data" under
+  20 emails; email and Slack alert after a drop of 10+ points below 70
+  (migration `000428`).
+- **MCP.** Every write tool asks for confirmation with a one-time token, after
+  its arguments pass the tool's schema.
+- **AI benchmark.** `scripts/sendwell/ai-bench.sh` times an Ollama model on
+  tagging and drafting on the server that will run it.
+- **GoHighLevel.** Interested replies become HighLevel contacts with tags and
+  an opportunity; a HighLevel workflow webhook enrols contacts into a campaign
+  (migration `000429`).
+- **Deliverability tools.** Public, rate-limited domain, DKIM, blocklist and
+  spam-score pages.
+- **Client reports.** Shared reports never show lead names, addresses or
+  subjects.
+
 ## Phase 7: lead generation
 
 - **Ideal customer.** Settings > Ideal customer (`/v1/icp`), drafted from the

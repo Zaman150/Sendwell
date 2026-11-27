@@ -98,3 +98,9 @@ func TestPreSendCheckUsesWorkspaceRules(t *testing.T) {
 		t.Fatalf("held %v (findings %v)", spy.held, bad)
 	}
 }
+
+func TestNoPixelInFirstEmail(t *testing.T) {
+	if openPixelAllowed(true) || !openPixelAllowed(false) {
+		t.Fatal("pixel rule")
+	}
+}

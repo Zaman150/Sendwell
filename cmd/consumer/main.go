@@ -29,6 +29,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/credits"
 	"github.com/warmbly/warmbly/internal/app/crmmode"
 	"github.com/warmbly/warmbly/internal/app/feature"
+	"github.com/warmbly/warmbly/internal/app/ghl"
 	"github.com/warmbly/warmbly/internal/app/hubspot"
 	"github.com/warmbly/warmbly/internal/app/inboxagent"
 	"github.com/warmbly/warmbly/internal/app/inboxtag"
@@ -298,7 +299,7 @@ func main() {
 	aiSearchC := generation.SearchFromConfig(cfg.Lookup(ctx))
 	// Provider selection mirrors the backend: AI_PROVIDER preset + AI_* vars.
 	if cfgAI, rerr := generation.Resolve(generation.ProviderSettings{
-		Provider:   cfg.GetStringOptional(ctx, "AI_PROVIDER", "ai_provider", ""),
+		Provider:   generation.DefaultProviderName(cfg.GetStringOptional(ctx, "AI_PROVIDER", "ai_provider", ""), cfg.GetSecretOptional(ctx, "AI_API_KEY", "ai_api_key", "")),
 		APIKey:     cfg.GetSecretOptional(ctx, "AI_API_KEY", "ai_api_key", ""),
 		BaseURL:    cfg.GetStringOptional(ctx, "AI_BASE_URL", "ai_base_url", ""),
 		Model:      cfg.GetStringOptional(ctx, "AI_MODEL", "ai_model", ""),
@@ -311,6 +312,7 @@ func main() {
 	} else if p, perr := generation.NewProvider(cfgAI); perr == nil {
 		aiProviderC = p
 	}
+	aiProviderC = generation.FallbackFromEnv(aiProviderC, aiSearchC, os.Getenv)
 	integrationServiceC.SetAI(aiProviderC, creditServiceC)
 	integrationServiceC.SetAISearch(aiSearchC)
 	// One TypeSafe client for every typed judgment in this process. Nil when
@@ -391,6 +393,10 @@ func main() {
 	crmModes := crmmode.New(repository.NewCRMProviderRepository(primaryDB.Pool), integrationServiceC, hubspotService, pipedriveService)
 	webhookService.WireRecordSink(hubspotService.OnEvent)
 	webhookService.WireRecordSink(pipedriveService.OnEvent)
+	// Sendwell HighLevel sync: replies are classified here, so the push hooks in here too.
+	ghlC := ghl.New(ghl.Deps{Repo: repository.NewGHLRepository(primaryDB.Pool), Sealer: ghl.CipherSealer(cipherService),
+		API: ghl.NewClient(""), PublicURL: config.BackendPublicURL()})
+	webhookService.WireRecordSink(ghlC.OnEvent)
 	advancedService.WireCRMOutbox(crmModes)
 	integrationServiceC.SetCRMModeCheck(crmModes.Mode)
 	go hubspotService.RunDrainer(ctx)

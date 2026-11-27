@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { domainChecks, mailboxState, providerLabel, summarize } from "./mailboxMath";
+import { domainChecks, healthBand, mailboxState, providerLabel, summarize } from "./mailboxMath";
 
 const box = (over: object = {}) => ({ status: "active", auth_state: "passing", campaign_limit: 50, warmup_base: 10, ...over }) as never;
 
@@ -36,5 +36,11 @@ describe("mailboxMath", () => {
         expect(providerLabel({ provider: "gmail" })).toBe("Google Workspace");
         expect(providerLabel({ provider: "outlook" })).toBe("Microsoft 365");
         expect(providerLabel({ provider: "smtp_imap", mail_host: "other" })).toBe("SMTP / IMAP");
+    });
+});
+
+describe("healthBand", () => {
+    it("uses the sender health bands", () => {
+        expect([null, 95, 90, 89, 70, 69].map(healthBand)).toEqual(["building", "green", "green", "amber", "amber", "red"]);
     });
 });

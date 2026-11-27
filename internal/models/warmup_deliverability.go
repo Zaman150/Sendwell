@@ -36,7 +36,7 @@ const (
 	WarmupPlacementWindowDays = 7
 	WarmupPlacementMinSample  = 20
 	WarmupPlacementGoodRate   = 90.0
-	WarmupPlacementFairRate   = 80.0
+	WarmupPlacementFairRate   = 70.0
 	// WarmupUnconfirmedAfterHours is how long a sent warmup email may go
 	// unseen by its recipient before it counts as unconfirmed.
 	WarmupUnconfirmedAfterHours = 24

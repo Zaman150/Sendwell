@@ -9,9 +9,11 @@ package handler
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
@@ -131,7 +133,7 @@ func mcpCallParams(c *gin.Context, req jsonRPCRequest) (mcpCallRequest, bool) {
 
 const mcpInstructions = `
 
-Using this server: tools/list shows the core tools. find_tools searches every other Sendwell tool you may use and returns its input schema; run one with call_tool. search_docs and read_doc answer how a feature works. find_api, describe_api, api_read and api_write reach every documented API endpoint your credential allows. Nothing here sends mail: draft with draft_reply and send from Sendwell.`
+Using this server: tools/list shows the core tools. find_tools searches every other Sendwell tool you may use and returns its input schema; run one with call_tool. search_docs and read_doc answer how a feature works. find_api, describe_api, api_read and api_write reach every documented API endpoint your credential allows. Nothing here sends mail: draft with draft_reply and send from Sendwell. A tool that changes data does not run on the first call: it returns what it would do and a confirmation token; show that to the person, and only with their approval call it again with the same arguments plus "confirm".`
 
 // mcpListAll reports whether the client asked for every tool rather than the core set.
 func mcpListAll(c *gin.Context) bool {
@@ -276,6 +278,22 @@ func (h *Handler) mcpRunTool(c *gin.Context, inv aitools.Invocation, req jsonRPC
 				c.JSON(http.StatusOK, rpcError(req.ID, -32000, xerr.Message))
 				return
 			}
+			// Sendwell: a write runs only on a second call carrying the confirmation token.
+			canonical, token, cerr := splitConfirm(params.Arguments)
+			if cerr != nil {
+				c.JSON(http.StatusOK, rpcError(req.ID, -32602, "arguments must be a JSON object"))
+				return
+			}
+			if msg := schemaPrecheck(t.InputSchema, canonical); msg != "" {
+				mcpToolResult(c, req, params.Name, "", fmt.Errorf("%w: %s", aitools.ErrInvalidArgs, msg))
+				return
+			}
+			subject := confirmSubject(inv, params.Name, canonical)
+			if h.AITools.Permits(inv, params.Name) && (token == "" || !checkConfirm(subject, token, time.Now())) {
+				mcpToolResult(c, req, params.Name, confirmationNeeded(params.Name, t.Description, canonical, mintConfirm(subject, time.Now()), token != ""), nil)
+				return
+			}
+			params.Arguments = canonical
 		}
 		out, err = h.AITools.Call(c.Request.Context(), inv, params.Name, params.Arguments)
 	}

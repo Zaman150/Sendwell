@@ -83,6 +83,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/fleet"
 	"github.com/warmbly/warmbly/internal/app/fleetnode"
 	"github.com/warmbly/warmbly/internal/app/form"
+	"github.com/warmbly/warmbly/internal/app/ghl"
 	"github.com/warmbly/warmbly/internal/app/group"
 	"github.com/warmbly/warmbly/internal/app/guardrail"
 	"github.com/warmbly/warmbly/internal/app/hubspot"
@@ -90,6 +91,7 @@ import (
 	idempotencyapp "github.com/warmbly/warmbly/internal/app/idempotency"
 	"github.com/warmbly/warmbly/internal/app/inboxagent"
 	"github.com/warmbly/warmbly/internal/app/inboxtag"
+	"github.com/warmbly/warmbly/internal/app/inboxtriage"
 	"github.com/warmbly/warmbly/internal/app/instancecheck"
 	"github.com/warmbly/warmbly/internal/app/instanceconfig"
 	"github.com/warmbly/warmbly/internal/app/instancesettings"
@@ -130,6 +132,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/research"
 	"github.com/warmbly/warmbly/internal/app/salesforce"
 	"github.com/warmbly/warmbly/internal/app/segment"
+	"github.com/warmbly/warmbly/internal/app/senderhealth"
 	"github.com/warmbly/warmbly/internal/app/sendingdomain"
 	"github.com/warmbly/warmbly/internal/app/sequence"
 	"github.com/warmbly/warmbly/internal/app/settings"
@@ -297,6 +300,10 @@ func main() {
 	var icpService *icp.Service
 	// outboxRepository holds the Approval Outbox switches.
 	var outboxRepository *repository.OutboxRepository
+	// triageService backs the inbox Board and Triage views.
+	var triageService *inboxtriage.Service
+	// ghlServiceForHandler is the Sendwell HighLevel sync.
+	var ghlServiceForHandler *ghl.Service
 	// emailVerifier is kept for the instance health page (outbound :25).
 	var emailVerifier *emailverify.SMTPVerifier
 	var placementRepository repository.PlacementRepository
@@ -849,6 +856,8 @@ func main() {
 		// (Serper/SearXNG) backs search_web.
 		aiProviderName := strings.ToLower(strings.TrimSpace(cfg.GetStringOptional(ctx, "AI_PROVIDER", "ai_provider", "")))
 		aiKey := cfg.GetSecretOptional(ctx, "AI_API_KEY", "ai_api_key", "")
+		// Sendwell: no AI_PROVIDER and no key means a local Ollama.
+		aiProviderName = generation.DefaultProviderName(aiProviderName, aiKey)
 		aiSearch = generation.SearchFromConfig(cfg.Lookup(ctx))
 		// Reader services (Crawl4AI, Jina Reader, DDGS) fetch pages a site turned
 		// a direct visit away from, for the lead finder and fetch_url.
@@ -867,6 +876,8 @@ func main() {
 		} else if provider, perr := generation.NewProvider(cfgAI); perr == nil {
 			aiProvider = provider
 		}
+		// Sendwell: an optional hosted model answers when the primary (Ollama) fails.
+		aiProvider = generation.FallbackFromEnv(aiProvider, aiSearch, os.Getenv)
 
 		// Warmup content bank + offline AI generator. The generator rides OpenAI's
 		// Batch API specifically, so it only runs when the selected provider is
@@ -1779,6 +1790,7 @@ func main() {
 		// tasksClient isn't initialised until the Cloud Tasks config
 		// block runs.
 		uniboxService = unibox.NewService(cache, s3, uniboxRepository, taskRepository, tasksClient)
+		triageService = &inboxtriage.Service{Store: repository.NewTriageRepository(primaryDB.Pool), Labels: uniboxService, Names: contactRepostory}
 		// Read and unread in the unibox are carried out to the mailbox itself,
 		// so a thread read here is read in Gmail too.
 		uniboxService.WireProviderRelay(eventsPublisher)
@@ -1931,6 +1943,13 @@ func main() {
 			Campaigns:  campaignService,
 		})
 		integrationServiceForHandler.SetPublisher(streamingPublisher)
+		// Sendwell HighLevel sync: interested replies out, workflow webhooks in.
+		ghlServiceForHandler = ghl.New(ghl.Deps{
+			Repo: repository.NewGHLRepository(primaryDB.Pool), Sealer: ghl.CipherSealer(cipherService), API: ghl.NewClient(""),
+			Contacts:  nativeactions.Adapter{Adv: advancedService, Contacts: contactRepostory, Orgs: organizationRepository, ContactSvc: contactService, Campaigns: campaignService},
+			PublicURL: config.BackendPublicURL(),
+		})
+		ghlServiceForHandler.StartRetryLoop(ctx, time.Minute)
 		// AI automation nodes (ai_step / ai_switch) run over the same provider +
 		// credit ledger as the rest of the AI layer. Nil provider (no AI_PROVIDER)
 		// leaves the nodes returning a clean "not available".
@@ -1993,6 +2012,10 @@ func main() {
 		// onto the backend's advanced service (deliverability webhooks can ingest
 		// here too).
 		notificationService = notification.NewService(repository.NewNotificationRepository(primaryDB.Pool), streamingPublisher)
+		// Sendwell: hourly sender health snapshots and drop alerts (email and Slack).
+		senderHealth := &senderhealth.Service{Rates: repository.NewWarmupPlacementRepository(primaryDB),
+			Store: repository.NewSenderHealthRepository(primaryDB.Pool), Notifier: notificationService}
+		go jobrun.Loop(ctx, "sender_health", time.Hour, true, senderHealth.Run)
 		// Saved list layouts: each member's columns and sort per dashboard list.
 		viewPreferencesService = viewprefs.NewService(repository.NewViewPreferencesRepository(primaryDB.Pool))
 		// Mobile push (APNs): device registration always works; delivery only
@@ -2824,6 +2847,9 @@ func main() {
 		crmService.AddExternal(pipedriveService)
 		integrationServiceForHandler.SetCRMModeCheck(crmModes.Mode)
 		webhookServiceForHandler.WireRecordSink(hubspotService.OnEvent)
+		if ghlServiceForHandler != nil {
+			webhookServiceForHandler.WireRecordSink(ghlServiceForHandler.OnEvent)
+		}
 		webhookServiceForHandler.WireRecordSink(pipedriveService.OnEvent)
 		if advancedService != nil {
 			advancedService.WireCRMOutbox(crmModes)
@@ -3174,6 +3200,8 @@ func main() {
 		Compliance:      complianceService,
 		ICP:             icpService,
 		Outbox:          outboxRepository,
+		Triage:          triageService,
+		GHLSync:         ghlServiceForHandler,
 
 		// Native Salesforce sync
 		SalesforceService: salesforceServiceForHandler,

@@ -47,9 +47,11 @@ import (
 	"github.com/warmbly/warmbly/internal/app/fleetnode"
 	"github.com/warmbly/warmbly/internal/app/fleetscale"
 	"github.com/warmbly/warmbly/internal/app/form"
+	"github.com/warmbly/warmbly/internal/app/ghl"
 	"github.com/warmbly/warmbly/internal/app/group"
 	"github.com/warmbly/warmbly/internal/app/hubspot"
 	"github.com/warmbly/warmbly/internal/app/icp"
+	"github.com/warmbly/warmbly/internal/app/inboxtriage"
 	"github.com/warmbly/warmbly/internal/app/instancecheck"
 	"github.com/warmbly/warmbly/internal/app/instanceconfig"
 	"github.com/warmbly/warmbly/internal/app/instancesettings"
@@ -397,6 +399,10 @@ type Handler struct {
 	ICP *icp.Service
 	// Outbox holds the Sendwell approval and pause switches.
 	Outbox *repository.OutboxRepository
+	// Triage backs the inbox Board and Triage views.
+	Triage *inboxtriage.Service
+	// GHLSync is the Sendwell HighLevel sync.
+	GHLSync *ghl.Service
 
 	// SalesforceService is the native Salesforce sync: settings, imports, the
 	// activity log and the contact panel.

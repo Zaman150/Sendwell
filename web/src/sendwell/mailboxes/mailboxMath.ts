@@ -73,3 +73,11 @@ export function providerLabel(m: Pick<Inbox, "provider" | "mail_host">): string 
             return "SMTP / IMAP";
     }
 }
+
+/** Sender health band: green 90+, amber 70 to 89, red below 70, building without a score. */
+export function healthBand(score: number | null): "building" | "green" | "amber" | "red" {
+    if (score === null) return "building";
+    if (score >= 90) return "green";
+    if (score >= 70) return "amber";
+    return "red";
+}

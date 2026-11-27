@@ -780,7 +780,8 @@ func (s *tasksService) HandleCampaignTask(task *proto.ProcessTask) (result *errx
 	}
 
 	var sendTracking models.SendTracking
-	if campaign.OpenTracking && bodyHTML != "" {
+	// Sendwell: no open pixel in a contact's first email, only in HTML follow-ups.
+	if campaign.OpenTracking && bodyHTML != "" && openPixelAllowed(nextPair.IsNewLead) {
 		bodyHTML = AddOpenTrackingPixel(bodyHTML, taskID, trackingDomain)
 		sendTracking.Opens = true
 	}

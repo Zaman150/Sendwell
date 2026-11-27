@@ -44,6 +44,10 @@ import useInboxBrowseState from "./useInboxBrowseState";
 import { SocialConversationList } from "@/components/app/unibox/social/SocialConversationList";
 import { SocialThreadView } from "@/components/app/unibox/social/SocialThreadView";
 import { useSocialUnibox } from "@/lib/api/hooks/app/social/useSocial";
+import { useInboxView } from "@/sendwell/inbox/useTriage";
+import { InboxViewSwitch } from "@/sendwell/inbox/InboxViewSwitch";
+import { BoardView } from "@/sendwell/inbox/BoardView";
+import { TriageView } from "@/sendwell/inbox/TriageView";
 
 function startOfToday(): Date {
   const d = new Date();
@@ -414,6 +418,16 @@ export default function UniboxPage() {
     }
   }, [scope, overviewData]);
 
+  // ── View: List | Board | Triage ───────────────────────────────
+  // Remembered per user. Scheduled sends and social DMs have no categories,
+  // so those scopes always list.
+  const [storedView, setView] = useInboxView();
+  const switchable = scope.kind !== "scheduled" && scope.kind !== "social";
+  const view = switchable ? storedView : "list";
+  const viewSwitch = switchable ? (
+    <InboxViewSwitch view={view} onChange={setView} showLabels={view !== "list"} />
+  ) : undefined;
+
   if (!canAccess) {
     return <NoAccess feature="the unified inbox" permissionLabel="Use unified inbox" />;
   }
@@ -463,6 +477,33 @@ export default function UniboxPage() {
             <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
               <ScheduledList onOpenScopeSheet={() => setScopeSheetOpen(true)} />
             </div>
+          ) : view === "board" ? (
+            <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+              <BoardView
+                scopeKey={scopeKey(scope)}
+                scopeLabel={scopeLabel}
+                params={params}
+                search={search}
+                setSearch={setSearch}
+                openThreadId={urlThread}
+                onCloseThread={closeThread}
+                viewSwitch={viewSwitch}
+                onOpenScopeSheet={() => setScopeSheetOpen(true)}
+              />
+            </div>
+          ) : view === "triage" ? (
+            <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+              <TriageView
+                scopeKey={scopeKey(scope)}
+                scopeLabel={scopeLabel}
+                params={params}
+                search={search}
+                openThreadId={urlThread}
+                viewSwitch={viewSwitch}
+                onOpenScopeSheet={() => setScopeSheetOpen(true)}
+                onShowList={() => setView("list")}
+              />
+            </div>
           ) : (
             <>
               <div
@@ -504,6 +545,7 @@ export default function UniboxPage() {
                         }
                   }
                   onOpenScopeSheet={() => setScopeSheetOpen(true)}
+                  viewSwitch={viewSwitch}
                 />
                 )}
               </div>

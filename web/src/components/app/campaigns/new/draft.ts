@@ -91,7 +91,7 @@ export const initialDraft = (timezone: string): Draft => ({
     rampUp: { warmup_graduation: true, ramp_enabled: false, ramp_start: 10, ramp_increment: 5, ramp_ceiling: 50 },
     stopOnReply: true,
     stopOnMeeting: true,
-    openTracking: true,
+    openTracking: false,
     linkTracking: true,
     utmTracking: true,
     unsubHeader: true,

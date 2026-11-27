@@ -70,7 +70,7 @@ export function shareWithheld(delivered: number): string {
 export function bandForRate(rate: number | null | undefined): PlacementBand {
     if (rate == null) return "none";
     if (rate >= 90) return "good";
-    if (rate >= 80) return "fair";
+    if (rate >= 70) return "fair";
     return "poor";
 }
 

@@ -4,19 +4,20 @@ import type Inbox from "@/lib/api/models/app/emails/Inbox";
 import type AccountStatus from "@/lib/api/models/app/analytics/AccountStatus";
 import type { MailboxWarmup } from "@/lib/mailboxWarmup";
 import { cn } from "@/lib/utils";
-import { mailboxState, providerLabel, summarize, domainChecks, type MailboxState } from "./mailboxMath";
+import { mailboxState, providerLabel, summarize, domainChecks, healthBand, type MailboxState } from "./mailboxMath";
 
 const CARD = "rounded-2xl border border-slate-200/80 bg-white shadow-[var(--sw-shadow-card)]";
 
 export function Ring({ score, size = 56, stroke = 5, dark = false }: { score: number | null; size?: number; stroke?: number; dark?: boolean }) {
     const r = size / 2 - stroke;
     const c = 2 * Math.PI * r;
-    const low = score !== null && score < 70;
+    const band = healthBand(score);
+    const color = band === "green" ? "var(--color-emerald-500)" : band === "amber" ? "var(--color-amber-500)" : "var(--sw-danger)";
     return (
         <svg viewBox={`0 0 ${size} ${size}`} style={{ width: size, height: size }} className="shrink-0" role="img" aria-label={score === null ? "No score yet" : `Health ${score}`}>
             <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={dark ? "rgb(255 255 255 / 0.12)" : "var(--color-slate-200)"} strokeWidth={stroke} />
             {score !== null && (
-                <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={low ? "var(--sw-danger)" : "var(--sw-brand)"} strokeWidth={stroke} strokeLinecap="round"
+                <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
                     strokeDasharray={`${(c * score) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
             )}
             <text x="50%" y="50%" dy="0.35em" textAnchor="middle" className={cn("font-display font-extrabold", dark ? "fill-white" : "fill-slate-900")} style={{ fontSize: size * 0.3 }}>

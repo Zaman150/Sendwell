@@ -30,6 +30,16 @@ export type ShortcutActions = Partial<{
     focusSearch: () => void;
     /** Open the label menu for the open conversation. */
     labelThread: () => void;
+    /** Star or unstar the open or focused conversation. */
+    toggleStar: () => void;
+    /** Open the "Correct category" menu for the open or focused conversation. */
+    correctCategory: () => void;
+    /** File the focused conversation under the category with this digit shortcut. */
+    setCategory: (digit: string) => void;
+    /** Move the focus to the next (1) or previous (-1) Board column. */
+    boardColumn: (delta: number) => void;
+    /** Triage: take the suggested category, or move on when there is none. */
+    triageAccept: () => void;
 }>;
 
 type Entry = { actions: ShortcutActions; suspended: boolean };

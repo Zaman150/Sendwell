@@ -1,6 +1,3 @@
-| [Compliance (NL/EU)](compliance.md) | Sender identity, data-source line, opt-outs, eenmanszaak/VOF block and the audit trail |
-| [Lead generation](lead-generation.md) | Ideal customer, discovery, buying signals, verification labels, Outbox and pre-send check |
-| [Email verification](email-verification.md) | How addresses are checked, rechecked and suppressed, and the port 25 fallback |
 # Sendwell docs
 
 Sendwell is Kindwell Solutions' self-hosted cold email platform: campaigns sent
@@ -19,6 +16,15 @@ under `docs/content/docs/`, which is not published.
 | [Upstream merges](upstream-merges.md) | How to bring in upstream changes without losing the rebrand |
 | [What recipients see](recipient-facing.md) | The surfaces a lead sees, and the check that keeps them clean |
 | [Supabase lead sync](supabase-sync.md) | Import leads from Supabase and write campaign events back |
+| [Compliance (NL/EU)](compliance.md) | Sender identity, data-source line, opt-outs, eenmanszaak/VOF block and the audit trail |
+| [Lead generation](lead-generation.md) | Ideal customer, discovery, buying signals, verification labels, Outbox and pre-send check |
+| [Local AI](local-ai.md) | Ollama by default, the hosted fallback and model sizing |
+| [Sender health](sender-health.md) | The hourly score, its colours and drop alerts |
+| [MCP server](mcp.md) | Confirmation before any write |
+| [GoHighLevel](gohighlevel.md) | Interested replies to HighLevel, workflow webhooks in |
+| [Deliverability tools](deliverability-tools.md) | Public domain, DKIM, blocklist and spam-score pages |
+| [Email verification](email-verification.md) | How addresses are checked, rechecked and suppressed, and the port 25 fallback |
+| [Inbox Board and Triage](inbox.md) | Board and Triage views, categories, intent chips and keyboard shortcuts |
 
 Nothing in Sendwell or in these docs is legal advice. Have a lawyer review how
 you collect leads and send cold email before you rely on it.

@@ -247,3 +247,8 @@ type SendRulesFunc func(ctx context.Context, orgID uuid.UUID) (models.ICPProfile
 func (f SendRulesFunc) Get(ctx context.Context, orgID uuid.UUID) (models.ICPProfile, *errx.Error) {
 	return f(ctx, orgID)
 }
+
+// openPixelAllowed keeps the open pixel out of a contact's first email: a
+// tracking image in a cold first touch hurts placement, and a follow-up's open
+// is what the campaign reads anyway.
+func openPixelAllowed(firstEmail bool) bool { return !firstEmail }

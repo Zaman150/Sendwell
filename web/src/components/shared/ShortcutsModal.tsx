@@ -73,6 +73,7 @@ export function ShortcutsModal() {
           </div>
           <div className="space-y-6">
             <ShortcutGroup group="list" />
+            <ShortcutGroup group="inbox" />
             <ShortcutGroup group="actions" />
             <ShortcutGroup group="assistant" />
           </div>
