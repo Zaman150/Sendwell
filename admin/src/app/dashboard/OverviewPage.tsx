@@ -25,6 +25,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, Panel, Section, Segmented, Stat, StatGrid } from "@/components/ui/kit";
 import { InstanceProblemsPanel } from "./InstanceHealthPanel";
+import { SendingPausePanel } from "@/sendwell/SendingPausePanel";
 import { InstanceMonitoringPanel } from "./InstanceMonitoringPanel";
 import { useAdminPerm } from "@/hooks/useAdminPerm";
 import { AdminPerm } from "@/lib/auth/permissions";
@@ -84,6 +85,7 @@ export default function OverviewPage() {
             </PageHeader>
 
             <InstanceProblemsPanel />
+            <SendingPausePanel />
             <InstanceMonitoringPanel compact />
 
             {!canView ? (

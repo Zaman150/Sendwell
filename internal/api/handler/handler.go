@@ -49,6 +49,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/form"
 	"github.com/warmbly/warmbly/internal/app/group"
 	"github.com/warmbly/warmbly/internal/app/hubspot"
+	"github.com/warmbly/warmbly/internal/app/icp"
 	"github.com/warmbly/warmbly/internal/app/instancecheck"
 	"github.com/warmbly/warmbly/internal/app/instanceconfig"
 	"github.com/warmbly/warmbly/internal/app/instancesettings"
@@ -392,6 +393,10 @@ type Handler struct {
 	SupabaseSync *supabasesync.Service
 	// Compliance is the Sendwell sender identity and launch gate.
 	Compliance *compliance.Service
+	// ICP is the Sendwell ideal customer profile.
+	ICP *icp.Service
+	// Outbox holds the Sendwell approval and pause switches.
+	Outbox *repository.OutboxRepository
 
 	// SalesforceService is the native Salesforce sync: settings, imports, the
 	// activity log and the contact panel.

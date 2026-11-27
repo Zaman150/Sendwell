@@ -1,0 +1,256 @@
+// Package icp is a workspace's ideal customer profile: edited by hand or
+// drafted from the workspace's own website through the configured AI
+// provider. Saving it also fills the product description and ICP notes every
+// AI prompt already reads, so writing and research use it without new wiring.
+package icp
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/warmbly/warmbly/internal/app/leadfinder"
+	"github.com/warmbly/warmbly/internal/errx"
+	"github.com/warmbly/warmbly/internal/models"
+	"github.com/warmbly/warmbly/internal/pkg/buyingsignals"
+	"github.com/warmbly/warmbly/internal/pkg/generation"
+)
+
+// Store persists profiles. Implemented by repository.ICPRepository.
+type Store interface {
+	Get(ctx context.Context, orgID uuid.UUID) (*models.ICPProfile, error)
+	Save(ctx context.Context, orgID, userID uuid.UUID, p models.ICPProfile, learned bool) error
+}
+
+// OrgNotes writes the free-text fields AI prompts read.
+type OrgNotes interface {
+	Update(ctx context.Context, orgID uuid.UUID, req *models.UpdateOrganizationRequest) (*models.Organization, *errx.Error)
+}
+
+// SiteReader reads a website's pages.
+type SiteReader interface {
+	ReadSite(ctx context.Context, website string) ([]leadfinder.ReadPage, error)
+}
+
+// Service reads, saves and drafts profiles.
+type Service struct {
+	Store  Store
+	Notes  OrgNotes
+	Reader SiteReader
+	AI     generation.Provider
+}
+
+// Defaults is a profile nothing was saved for.
+func Defaults() models.ICPProfile {
+	return models.ICPProfile{PeoplePerCompany: 2, MaxWords: 160, MaxLinks: 2,
+		Industries: []string{}, Regions: []string{}, Disqualifiers: []string{}, Signals: []string{}, BannedPhrases: []string{}}
+}
+
+// Get returns the workspace's profile, or the defaults.
+func (s *Service) Get(ctx context.Context, orgID uuid.UUID) (models.ICPProfile, *errx.Error) {
+	p, err := s.Store.Get(ctx, orgID)
+	if err != nil {
+		return models.ICPProfile{}, errx.InternalError()
+	}
+	if p == nil {
+		return Defaults(), nil
+	}
+	return *p, nil
+}
+
+// Save validates and stores a profile, then refreshes the AI prompt fields.
+func (s *Service) Save(ctx context.Context, orgID, userID uuid.UUID, in models.ICPProfile) (models.ICPProfile, *errx.Error) {
+	p, xerr := Validate(in)
+	if xerr != nil {
+		return models.ICPProfile{}, xerr
+	}
+	if err := s.Store.Save(ctx, orgID, userID, p, false); err != nil {
+		return models.ICPProfile{}, errx.InternalError()
+	}
+	if s.Notes != nil {
+		sell, notes := p.WhatWeSell, Notes(p)
+		if _, xerr := s.Notes.Update(ctx, orgID, &models.UpdateOrganizationRequest{ProductDescription: &sell, ICPNotes: &notes}); xerr != nil {
+			return models.ICPProfile{}, xerr
+		}
+	}
+	return s.Get(ctx, orgID)
+}
+
+func cleanList(in []string, maxItems, maxLen int) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, v := range in {
+		v = strings.Join(strings.Fields(v), " ")
+		if r := []rune(v); len(r) > maxLen {
+			v = string(r[:maxLen])
+		}
+		k := strings.ToLower(v)
+		if v == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, v)
+		if len(out) == maxItems {
+			break
+		}
+	}
+	return out
+}
+
+func clip(s string, max int) string {
+	s = strings.TrimSpace(s)
+	if r := []rune(s); len(r) > max {
+		s = string(r[:max])
+	}
+	return s
+}
+
+// Validate trims a profile and keeps its numbers in range.
+func Validate(in models.ICPProfile) (models.ICPProfile, *errx.Error) {
+	p := in
+	p.WebsiteURL = clip(in.WebsiteURL, 300)
+	if p.WebsiteURL != "" {
+		if !strings.Contains(p.WebsiteURL, "://") {
+			p.WebsiteURL = "https://" + p.WebsiteURL
+		}
+		if u, err := url.Parse(p.WebsiteURL); err != nil || u.Host == "" {
+			return p, errx.NewWithIdentifier(errx.BadRequest, "invalid_website_url", "the website must be a web address, like kindwell.nl")
+		}
+	}
+	p.WhatWeSell = clip(in.WhatWeSell, 2000)
+	p.WhoBuys = clip(in.WhoBuys, 2000)
+	p.Industries = cleanList(in.Industries, 30, 80)
+	p.Regions = cleanList(in.Regions, 30, 80)
+	p.Disqualifiers = cleanList(in.Disqualifiers, 30, 120)
+	p.BannedPhrases = cleanList(in.BannedPhrases, 100, 120)
+	var signals []string
+	for _, k := range cleanList(in.Signals, len(buyingsignals.Catalog), 40) {
+		if buyingsignals.Known(k) {
+			signals = append(signals, k)
+		}
+	}
+	if signals == nil {
+		signals = []string{}
+	}
+	p.Signals = signals
+	switch {
+	case p.PeoplePerCompany == 0:
+		p.PeoplePerCompany = 2
+	case p.PeoplePerCompany < 1 || p.PeoplePerCompany > 10:
+		return p, errx.NewWithIdentifier(errx.BadRequest, "invalid_people_per_company", "people per company is 1 to 10")
+	}
+	if p.MaxWords == 0 {
+		p.MaxWords = 160
+	}
+	if p.MaxWords < 20 || p.MaxWords > 1000 {
+		return p, errx.NewWithIdentifier(errx.BadRequest, "invalid_max_words", "the word limit is 20 to 1000")
+	}
+	if p.MaxLinks < 0 || p.MaxLinks > 20 {
+		return p, errx.NewWithIdentifier(errx.BadRequest, "invalid_max_links", "the link limit is 0 to 20")
+	}
+	return p, nil
+}
+
+// Notes is the profile as the ICP notes AI prompts read.
+func Notes(p models.ICPProfile) string {
+	var b strings.Builder
+	line := func(label, v string) {
+		if v != "" {
+			b.WriteString(label + ": " + v + "\n")
+		}
+	}
+	line("Who buys", p.WhoBuys)
+	line("Industries", strings.Join(p.Industries, ", "))
+	line("Regions", strings.Join(p.Regions, ", "))
+	line("Not a fit", strings.Join(p.Disqualifiers, ", "))
+	return strings.TrimSpace(b.String())
+}
+
+// Draft is what learning from a website proposes; nothing is saved until a member saves it.
+type Draft struct {
+	WhatWeSell    string   `json:"what_we_sell"`
+	WhoBuys       string   `json:"who_buys"`
+	Industries    []string `json:"industries"`
+	Regions       []string `json:"regions"`
+	Disqualifiers []string `json:"disqualifiers"`
+	// Pages are the pages read.
+	Pages []string `json:"pages"`
+}
+
+// learnTextMax bounds the site text sent to the model.
+const learnTextMax = 24000
+
+const learnSystem = `You read a company's own website and describe its ideal customer for a B2B outreach team.
+Answer with one JSON object and nothing else, with these keys:
+"what_we_sell": two or three plain sentences on what the company offers.
+"who_buys": two or three plain sentences on which businesses buy it and why.
+"industries": up to 8 short industry names its buyers work in.
+"regions": up to 6 countries, provinces or cities it serves, if the site says so.
+"disqualifiers": up to 6 short descriptions of businesses that would not buy.
+Use only what the site says or clearly implies. Write in the site's language. Leave a list empty rather than guess.`
+
+// ErrNoAI is returned when the instance has no AI provider configured.
+var ErrNoAI = errx.NewWithIdentifier(errx.BadRequest, "ai_not_configured",
+	"no AI provider is set up on this instance (AI_PROVIDER), so the profile cannot be drafted; fill it in by hand")
+
+// Learn reads a website and drafts a profile from it.
+func (s *Service) Learn(ctx context.Context, website string) (*Draft, *errx.Error) {
+	if s.AI == nil || s.Reader == nil {
+		return nil, ErrNoAI
+	}
+	p, xerr := Validate(models.ICPProfile{WebsiteURL: website})
+	if xerr != nil {
+		return nil, xerr
+	}
+	if p.WebsiteURL == "" {
+		return nil, errx.NewWithIdentifier(errx.BadRequest, "invalid_website_url", "add the website to learn from")
+	}
+	pages, err := s.Reader.ReadSite(ctx, p.WebsiteURL)
+	if err != nil {
+		return nil, errx.NewWithIdentifier(errx.BadRequest, "site_unreadable", "the website could not be read")
+	}
+	var b strings.Builder
+	draft := &Draft{}
+	for _, pg := range pages {
+		if b.Len() >= learnTextMax {
+			break
+		}
+		draft.Pages = append(draft.Pages, pg.URL)
+		fmt.Fprintf(&b, "## %s (%s)\n%s\n\n", pg.Title, pg.URL, pg.Text)
+	}
+	text := b.String()
+	if len(text) > learnTextMax {
+		text = text[:learnTextMax]
+	}
+	res, err := s.AI.Complete(ctx, generation.CompletionRequest{
+		System: learnSystem, Prompt: text, Model: s.AI.ModelForTier(true),
+		Temperature: generation.Deterministic(), MaxTokens: 900,
+	})
+	if err != nil || res == nil {
+		return nil, errx.NewWithIdentifier(errx.ServiceUnavailable, "ai_failed", "the AI provider did not answer; try again or fill the profile in by hand")
+	}
+	if err := parseDraft(res.Text, draft); err != nil {
+		return nil, errx.NewWithIdentifier(errx.ServiceUnavailable, "ai_unreadable", "the AI answer could not be read; try again or fill the profile in by hand")
+	}
+	return draft, nil
+}
+
+// parseDraft reads the first JSON object in the model's answer.
+func parseDraft(text string, d *Draft) error {
+	start, end := strings.Index(text, "{"), strings.LastIndex(text, "}")
+	if start < 0 || end <= start {
+		return fmt.Errorf("no JSON object")
+	}
+	pages := d.Pages
+	if err := json.Unmarshal([]byte(text[start:end+1]), d); err != nil {
+		return err
+	}
+	d.Pages = pages
+	d.WhatWeSell, d.WhoBuys = clip(d.WhatWeSell, 2000), clip(d.WhoBuys, 2000)
+	d.Industries, d.Regions, d.Disqualifiers = cleanList(d.Industries, 30, 80), cleanList(d.Regions, 30, 80), cleanList(d.Disqualifiers, 30, 120)
+	return nil
+}

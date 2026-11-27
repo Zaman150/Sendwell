@@ -12,3 +12,19 @@ it, and this fork does not use it as a product name.
 
 The Sendwell mark is drawn with the "send" icon from Lucide
 (https://lucide.dev), ISC License, Copyright (c) Lucide Contributors.
+
+Third-party code added by Sendwell:
+
+- wappalyzergo (https://github.com/projectdiscovery/wappalyzergo), MIT License,
+  Copyright (c) 2021 ProjectDiscovery, Inc. Linked as a Go module to name the
+  technologies on a lead's website.
+
+Optional services Sendwell talks to over HTTP, run by the operator as separate,
+unmodified containers and not distributed with Sendwell:
+
+- google-maps-scraper (https://github.com/gosom/google-maps-scraper), MIT License.
+- SearXNG (https://github.com/searxng/searxng), GNU AGPL v3.
+
+Sellbird (https://github.com/ethanplusai/sellbird, AGPL-3.0) was used only as a
+design reference for the lead generation pipeline. No Sellbird or Harvey code,
+prompts, skills or documentation text is included.

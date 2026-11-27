@@ -238,7 +238,7 @@ func (f *addressFinder) findAll(ctx context.Context, people []models.LeadPerson)
 		return seniorityRank(people[order[a]].Seniority) < seniorityRank(people[order[b]].Seniority)
 	})
 	for n, i := range order {
-		if n >= guessPeopleMax || ctx.Err() != nil {
+		if n >= f.s.peopleLimit(ctx, f.orgID) || ctx.Err() != nil {
 			break
 		}
 		f.find(ctx, &people[i])

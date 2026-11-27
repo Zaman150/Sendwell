@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { BookmarkIcon, CheckIcon, ChevronDownIcon, ChevronUpIcon, DownloadIcon, Loader2Icon, MoreHorizontalIcon, SparklesIcon, TagIcon, Trash2Icon, UserPlusIcon, XIcon, EyeOffIcon, SendIcon } from "lucide-react";
+import { BookmarkIcon, CheckIcon, DatabaseIcon, ChevronDownIcon, ChevronUpIcon, DownloadIcon, Loader2Icon, MoreHorizontalIcon, SparklesIcon, TagIcon, Trash2Icon, UserPlusIcon, XIcon, EyeOffIcon, SendIcon } from "lucide-react";
 import { useState } from "react";
 import { Toggle } from "@/components/app/campaigns/preferences/components/CampaignPreferenceBoolBox";
 import { PopoverMenu, PopoverMenuContent, PopoverMenuItem, PopoverMenuSeparator, PopoverMenuTrigger } from "@/components/ui/popover-menu";
@@ -54,6 +54,7 @@ export default function LeadSelectionBar({
     onTag,
     onDelete,
     onClear,
+    onPushSupabase,
 }: {
     count: number;
     enrichCost: number;
@@ -67,6 +68,7 @@ export default function LeadSelectionBar({
     onTag: (tag: string) => void;
     onDelete: () => void;
     onClear: () => void;
+    onPushSupabase?: () => void;
 }) {
     const [tag, setTag] = useState("");
     return (
@@ -112,6 +114,11 @@ export default function LeadSelectionBar({
                             <PopoverMenuItem icon={<EyeOffIcon className="size-3.5" />} onSelect={() => onStatus("dismissed")}>
                                 Dismiss
                             </PopoverMenuItem>
+                            {onPushSupabase && (
+                                <PopoverMenuItem icon={<DatabaseIcon className="size-3.5" />} onSelect={onPushSupabase}>
+                                    Push to Supabase
+                                </PopoverMenuItem>
+                            )}
                             <PopoverMenuSeparator />
                             <form
                                 className="px-2 py-1.5 flex items-center gap-1.5"

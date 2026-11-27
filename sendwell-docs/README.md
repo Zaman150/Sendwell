@@ -1,4 +1,5 @@
 | [Compliance (NL/EU)](compliance.md) | Sender identity, data-source line, opt-outs, eenmanszaak/VOF block and the audit trail |
+| [Lead generation](lead-generation.md) | Ideal customer, discovery, buying signals, verification labels, Outbox and pre-send check |
 | [Email verification](email-verification.md) | How addresses are checked, rechecked and suppressed, and the port 25 fallback |
 # Sendwell docs
 

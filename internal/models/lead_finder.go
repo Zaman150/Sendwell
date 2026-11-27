@@ -22,7 +22,13 @@ const (
 )
 
 // LeadProviders lists every provider in the order the finder offers them.
-var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper}
+// LeadProviderGMapsSidecar is Google Maps through a google-maps-scraper container.
+const LeadProviderGMapsSidecar LeadProvider = "gmaps_sidecar"
+
+// LeadProviderSearXNG is web search through a SearXNG container.
+const LeadProviderSearXNG LeadProvider = "searxng"
+
+var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper, LeadProviderGMapsSidecar, LeadProviderSearXNG}
 
 // Valid reports whether the value is one the database accepts.
 func (p LeadProvider) Valid() bool {
@@ -132,6 +138,24 @@ type LeadSite struct {
 	// NoAcquisitionURL is the page saying the company wants no sales approaches
 	// ("acquisitie wordt niet op prijs gesteld"); its domain is suppressed.
 	NoAcquisitionURL string `json:"no_acquisition_url,omitempty"`
+	// Buying signals (Sendwell): catalog keys a workspace can count, and the
+	// facts behind them.
+	BuyingSignals []string `json:"buying_signals,omitempty"`
+	// CatalogSize is a store's product count; -1 or 0 when unknown.
+	CatalogSize int     `json:"catalog_size,omitempty"`
+	MedianPrice float64 `json:"median_price,omitempty"`
+	PriceMin    float64 `json:"price_min,omitempty"`
+	PriceMax    float64 `json:"price_max,omitempty"`
+	Hiring      bool    `json:"hiring,omitempty"`
+	// Tech is the technologies the home page shows (wappalyzergo names).
+	Tech       []string `json:"tech,omitempty"`
+	AdsRunning *bool    `json:"ads_running,omitempty"`
+	// KvKNumber and LegalForm come from the KvK Handelsregister when configured.
+	KvKNumber string `json:"kvk_number,omitempty"`
+	LegalForm string `json:"legal_form,omitempty"`
+	// FitScore is 0 to 100 against the workspace's ideal customer profile.
+	FitScore        *int   `json:"fit_score,omitempty"`
+	FitDisqualifier string `json:"fit_disqualifier,omitempty"`
 	// EmailPattern is how the domain builds a person's address ("first.last"),
 	// learned from addresses found or a verified guess.
 	EmailPattern string `json:"email_pattern,omitempty"`

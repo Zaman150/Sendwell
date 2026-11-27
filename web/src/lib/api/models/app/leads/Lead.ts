@@ -54,6 +54,21 @@ export interface LeadSite {
     unread?: LeadSiteUnread;
     error?: string;
     checked_at?: string;
+    // Sendwell buying signals: catalog keys a workspace can count, and the facts behind them.
+    buying_signals?: string[];
+    catalog_size?: number;
+    median_price?: number;
+    price_min?: number;
+    price_max?: number;
+    hiring?: boolean;
+    ads_running?: boolean;
+    tech?: string[];
+    kvk_number?: string;
+    legal_form?: string;
+    no_acquisition_url?: string;
+    // 0 to 100 against the workspace's ideal customer profile.
+    fit_score?: number;
+    fit_disqualifier?: string;
 }
 
 export type LeadSiteUnread = "blocked" | "robots" | "unreachable";
@@ -247,6 +262,8 @@ export interface LeadFinderConfig {
     export_columns: LeadExportColumn[];
     person_columns: LeadExportColumn[];
     default_export_columns: string[];
+    // A preset for importing into another sequencer: one row per person (Sendwell).
+    sequencer_export_columns?: string[];
     map: { style_light: string; style_dark: string };
     web_reader: LeadWebFallback;
     web_search: LeadWebFallback;

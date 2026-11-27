@@ -412,6 +412,12 @@ export default function LeadEmailsPane({
                                             {e}
                                         </Notice>
                                     ))}
+                                    {(step.checks?.length ?? 0) > 0 && (
+                                        <Notice key="checks" tone="rose" icon={AlertTriangleIcon}>
+                                            Held back by the pre-send check: {step.checks!.map((c) => c.message).join(" ")}
+                                            {editable && " Edit this email for the lead, or change the limits under Settings > Ideal customer."}
+                                        </Notice>
+                                    )}
                                     {(step.missing?.length ?? 0) > 0 && (
                                         <Notice key="missing" tone="amber" icon={AlertTriangleIcon}>
                                             This lead has no {step.missing!.map((m) => MISSING_FIELD_LABEL[m] ?? m).join(" or ")}, and this email prints it with nothing in its place.

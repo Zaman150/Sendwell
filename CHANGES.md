@@ -4,6 +4,24 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 7: lead generation
+
+- **Ideal customer.** Settings > Ideal customer (`/v1/icp`), drafted from the
+  workspace's website through the AI provider and synced into the fields AI
+  prompts read. Migration `000425` (`workspace_icp`).
+- **Buying signals and fit score.** Catalog size and prices from Shopify,
+  hiring pages, reviews, technologies (wappalyzergo), Meta Ad Library (optional)
+  and a 0 to 100 fit score, on leads and as contact fields.
+- **Discovery.** Google Maps and SearXNG sidecar sources (migration `000427`).
+- **Decision makers and verification.** People per company from the profile
+  (default 2); optional KvK legal form; `email_confidence` on every contact, and
+  guessed or invalid addresses are never sent.
+- **Outbox.** New campaigns start in approval mode (migration `000426`); Outbox
+  page; workspace and instance sending pause; a pre-send check that holds any
+  email breaking the workspace's rules and shows its findings in the Review tab.
+- **Provenance and output.** Source page, date, kind and confidence on each
+  contact; sequencer export preset; push to Supabase.
+
 ## Phase 6: NL/EU compliance
 
 - **Sender identity.** Settings > Compliance (`/v1/compliance`) holds the

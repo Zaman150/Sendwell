@@ -144,3 +144,17 @@ func (r *advancedOutreachRepository) SuppressDomainOnce(ctx context.Context, org
 	}
 	return cmd.RowsAffected() > 0, nil
 }
+
+// blockGuessed ends the email flow for an address the lead finder only
+// guessed from a pattern, until a check proves it valid.
+func (cr *campaignRouter) blockGuessed(out *ContactRoute, in routeInput) bool {
+	if out.Target == nil || !cr.isEmailStep(*out.Target) {
+		return false
+	}
+	if in.emailConfidence != "guess" || in.verificationStatus == "valid" {
+		return false
+	}
+	out.BlockedGuess = true
+	out.Target, out.DueAt = nil, nil
+	return true
+}

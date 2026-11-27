@@ -78,6 +78,8 @@ func (s *contactService) fillNextAction(ctx context.Context, st *models.ContactC
 		switch {
 		case route.BlockedLegalForm != "":
 			st.EndedReason = "Not emailed: a " + nlcompliance.FormLabel(route.BlockedLegalForm) + " is owned by natural persons, who must opt in first"
+		case route.BlockedGuess:
+			st.EndedReason = "Not emailed: the address is a pattern guess no check has confirmed"
 		case route.StoppedBy == repository.StoppedByMeeting:
 			st.EndedReason = "Booked a meeting, sending stopped"
 		case st.LeadStatus == models.LeadStatusReplied:

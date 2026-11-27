@@ -116,6 +116,8 @@ export const dashboardPages = {
     webhooks: () => import("./app/app/settings/webhooks/page"),
     supabaseLeads: () => import("./sendwell/supabase/SupabaseSyncPage"),
     compliance: () => import("./sendwell/compliance/CompliancePage"),
+    icp: () => import("./sendwell/leadgen/ICPPage"),
+    outbox: () => import("./sendwell/leadgen/OutboxPage"),
     connections: () => import("./app/app/settings/connections/page"),
     data: () => import("./app/app/settings/data/page"),
     migrate: () => import("./app/app/settings/migrate/page"),
@@ -388,6 +390,7 @@ const campaignReview = createRoute({
     },
 });
 
+const outboxRoute = dash(appRoute, "outbox", dashboardPages.outbox, "Outbox", loaders.outboxLoader);
 const analyticsRoute = dash(appRoute, "analytics", dashboardPages.analytics, "Analytics", loaders.analyticsLoader);
 const reportsRoute = createRoute({ getParentRoute: () => appRoute, path: "reports" });
 const reportsIndex = dash(reportsRoute, "/", dashboardPages.reports, "Reports", loaders.reportsLoader);
@@ -464,6 +467,7 @@ const settingsChildren = [
     dash(settingsRoute, "webhooks", dashboardPages.webhooks, "Webhooks", loaders.webhooksLoader),
     dash(settingsRoute, "supabase", dashboardPages.supabaseLeads, "Supabase leads", loaders.supabaseLeadsLoader),
     dash(settingsRoute, "compliance", dashboardPages.compliance, "Compliance", loaders.complianceLoader),
+    dash(settingsRoute, "ideal-customer", dashboardPages.icp, "Ideal customer", loaders.icpLoader),
     dash(settingsRoute, "connections", dashboardPages.connections, "Connections"),
     dash(settingsRoute, "data", dashboardPages.data, "Data"),
     dash(settingsRoute, "migrate", dashboardPages.migrate, "Migrate from another tool", loaders.migrateLoader),
@@ -547,6 +551,7 @@ const routeTree = rootRoute.addChildren([
             campaignsIndex,
             campaignRoute.addChildren([campaignIndex, campaignLeads, campaignReview, campaignPreferences, campaignSchedule, campaignSteps]),
         ]),
+        outboxRoute,
         analyticsRoute,
         reportsRoute.addChildren([reportsIndex, reportRoute]),
         deliverabilityRoute,

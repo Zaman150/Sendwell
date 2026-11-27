@@ -40,9 +40,12 @@ type Config struct {
 	GoogleKey     string
 	FoursquareKey string
 	OutscraperKey string
-	MapStyleLight string
-	MapStyleDark  string
-	UserAgent     string
+	// GMapsSidecarURL and SearXNGURL turn on the sidecar sources (Sendwell).
+	GMapsSidecarURL string
+	SearXNGURL      string
+	MapStyleLight   string
+	MapStyleDark    string
+	UserAgent       string
 }
 
 // Integrations is the slice of the integration service the finder reads keys through.
@@ -82,6 +85,15 @@ type Deps struct {
 	WorkspaceSearch WorkspaceSearch
 	// Suppress suppresses a domain whose site refuses sales approaches. Optional.
 	Suppress DomainSuppressor
+	// Profile is the workspace's ideal customer profile for the fit score. Optional.
+	Profile ProfileSource
+	// Ads checks the Meta Ad Library. Optional; off unless configured.
+	Ads AdsChecker
+	// KvK looks up Dutch legal forms. Optional; off unless KVK_API_KEY is set.
+	KvK *KvK
+	// PeopleLimit is how many people per company get an address worked out
+	// (the workspace's ideal customer profile). Optional; 10 when unset.
+	PeopleLimit func(ctx context.Context, orgID uuid.UUID) int
 }
 
 // Service finds, enriches, exports and imports leads.
@@ -220,6 +232,9 @@ func (s *Service) resolve(ctx context.Context, orgID uuid.UUID, id models.LeadPr
 	if id == models.LeadProviderOSM {
 		return s.osm, "none", nil
 	}
+	if p := s.sidecar(id); p != nil {
+		return p, "none", nil
+	}
 	if !id.Valid() {
 		return nil, "", errx.New(errx.BadRequest, "unknown lead provider")
 	}
@@ -243,7 +258,9 @@ type FinderConfig struct {
 	ExportColumns   []ExportColumn `json:"export_columns"`
 	PersonColumns   []PersonColumn `json:"person_columns"`
 	DefaultColumns  []string       `json:"default_export_columns"`
-	Map             MapConfig      `json:"map"`
+	// SequencerColumns is the preset for another sequencer's import (Sendwell).
+	SequencerColumns []string  `json:"sequencer_export_columns"`
+	Map              MapConfig `json:"map"`
 	// WebReader is how a site that turns a direct visit away still gets read.
 	WebReader WebFallback `json:"web_reader"`
 	// WebSearch is how a missing site, or a blocked site's addresses, are searched for.
@@ -276,7 +293,7 @@ const (
 // FinderConfig lists the providers this workspace can search and how.
 func (s *Service) FinderConfig(ctx context.Context, orgID uuid.UUID) *FinderConfig {
 	conns := s.connections(ctx, orgID)
-	out := &FinderConfig{Categories: Categories, DefaultProvider: string(models.LeadProviderOSM), ExportColumns: ExportColumns, PersonColumns: PersonColumns, DefaultColumns: DefaultExportColumns}
+	out := &FinderConfig{Categories: Categories, DefaultProvider: string(models.LeadProviderOSM), ExportColumns: ExportColumns, PersonColumns: PersonColumns, DefaultColumns: DefaultExportColumns, SequencerColumns: SequencerColumns}
 	pageCost := 0.0
 	if s.metered() {
 		out.EnrichCost = s.Credits.Quote(ctx, credits.UnitUsage(instancesettings.UnitLeadWebsiteRead, 1)).USD()
@@ -287,7 +304,9 @@ func (s *Service) FinderConfig(ctx context.Context, orgID uuid.UUID) *FinderConf
 		info := providerMeta[id]
 		info.ID = id
 		info.KeySource = "none"
-		if id == models.LeadProviderOSM {
+		if isSidecar(id) {
+			info.Available = s.sidecar(id) != nil
+		} else if id == models.LeadProviderOSM {
 			info.Available = true
 		} else {
 			info.NeedsKey = true

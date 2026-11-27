@@ -50,3 +50,27 @@ func TestSuppressNoAcquisitionDomain(t *testing.T) {
 		t.Fatalf("suppressed %v", sup.domains)
 	}
 }
+
+func TestEmailConfidence(t *testing.T) {
+	cases := []struct {
+		status  string
+		guessed bool
+		want    string
+	}{
+		{"valid", true, ConfidenceVerified},
+		{"invalid", false, ConfidenceInvalid},
+		{"suppressed", false, ConfidenceInvalid},
+		{models.LeadPersonStatusGuessed, false, ConfidenceGuess},
+		{"unknown", true, ConfidenceGuess},
+		{"unknown", false, ConfidenceRisky},
+		{"risky", false, ConfidenceRisky},
+	}
+	for _, c := range cases {
+		if got := EmailConfidence(c.status, c.guessed); got != c.want {
+			t.Errorf("%s/%v: got %s want %s", c.status, c.guessed, got, c.want)
+		}
+	}
+	if EmailKind("info@a.nl", "", "") != "generic" || EmailKind("jan@a.nl", "Jan", "") != "personal" {
+		t.Error("EmailKind")
+	}
+}

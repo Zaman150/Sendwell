@@ -71,6 +71,8 @@ require github.com/aws/aws-sdk-go-v2/service/cloudwatch v1.75.3
 
 require github.com/aws/aws-sdk-go-v2/service/autoscaling v1.82.0
 
+require github.com/projectdiscovery/wappalyzergo v0.3.11
+
 require (
 	cloud.google.com/go v0.121.6 // indirect
 	cloud.google.com/go/auth v0.18.2 // indirect

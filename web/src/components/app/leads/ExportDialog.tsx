@@ -133,6 +133,23 @@ export default function ExportDialog({
                         <button type="button" onClick={() => setColumns(config.default_export_columns)} className="text-[11px] text-sky-700 hover:underline">
                             Default
                         </button>
+                        {config.sequencer_export_columns && (
+                            <>
+                                <span className="mx-1.5 text-slate-300">·</span>
+                                <button
+                                    type="button"
+                                    title="One row per person, in the columns other sequencers import"
+                                    onClick={() => {
+                                        const keys = new Set(config.export_columns.map((c) => c.key));
+                                        setRows("people");
+                                        setColumns((config.sequencer_export_columns ?? []).filter((k) => keys.has(k)));
+                                    }}
+                                    className="text-[11px] text-sky-700 hover:underline"
+                                >
+                                    Sequencer
+                                </button>
+                            </>
+                        )}
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1">
                         {config.export_columns.filter((c) => rows === "leads" || c.key !== "people").map((c) => (

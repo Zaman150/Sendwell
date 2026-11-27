@@ -95,6 +95,8 @@ type TasksService interface {
 	SetUnsubscribeLinks(signer *unsublink.Signer, tickets repository.UnsubscribeLinkRepository)
 	// SetCompliance wires the sender identity footer every campaign email carries.
 	SetCompliance(c ComplianceSource)
+	// SetOutbox wires the sending pause, the review hold and the copy limits.
+	SetOutbox(o OutboxGate, rules SendRules)
 	// SetCloudLink wires the self-hosted side of the warmup pool link: a
 	// mailbox the cloud warms gets no local warmup chain.
 	SetCloudLink(r CloudLinkReader)
@@ -201,6 +203,9 @@ type tasksService struct {
 	unsubTickets repository.UnsubscribeLinkRepository
 	// compliance renders the sender identity footer; nil sends none.
 	compliance ComplianceSource
+	// outbox pauses sending and holds leads for review; sendRules are the copy limits.
+	outbox    OutboxGate
+	sendRules SendRules
 
 	// placementRepo backs the placement probe handler (SetPlacement).
 	placementRepo repository.PlacementRepository

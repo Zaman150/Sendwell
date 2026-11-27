@@ -32,6 +32,7 @@ import { LEGEND } from "@/components/app/leads/legend";
 import LeadDrawer from "@/components/app/leads/LeadDrawer";
 import LeadMap, { type ColorBy, type FlyTarget, type MapControls, type MapLayerMode, type MapTool, type MapView } from "@/components/app/leads/LeadMap";
 import LeadSelectionBar from "@/components/app/leads/LeadSelectionBar";
+import PushSupabaseDialog from "@/sendwell/leadgen/PushSupabaseDialog";
 import LeadsTable from "@/components/app/leads/LeadsTable";
 import SavedSearches from "@/components/app/leads/SavedSearches";
 import SearchPanel from "@/components/app/leads/SearchPanel";
@@ -202,7 +203,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const [allMatching, setAllMatching] = useState(false);
     const [activeId, setActiveId] = useState<string | null>(null);
     const [hoverId, setHoverId] = useState<string | null>(null);
-    const [dialog, setDialog] = useState<{ kind: "contacts" | "export"; selection: LeadSelection; count: number } | null>(null);
+    const [dialog, setDialog] = useState<{ kind: "contacts" | "export" | "supabase"; selection: LeadSelection; count: number } | null>(null);
     const lastClicked = useRef<string | null>(null);
 
     const searches = useLeadSearches();
@@ -672,6 +673,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                 onEnrich={() => startEnrich(selection)}
                 onAddToContacts={() => setDialog({ kind: "contacts", selection, count: selectedCount })}
                 onExport={() => setDialog({ kind: "export", selection, count: selectedCount })}
+                onPushSupabase={() => setDialog({ kind: "supabase", selection, count: selectedCount })}
                 onStatus={setStatus}
                 onTag={addTag}
                 onDelete={deleteSelected}
@@ -685,6 +687,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                 suggestedSegment={currentSearch?.name}
             />
             <ExportDialog open={dialog?.kind === "export"} onClose={() => setDialog(null)} selection={dialog?.selection ?? {}} count={dialog?.count ?? 0} config={config} />
+            <PushSupabaseDialog open={dialog?.kind === "supabase"} onClose={() => setDialog(null)} selection={dialog?.selection ?? {}} count={dialog?.count ?? 0} />
         </div>
     );
 }

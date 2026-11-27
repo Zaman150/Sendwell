@@ -1140,6 +1140,7 @@ func Run(
 				leads.GET("/enrichments", viewLeads, h.LeadEnrichmentRuns)
 				leads.GET("/enrichments/:id", viewLeads, h.LeadEnrichmentRun)
 				leads.POST("/contacts", bulkLeads, h.AddLeadsToContacts)
+				leads.POST("/push-supabase", bulkLeads, h.PushLeadsToSupabase)
 				leads.GET("/searches", viewLeads, h.LeadSearches)
 				leads.PATCH("/searches/:id", writeLeads, h.UpdateLeadSearch)
 				leads.DELETE("/searches/:id", writeLeads, h.DeleteLeadSearch)
@@ -1456,6 +1457,23 @@ func Run(
 			realtime := jwtOnly.Group("/realtime")
 			{
 				realtime.GET("/info", h.GetRealtimeInfo)
+			}
+
+			// Sendwell Approval Outbox: anyone who sees campaigns reads it; pausing needs the send permission.
+			outboxGroup := protected.Group("/outbox")
+			outboxGroup.Use(m.RequireOrganization())
+			{
+				outboxGroup.GET("", m.RequireAccess(models.PermViewCampaigns, models.APIPermReadCampaigns), h.GetOutbox)
+				outboxGroup.PUT("", m.RequireAccess(models.PermSendCampaigns, models.APIPermSendCampaigns), h.UpdateOutbox)
+			}
+
+			// Sendwell ideal customer profile; learning reads a website and asks the AI provider.
+			icpGroup := protected.Group("/icp")
+			icpGroup.Use(m.RequireOrganization())
+			{
+				icpGroup.GET("", m.RequireAccess(models.PermViewCampaigns, models.APIPermReadCampaigns), h.GetICP)
+				icpGroup.PUT("", m.RequireAccess(models.PermManageSettings, models.APIPermWriteCampaigns), h.UpdateICP)
+				icpGroup.POST("/learn", m.RequireAccess(models.PermManageSettings, models.APIPermWriteCampaigns), m.RateLimitMiddleware(models.RateLimitWrite), h.LearnICP)
 			}
 
 			// Sendwell sender identity: read by anyone who sees campaigns, written by settings managers.
@@ -2458,6 +2476,8 @@ func Run(
 		// only keys no environment variable owns.
 		adminRoutes.GET("/instance/config", middleware.RequireAdminPermission(models.AdminPermManageSettings), h.AdminInstanceConfig)
 		adminRoutes.GET("/instance/health", middleware.RequireAdminPermission(models.AdminPermViewAnalytics), h.AdminInstanceHealth)
+		adminRoutes.GET("/sendwell/sending-pause", middleware.RequireAdminPermission(models.AdminPermManageSettings), h.AdminGetSendingPause)
+		adminRoutes.PUT("/sendwell/sending-pause", middleware.RequireAdminPermission(models.AdminPermManageSettings), h.AdminSetSendingPause)
 		adminRoutes.GET("/instance/monitoring", middleware.RequireAdminPermission(models.AdminPermViewAnalytics), h.AdminInstanceMonitoring)
 		adminRoutes.DELETE("/instance/invitations/expired", middleware.RequireAdminPermission(models.AdminPermManageOrganizations), h.AdminDeleteExpiredInvitations)
 		adminRoutes.GET("/instance/limits", middleware.RequireAdminPermission(models.AdminPermViewAnalytics), h.AdminInstanceLimits)

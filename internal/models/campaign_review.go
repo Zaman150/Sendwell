@@ -1,6 +1,7 @@
 package models
 
 import (
+	"github.com/warmbly/warmbly/internal/pkg/presend"
 	"time"
 
 	"github.com/google/uuid"
@@ -162,12 +163,15 @@ type LeadEmailFrom struct {
 
 // LeadEmailStep is one email step rendered for one lead.
 type LeadEmailStep struct {
-	StepID    uuid.UUID `json:"step_id"`
-	Position  int       `json:"position"`
-	Name      string    `json:"name"`
-	Subject   string    `json:"subject"`
-	BodyHTML  string    `json:"body_html"`
-	BodyPlain string    `json:"body_plain"`
+	StepID uuid.UUID `json:"step_id"`
+	// Checks are the pre-send checker's findings for this lead's copy; an
+	// email with any is held back for review instead of sent.
+	Checks    []presend.Finding `json:"checks,omitempty"`
+	Position  int               `json:"position"`
+	Name      string            `json:"name"`
+	Subject   string            `json:"subject"`
+	BodyHTML  string            `json:"body_html"`
+	BodyPlain string            `json:"body_plain"`
 	// Source is the template this lead's copy renders from: their own copy, the
 	// A/B arm drawn for them, or the step's. What a personalization starts from.
 	Source LeadStepOverrideInput `json:"source"`

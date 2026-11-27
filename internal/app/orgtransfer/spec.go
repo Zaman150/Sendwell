@@ -185,6 +185,18 @@ var Tables = []Table{
 		Note:          "Sendwell sender identity and data-source line.",
 	},
 	{
+		Name: "workspace_icp", Group: models.OrgDataGroupCore,
+		Scope:         scopeOrg,
+		ResetOnImport: []string{"updated_by_user_id"},
+		Note:          "Sendwell ideal customer profile, buying signals and pre-send limits.",
+	},
+	{
+		Name: "workspace_outreach_controls", Group: models.OrgDataGroupCore,
+		Scope:         scopeOrg,
+		ResetOnImport: []string{"paused_by"},
+		Note:          "Sendwell approval default and workspace sending pause.",
+	},
+	{
 		Name: "organization_roles", Group: models.OrgDataGroupCore,
 		Scope: scopeOrg,
 	},

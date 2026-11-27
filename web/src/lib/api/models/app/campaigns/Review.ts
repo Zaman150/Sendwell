@@ -83,6 +83,8 @@ export interface LeadEmailStep {
     ai_blocks?: { id: string; name: string; written: boolean }[];
     missing?: MissingField[];
     errors?: string[];
+    // The pre-send checker's findings (Sendwell); an email with any is held back instead of sent.
+    checks?: { code: string; message: string }[];
     sent: boolean;
     sent_at?: Date | null;
 }

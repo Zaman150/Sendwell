@@ -118,3 +118,16 @@ func TestNaturalPersonBlockSkipsNonEmailSteps(t *testing.T) {
 		t.Fatal("a LinkedIn step was blocked by the email rule")
 	}
 }
+
+func TestGuessedAddressIsNotEmailed(t *testing.T) {
+	cr := testRouter("email", 0)
+	if out := cr.route(uuid.New(), uuid.New(), routeInput{emailConfidence: "guess", verificationStatus: "unknown"}); out.Target != nil || !out.BlockedGuess {
+		t.Fatalf("guess routed: %+v", out)
+	}
+	if out := cr.route(uuid.New(), uuid.New(), routeInput{emailConfidence: "guess", verificationStatus: "valid"}); out.Target == nil {
+		t.Fatal("a guess a check proved valid was blocked")
+	}
+	if out := cr.route(uuid.New(), uuid.New(), routeInput{emailConfidence: "risky"}); out.Target == nil {
+		t.Fatal("a published address was blocked")
+	}
+}

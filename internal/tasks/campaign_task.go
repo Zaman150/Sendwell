@@ -200,6 +200,12 @@ func (s *tasksService) HandleCampaignTask(task *proto.ProcessTask) (result *errx
 		}
 	}
 
+	// STEP 5.75 (Sendwell): sending paused for the workspace or the instance.
+	if s.sendingPaused(ctx, orgID, campaign.ID, taskRecord) {
+		executionStatus = "completed"
+		return nil
+	}
+
 	// STEP 6: Calculate next email to send
 	nextTime, nextPair, accountID, err := s.scheduler.CalculateNextCampaignTime(ctx, *campaignTask.CampaignID)
 	if err != nil {
@@ -743,6 +749,20 @@ func (s *tasksService) HandleCampaignTask(task *proto.ProcessTask) (result *errx
 	// warns once per step and never blocks or delays the send.
 	s.warnOnWeakContent(ctx, orgID, campaign.ID, sequence.ID, sequence.Position+1,
 		subject, bodyHTML, bodyPlain, len(attachmentRefs))
+
+	// STEP 10.8 (Sendwell): the pre-send checker. An email that fails is not
+	// sent; the lead goes back to the review queue with the reasons.
+	if s.outbox != nil {
+		if findings := s.preSendCheck(ctx, orgID, campaign, contact, account, subject, bodyHTML, bodyPlain, unsubscribeURL); len(findings) > 0 {
+			s.holdForPreSend(ctx, campaign, contact, findings)
+			if err := s.createCampaignTask(ctx, campaign.ID, accountID, time.Now().Add(5*time.Second)); err != nil {
+				log.Warn().Err(err).Str("campaign_id", campaign.ID.String()).Msg("Failed to schedule the next task after a pre-send hold")
+			}
+			s.taskRepo.UpdateTaskStatus(ctx, taskID, "completed")
+			executionStatus = "completed"
+			return nil
+		}
+	}
 
 	// STEP 11: Add tracking on the host resolveTrackingHost picks, and log any
 	// override that was configured but not verified so a customer whose links

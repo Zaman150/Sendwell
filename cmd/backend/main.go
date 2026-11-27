@@ -86,6 +86,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/group"
 	"github.com/warmbly/warmbly/internal/app/guardrail"
 	"github.com/warmbly/warmbly/internal/app/hubspot"
+	"github.com/warmbly/warmbly/internal/app/icp"
 	idempotencyapp "github.com/warmbly/warmbly/internal/app/idempotency"
 	"github.com/warmbly/warmbly/internal/app/inboxagent"
 	"github.com/warmbly/warmbly/internal/app/inboxtag"
@@ -180,6 +181,7 @@ import (
 	"github.com/warmbly/warmbly/internal/observability"
 	productanalytics "github.com/warmbly/warmbly/internal/observability/analytics"
 	"github.com/warmbly/warmbly/internal/pkg/appleauth"
+	"github.com/warmbly/warmbly/internal/pkg/buyingsignals"
 	"github.com/warmbly/warmbly/internal/pkg/captcha"
 	"github.com/warmbly/warmbly/internal/pkg/cfsaas"
 	"github.com/warmbly/warmbly/internal/pkg/domainproof"
@@ -291,6 +293,10 @@ func main() {
 	var emailVerifyService emailverifyapp.Service
 	// complianceService is the Sendwell sender identity (footer and launch gate).
 	var complianceService *compliance.Service
+	// icpService is the Sendwell ideal customer profile.
+	var icpService *icp.Service
+	// outboxRepository holds the Approval Outbox switches.
+	var outboxRepository *repository.OutboxRepository
 	// emailVerifier is kept for the instance health page (outbound :25).
 	var emailVerifier *emailverify.SMTPVerifier
 	var placementRepository repository.PlacementRepository
@@ -2093,6 +2099,13 @@ func main() {
 		)
 		tasksService.SetUnsubscribeLinks(unsubSigner, unsubscribeLinkRepository)
 		tasksService.SetCompliance(complianceService)
+		outboxRepository = repository.NewOutboxRepository(primaryDB.Pool)
+		tasksService.SetOutbox(outboxRepository, tasks.SendRulesFunc(func(ctx context.Context, orgID uuid.UUID) (models.ICPProfile, *errx.Error) {
+			if icpService == nil {
+				return icp.Defaults(), nil
+			}
+			return icpService.Get(ctx, orgID)
+		}))
 		mailboxConnectService = mailboxconnect.New(repository.NewMailboxConnectLinkRepository(primaryDB.Pool), emailService, tasksService,
 			organizationService, connectDescriber{orgs: organizationService, apps: mailboxOAuthAppService}, cache, oauthPublicBaseURL(apiCfg.Hostname))
 		mailboxConnectService.WirePartnerTools(featureGateService)
@@ -2714,7 +2727,29 @@ func main() {
 			leadfinder.RegisterKeyChecks(integrationServiceForHandler)
 			leadFinderSuppress, _ := advancedRepository.(leadfinder.DomainSuppressor)
 			leadFinderServiceForHandler = leadfinder.NewService(leadfinder.Deps{
-				Suppress:     leadFinderSuppress,
+				Suppress: leadFinderSuppress,
+				Profile: func(ctx context.Context, orgID uuid.UUID) (buyingsignals.Profile, bool) {
+					if icpService == nil {
+						return buyingsignals.Profile{}, false
+					}
+					p, xerr := icpService.Get(ctx, orgID)
+					if xerr != nil {
+						return buyingsignals.Profile{}, false
+					}
+					return buyingsignals.Profile{Industries: p.Industries, Regions: p.Regions, Disqualifiers: p.Disqualifiers, Signals: p.Signals}, true
+				},
+				PeopleLimit: func(ctx context.Context, orgID uuid.UUID) int {
+					if icpService == nil {
+						return 2
+					}
+					p, xerr := icpService.Get(ctx, orgID)
+					if xerr != nil {
+						return 2
+					}
+					return p.PeoplePerCompany
+				},
+				// Off unless META_AD_LIBRARY_TOKEN is set; official API only.
+				Ads:          leadfinder.NewAdLibrary(os.Getenv("META_AD_LIBRARY_TOKEN")),
 				Repo:         repository.NewLeadFinderRepository(primaryDB.Pool),
 				Integrations: integrationServiceForHandler,
 				Contacts:     contactService,
@@ -2730,16 +2765,19 @@ func main() {
 					return mcpService.WebSearch(ctx, orgID)
 				},
 				Config: leadfinder.Config{
-					OverpassURL:   cfg.GetStringOptional(ctx, "LEAD_FINDER_OVERPASS_URL", "lead_finder/overpass_url", ""),
-					GeocoderURL:   cfg.GetStringOptional(ctx, "LEAD_FINDER_GEOCODER_URL", "lead_finder/geocoder_url", ""),
-					MapStyleLight: cfg.GetStringOptional(ctx, "LEAD_FINDER_MAP_STYLE_URL", "lead_finder/map_style_url", ""),
-					MapStyleDark:  cfg.GetStringOptional(ctx, "LEAD_FINDER_MAP_STYLE_DARK_URL", "lead_finder/map_style_dark_url", ""),
-					GoogleKey:     cfg.GetSecretOptional(ctx, "LEAD_FINDER_GOOGLE_PLACES_API_KEY", "lead_finder/google_places_api_key", ""),
-					FoursquareKey: cfg.GetSecretOptional(ctx, "LEAD_FINDER_FOURSQUARE_API_KEY", "lead_finder/foursquare_api_key", ""),
-					OutscraperKey: cfg.GetSecretOptional(ctx, "LEAD_FINDER_OUTSCRAPER_API_KEY", "lead_finder/outscraper_api_key", ""),
+					OverpassURL:     cfg.GetStringOptional(ctx, "LEAD_FINDER_OVERPASS_URL", "lead_finder/overpass_url", ""),
+					GeocoderURL:     cfg.GetStringOptional(ctx, "LEAD_FINDER_GEOCODER_URL", "lead_finder/geocoder_url", ""),
+					MapStyleLight:   cfg.GetStringOptional(ctx, "LEAD_FINDER_MAP_STYLE_URL", "lead_finder/map_style_url", ""),
+					MapStyleDark:    cfg.GetStringOptional(ctx, "LEAD_FINDER_MAP_STYLE_DARK_URL", "lead_finder/map_style_dark_url", ""),
+					GoogleKey:       cfg.GetSecretOptional(ctx, "LEAD_FINDER_GOOGLE_PLACES_API_KEY", "lead_finder/google_places_api_key", ""),
+					FoursquareKey:   cfg.GetSecretOptional(ctx, "LEAD_FINDER_FOURSQUARE_API_KEY", "lead_finder/foursquare_api_key", ""),
+					OutscraperKey:   cfg.GetSecretOptional(ctx, "LEAD_FINDER_OUTSCRAPER_API_KEY", "lead_finder/outscraper_api_key", ""),
+					GMapsSidecarURL: os.Getenv("LEAD_FINDER_GMAPS_SIDECAR_URL"),
+					SearXNGURL:      os.Getenv("LEAD_FINDER_SEARXNG_URL"),
 				},
 			})
 			go jobrun.Loop(ctx, "lead_enrichment_runs", time.Minute, true, leadFinderServiceForHandler.RunPendingEnrichment)
+			icpService = &icp.Service{Store: repository.NewICPRepository(primaryDB.Pool), Notes: organizationService, Reader: leadFinderServiceForHandler, AI: aiProvider}
 			if socialServiceForHandler != nil {
 				// A LinkedIn import with find_emails looks addresses up through the lead finder.
 				socialServiceForHandler.WireFinder(leadFinderServiceForHandler)
@@ -3134,6 +3172,8 @@ func main() {
 		LeadSyncService: leadSyncServiceForHandler,
 		SupabaseSync:    supabaseSyncForHandler,
 		Compliance:      complianceService,
+		ICP:             icpService,
+		Outbox:          outboxRepository,
 
 		// Native Salesforce sync
 		SalesforceService: salesforceServiceForHandler,

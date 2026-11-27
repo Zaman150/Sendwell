@@ -51,6 +51,11 @@ type CrawlResult struct {
 	People []FoundPerson
 	// Domain is the site's own registrable domain, after redirects.
 	Domain string
+	// HomeHTML is the home page's markup, capped, for technology detection.
+	HomeHTML string
+	// Pages is each page read, with its visible text, for the signal
+	// detectors and the ICP learner. Not stored.
+	Pages []ReadPage
 }
 
 // Crawler reads a business's own public pages, the way a visitor would: the
@@ -174,6 +179,12 @@ func (c *Crawler) Crawl(ctx context.Context, website string) (*CrawlResult, erro
 		}
 	}
 	res.Site.Pages = len(pages)
+	res.Pages = readPages(pages)
+	if raw := home.raw; len(raw) > homeHTMLMax {
+		res.HomeHTML = raw[:homeHTMLMax]
+	} else {
+		res.HomeHTML = raw
+	}
 	if u := noAcquisitionPage(pages); u != "" {
 		res.Site.NoAcquisitionURL = u
 		res.Site.Signals = append(res.Site.Signals, SignalNoAcquisition)

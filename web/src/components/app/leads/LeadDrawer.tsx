@@ -542,6 +542,7 @@ function Website({ lead, config }: { lead: Lead; config: LeadFinderConfig }) {
                     <p className="mt-1.5 text-[11px] text-slate-400">Amber marks a gap you could offer to fix.</p>
                 </Section>
             )}
+            <BuyingSignals site={s} />
         </>
     );
 }
@@ -611,5 +612,63 @@ function Notes({ lead }: { lead: Lead }) {
                 <p className="mt-1 text-[11px] text-slate-400">Saved when you click away. Your team sees it too.</p>
             </Section>
         </>
+    );
+}
+
+const SIGNAL_LABEL: Record<string, string> = {
+    shopify: "Shopify store",
+    woocommerce: "WooCommerce store",
+    wordpress: "WordPress site",
+    wix: "Site builder",
+    large_catalog: "Large catalog",
+    small_catalog: "Small catalog",
+    low_prices: "Low prices",
+    high_prices: "High prices",
+    ads_running: "Running ads",
+    hiring: "Hiring",
+    no_online_booking: "No online booking",
+    missing_reviews: "Few reviews",
+    outdated_site: "Outdated site",
+    no_analytics: "No analytics",
+};
+
+// Sendwell: the fit score against the ideal customer profile, the buying signals and the facts behind them.
+function BuyingSignals({ site: s }: { site: Lead["site"] }) {
+    const facts = [
+        s.catalog_size && s.catalog_size > 0 ? `${s.catalog_size} products` : "",
+        s.price_max ? `prices ${Math.round(s.price_min ?? 0)} to ${Math.round(s.price_max)}` : "",
+        s.legal_form ? `${s.legal_form}${s.kvk_number ? ` (KvK ${s.kvk_number})` : ""}` : "",
+        s.tech && s.tech.length > 0 ? s.tech.slice(0, 6).join(", ") : "",
+    ].filter(Boolean);
+    if (s.fit_score == null && !s.buying_signals?.length && facts.length === 0 && !s.no_acquisition_url) return null;
+    return (
+        <Section title="Fit and buying signals">
+            {s.fit_score != null && (
+                <div className="flex items-center gap-2">
+                    <span
+                        className={cn(
+                            "rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums",
+                            s.fit_score >= 70 ? "bg-emerald-50 text-emerald-700" : s.fit_score >= 40 ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600",
+                        )}
+                    >
+                        Fit {s.fit_score}
+                    </span>
+                    {s.fit_disqualifier && <span className="text-[11.5px] text-rose-600">Not a fit: {s.fit_disqualifier}</span>}
+                </div>
+            )}
+            {s.buying_signals && s.buying_signals.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                    {s.buying_signals.map((k) => (
+                        <span key={k} className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
+                            {SIGNAL_LABEL[k] ?? k}
+                        </span>
+                    ))}
+                </div>
+            )}
+            {facts.length > 0 && <p className="mt-1.5 text-[11.5px] text-slate-500">{facts.join(" · ")}</p>}
+            {s.no_acquisition_url && (
+                <p className="mt-1.5 text-[11.5px] text-rose-600">The site says it wants no sales approaches, so its domain is suppressed.</p>
+            )}
+        </Section>
     );
 }

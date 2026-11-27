@@ -66,3 +66,35 @@ func TestEUOptOutDefaultsToLink(t *testing.T) {
 		t.Fatalf("Dutch reader got %q", got.LinkText)
 	}
 }
+
+type outboxSpy struct{ held []string }
+
+func (o *outboxSpy) SendingPaused(context.Context, uuid.UUID) (bool, string, error) {
+	return false, "", nil
+}
+func (o *outboxSpy) HoldForReview(_ context.Context, _, _ uuid.UUID, reason string) error {
+	o.held = append(o.held, reason)
+	return nil
+}
+
+func TestPreSendCheckUsesWorkspaceRules(t *testing.T) {
+	spy := &outboxSpy{}
+	s := &tasksService{outbox: spy, compliance: fixedCompliance{CompanyName: "Kindwell", AddressLine: "Herengracht 1", Postcode: "1015 BA",
+		City: "Amsterdam", Country: "NL", KvKNumber: "12345678", PrivacyPolicyURL: "https://kindwell.nl/privacy"},
+		sendRules: SendRulesFunc(func(context.Context, uuid.UUID) (models.ICPProfile, *errx.Error) {
+			return models.ICPProfile{WebsiteURL: "https://www.kindwell.nl", BannedPhrases: []string{"100% gratis"}, MaxWords: 40, MaxLinks: 1}, nil
+		})}
+	account := &models.Email{Email: "jan@mail.kindwell.nl"}
+	contact := &models.Contact{VerificationStatus: "valid"}
+	ok := s.preSendCheck(context.Background(), uuid.New(), &models.Campaign{}, contact, account, "Hoi",
+		`<p>Kort idee. <a href="https://kindwell.nl/case">case</a> <a href="https://t.kindwell.nl/u/1">afmelden</a></p>`, "", "https://t.kindwell.nl/u/")
+	if len(ok) != 0 {
+		t.Fatalf("clean email flagged: %v", ok)
+	}
+	bad := s.preSendCheck(context.Background(), uuid.New(), &models.Campaign{}, contact, account, "100% gratis voor {{company}}",
+		`<p><a href="https://calendly.com/x">plan</a></p>`, "", "")
+	s.holdForPreSend(context.Background(), &models.Campaign{ID: uuid.New()}, &models.Contact{ID: uuid.New()}, bad)
+	if len(spy.held) != 1 || !strings.Contains(spy.held[0], "calendly.com") || !strings.Contains(spy.held[0], "banned phrase") {
+		t.Fatalf("held %v (findings %v)", spy.held, bad)
+	}
+}

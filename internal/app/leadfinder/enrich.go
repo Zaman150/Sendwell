@@ -274,6 +274,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	}
 	l.Site.AcceptsAll = prev.AcceptsAll
 	l.Site.FoundWebsite = found
+	s.applyBuyingSignals(lctx, tools.crawler, l, res)
 	outcome := outcomeRead
 	if res.Site.Reachable {
 		l.EnrichmentStatus = models.LeadEnrichmentDone

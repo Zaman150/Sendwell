@@ -1,0 +1,324 @@
+package leadfinder
+
+import (
+	"bytes"
+	"context"
+	"encoding/csv"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/warmbly/warmbly/internal/models"
+)
+
+// Sidecar sources run as separate containers the operator starts; each is
+// off until its URL is configured, and neither costs credits.
+
+func areaCenter(a models.LeadArea) models.LatLng {
+	if a.Center != nil {
+		return *a.Center
+	}
+	return models.LatLng{Lat: (a.Bounds.North + a.Bounds.South) / 2, Lng: (a.Bounds.East + a.Bounds.West) / 2}
+}
+
+func queryText(q Query) string {
+	if t := strings.TrimSpace(q.Text); t != "" {
+		return t
+	}
+	if q.Category != nil {
+		return firstNonEmpty(q.Category.Term, q.Category.Label)
+	}
+	return ""
+}
+
+// --- Google Maps through the gosom/google-maps-scraper sidecar (MIT) ---------
+
+// GMapsSidecar searches Google Maps through a google-maps-scraper container
+// running in web mode. Scraping Google Maps may breach Google's terms; the
+// operator decides whether to run it.
+type GMapsSidecar struct {
+	BaseURL string
+	Client  *http.Client
+	// PollFor is how long one search call waits for the scrape to finish.
+	PollFor time.Duration
+}
+
+func NewGMapsSidecar(base string) *GMapsSidecar {
+	return &GMapsSidecar{BaseURL: strings.TrimRight(base, "/"), Client: providerHTTP, PollFor: 35 * time.Second}
+}
+
+func (g *GMapsSidecar) ID() models.LeadProvider { return models.LeadProviderGMapsSidecar }
+
+// Search starts a scrape on the first call and hands back its job id as the
+// cursor while it runs; the call that finds it finished returns the results.
+func (g *GMapsSidecar) Search(ctx context.Context, q Query) (*Page, error) {
+	job := strings.TrimPrefix(q.Cursor, "job:")
+	if job == "" {
+		text := queryText(q)
+		if text == "" {
+			return nil, errors.New("type what to search for")
+		}
+		c := areaCenter(q.Area)
+		radius := q.Area.RadiusM
+		if radius <= 0 {
+			radius = 5000
+		}
+		body, _ := json.Marshal(map[string]any{
+			"name": "sendwell " + text, "keywords": []string{text}, "lang": firstNonEmpty(q.Language, "nl"),
+			"zoom": 14, "lat": strconv.FormatFloat(c.Lat, 'f', 6, 64), "lon": strconv.FormatFloat(c.Lng, 'f', 6, 64),
+			"radius": int(radius), "depth": 1, "email": false, "max_time": 300,
+		})
+		var created struct {
+			ID string `json:"id"`
+		}
+		if err := g.do(ctx, http.MethodPost, "/api/v1/jobs", body, &created); err != nil {
+			return nil, err
+		}
+		if created.ID == "" {
+			return nil, errors.New("the Google Maps sidecar did not start a job")
+		}
+		job = created.ID
+	}
+	deadline := time.Now().Add(g.PollFor)
+	for {
+		var st struct {
+			Status string `json:"Status"`
+		}
+		if err := g.do(ctx, http.MethodGet, "/api/v1/jobs/"+url.PathEscape(job), nil, &st); err != nil {
+			return nil, err
+		}
+		switch strings.ToLower(st.Status) {
+		case "ok", "done", "completed":
+			return g.results(ctx, job)
+		case "failed":
+			return nil, errors.New("the Google Maps sidecar could not finish the search")
+		}
+		if time.Now().After(deadline) {
+			return &Page{NextCursor: "job:" + job}, nil
+		}
+		select {
+		case <-ctx.Done():
+			return &Page{NextCursor: "job:" + job}, nil
+		case <-time.After(3 * time.Second):
+		}
+	}
+}
+
+func (g *GMapsSidecar) do(ctx context.Context, method, path string, body []byte, into any) error {
+	req, err := http.NewRequestWithContext(ctx, method, g.BaseURL+path, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := g.Client.Do(req)
+	if err != nil {
+		return fmt.Errorf("the Google Maps sidecar is not reachable: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode >= 300 {
+		return statusErr(resp.StatusCode)
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(into)
+}
+
+func (g *GMapsSidecar) results(ctx context.Context, job string) (*Page, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, g.BaseURL+"/api/v1/jobs/"+url.PathEscape(job)+"/download", nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := g.Client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, statusErr(resp.StatusCode)
+	}
+	leads, err := parseGMapsCSV(io.LimitReader(resp.Body, 32<<20))
+	if err != nil {
+		return nil, err
+	}
+	return &Page{Leads: leads}, nil
+}
+
+// parseGMapsCSV reads the scraper's CSV by header name, so a column added or
+// moved in a newer scraper release does not break it.
+func parseGMapsCSV(r io.Reader) ([]models.Lead, error) {
+	cr := csv.NewReader(r)
+	cr.FieldsPerRecord = -1
+	cr.LazyQuotes = true
+	head, err := cr.Read()
+	if err != nil {
+		return nil, fmt.Errorf("the Google Maps sidecar answered something that is not CSV: %w", err)
+	}
+	col := map[string]int{}
+	for i, h := range head {
+		col[strings.ToLower(strings.TrimSpace(h))] = i
+	}
+	get := func(rec []string, name string) string {
+		if i, ok := col[name]; ok && i < len(rec) {
+			return strings.TrimSpace(rec[i])
+		}
+		return ""
+	}
+	var out []models.Lead
+	for {
+		rec, err := cr.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			continue
+		}
+		lat, e1 := strconv.ParseFloat(get(rec, "latitude"), 64)
+		lng, e2 := strconv.ParseFloat(get(rec, "longitude"), 64)
+		name := get(rec, "title")
+		if name == "" || e1 != nil || e2 != nil {
+			continue
+		}
+		id := firstNonEmpty(get(rec, "cid"), get(rec, "data_id"), get(rec, "place_id"), get(rec, "link"))
+		l := models.Lead{Provider: models.LeadProviderGMapsSidecar, ExternalID: id, Name: name,
+			Category: get(rec, "category"), Address: get(rec, "address"), Latitude: lat, Longitude: lng,
+			Phone: get(rec, "phone"), Website: get(rec, "website"), MapsURL: get(rec, "link")}
+		if v, err := strconv.ParseFloat(get(rec, "review_rating"), 64); err == nil && v > 0 {
+			l.Rating = &v
+		}
+		if v, err := strconv.Atoi(get(rec, "review_count")); err == nil {
+			l.ReviewCount = &v
+		}
+		if l.Website != "" {
+			if u, err := url.Parse(l.Website); err == nil {
+				l.Domain = registrable(u.Hostname())
+			}
+		}
+		out = append(out, l)
+	}
+	return out, nil
+}
+
+// --- SearXNG web search sidecar (AGPL, run unmodified as its own container) ---
+
+// SearXNGSidecar finds company websites through a SearXNG instance. Results
+// have no map position, so each is placed at the centre of the searched area
+// and marked approximate.
+type SearXNGSidecar struct {
+	BaseURL string
+	Client  *http.Client
+}
+
+func NewSearXNGSidecar(base string) *SearXNGSidecar {
+	return &SearXNGSidecar{BaseURL: strings.TrimRight(base, "/"), Client: providerHTTP}
+}
+
+func (s *SearXNGSidecar) ID() models.LeadProvider { return models.LeadProviderSearXNG }
+
+// skipHosts are directories and social sites, not company websites.
+var skipHosts = []string{"google.", "facebook.com", "instagram.com", "linkedin.com", "twitter.com", "x.com", "youtube.com",
+	"wikipedia.org", "yelp.", "tripadvisor.", "telefoonboek.nl", "detelefoongids.nl", "kvk.nl", "openingstijden.nl", "werkspot.nl", "marktplaats.nl"}
+
+func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
+	text := queryText(q)
+	if text == "" {
+		return nil, errors.New("type what to search for")
+	}
+	page := 1
+	if q.Cursor != "" {
+		page, _ = strconv.Atoi(q.Cursor)
+		page = max(page, 1)
+	}
+	v := url.Values{"q": {text}, "format": {"json"}, "pageno": {strconv.Itoa(page)}, "language": {firstNonEmpty(q.Language, "nl")}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.BaseURL+"/search?"+v.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := s.Client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("the SearXNG sidecar is not reachable: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, statusErr(resp.StatusCode)
+	}
+	var body struct {
+		Results []struct {
+			URL     string `json:"url"`
+			Title   string `json:"title"`
+			Content string `json:"content"`
+		} `json:"results"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&body); err != nil {
+		return nil, errors.New("the SearXNG sidecar did not answer in JSON; enable the json format in its settings")
+	}
+	c := areaCenter(q.Area)
+	seen := map[string]bool{}
+	var leads []models.Lead
+	for _, r := range body.Results {
+		u, err := url.Parse(r.URL)
+		if err != nil || u.Hostname() == "" {
+			continue
+		}
+		domain := registrable(u.Hostname())
+		skip := seen[domain]
+		for _, h := range skipHosts {
+			if strings.Contains(u.Hostname(), h) {
+				skip = true
+			}
+		}
+		if skip || domain == "" {
+			continue
+		}
+		seen[domain] = true
+		name := strings.TrimSpace(strings.SplitN(strings.SplitN(r.Title, " | ", 2)[0], " - ", 2)[0])
+		leads = append(leads, models.Lead{Provider: models.LeadProviderSearXNG, ExternalID: domain, Name: firstNonEmpty(name, domain),
+			Website: u.Scheme + "://" + u.Host + "/", Domain: domain, Description: r.Content, Latitude: c.Lat, Longitude: c.Lng})
+	}
+	next := ""
+	if len(body.Results) > 0 && page < 5 {
+		next = strconv.Itoa(page + 1)
+	}
+	return &Page{Leads: leads, NextCursor: next}, nil
+}
+
+func isSidecar(id models.LeadProvider) bool {
+	return id == models.LeadProviderGMapsSidecar || id == models.LeadProviderSearXNG
+}
+
+// sidecar is the configured sidecar provider for id, nil when it is not set up.
+func (s *Service) sidecar(id models.LeadProvider) Provider {
+	switch id {
+	case models.LeadProviderGMapsSidecar:
+		if s.Config.GMapsSidecarURL != "" {
+			return NewGMapsSidecar(s.Config.GMapsSidecarURL)
+		}
+	case models.LeadProviderSearXNG:
+		if s.Config.SearXNGURL != "" {
+			return NewSearXNGSidecar(s.Config.SearXNGURL)
+		}
+	}
+	return nil
+}
+
+func init() {
+	providerMeta[models.LeadProviderGMapsSidecar] = ProviderInfo{
+		Name: "Google Maps (sidecar)",
+		Description: "Google Maps listings through a google-maps-scraper container you run. Free, but scraping Google Maps may break Google's terms; " +
+			"a search takes a minute or more, so press Load more until results appear.",
+		PageSize: 100, MaxPages: 20,
+		Fields: []string{"name", "address", "category", "website", "phone", "rating", "reviews"},
+	}
+	providerMeta[models.LeadProviderSearXNG] = ProviderInfo{
+		Name: "Web search (SearXNG)",
+		Description: "Company websites from a SearXNG container you run. Free. Results have no map position, " +
+			"so they are placed at the centre of the area you searched.",
+		PageSize: 20, MaxPages: 5,
+		Fields: []string{"name", "website", "description"},
+	}
+}

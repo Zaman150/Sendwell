@@ -152,6 +152,8 @@ var remoteAdminRoutes = []remoteAdminRoute{
 	{"GET", "/admin/instance/config", []string{"ManageSettings"}, false, ""},
 	{"GET", "/admin/keys/status", []string{"ManageSettings"}, false, ""},
 	{"GET", "/admin/instance/health", []string{"ViewAnalytics"}, false, ""},
+	{"GET", "/admin/sendwell/sending-pause", []string{"ManageSettings"}, false, ""},
+	{"PUT", "/admin/sendwell/sending-pause", []string{"ManageSettings"}, false, ""},
 	{"GET", "/admin/instance/monitoring", []string{"ViewAnalytics"}, false, ""},
 	{"DELETE", "/admin/instance/invitations/expired", []string{"ManageOrganizations"}, false, ""},
 	{"GET", "/admin/instance/limits", []string{"ViewAnalytics"}, false, ""},

@@ -1,0 +1,173 @@
+# Lead generation
+
+Sendwell finds companies, learns why they might buy, finds who decides,
+verifies their addresses, writes to them in your voice, and holds everything
+for approval until you trust it. This page covers the pipeline, the settings
+and what each part does. Sellbird was a design reference only; none of its code
+or text is used.
+
+## The pipeline at a glance
+
+| Stage | Where it lives | What Sendwell does |
+|---|---|---|
+| Train | Settings > Ideal customer | Who you sell to, drafted from your website or typed in |
+| Discover | Lead finder | OpenStreetMap, Google Places, Foursquare, Outscraper, plus two optional sidecars: Google Maps and web search |
+| Profile and signals | Lead finder, "Find people and emails" | Reads each site: platform, technologies, catalog, prices, hiring, booking, reviews, ads, legal form, and a fit score |
+| Decision makers | Lead finder > People | People named on the site, up to your people-per-company limit (default 2), with addresses worked out |
+| Verify | Lead finder and Settings > Sending | Each address is checked and labelled verified, risky, guess or invalid |
+| Write | Campaigns, AI blocks | AI blocks write per contact from your profile and the contact's signals |
+| Outbox | Outbox, campaign Review tab | New campaigns wait for approval; a pre-send check holds anything that breaks your rules |
+| Send | Campaigns | Autopilot per campaign once you trust it; pause per workspace or instance |
+| Replies | Inbox | Upstream's reply handling, opt-outs and AI reply drafts, which also wait in the Outbox |
+
+## What existed and what was built
+
+The recon the brief asked for, against the upstream code:
+
+| Stage | Before Sendwell | Built for Sendwell |
+|---|---|---|
+| Train (ICP) | Partial: free-text product description and ICP notes read by AI prompts | Structured profile, "Draft from site", synced into the fields AI prompts read (`internal/app/icp`) |
+| Signals | Partial: platform and site labels (`detectSite`) | Signal catalog, catalog size and prices from Shopify, hiring pages, reviews, Ad Library, wappalyzergo technologies, fit score (`internal/pkg/buyingsignals`, `leadfinder/sendwell_signals.go`) |
+| Discover | Exists: OSM, Google Places, Foursquare, Outscraper with cost shown | Google Maps and SearXNG sidecars (`leadfinder/sendwell_sidecars.go`) |
+| Profile | Exists: site crawl with robots.txt, people extraction | Page text kept for signals and the ICP learner; "acquisitie" notices suppress the domain |
+| Enrich | Exists: people, email patterns | People-per-company from the profile; optional KvK legal form (`leadfinder/sendwell_kvk.go`) |
+| Verify | Exists: in-house verifier, guessed addresses | Four labels on every contact (`email_confidence`); guesses and invalid addresses are never sent |
+| Write | Exists: AI blocks, write-ahead, per-lead edits | Profile and signals reach AI blocks through the contact and voice context |
+| Outbox | Partial: per-campaign review of first emails, inbox agent drafts | Approval on by default, Outbox page, pre-send check, workspace and instance pause (`internal/pkg/presend`, migration 000426) |
+| Provenance | Partial: contact source "lead_finder" | Source page, date found, generic or personal, confidence and signals on every contact |
+| Output | Exists: CSV, XLSX, JSON export | Sequencer preset, push to Supabase |
+
+## Ideal customer
+
+Settings > Ideal customer. Type the profile, or enter your website and press
+**Draft from site**: Sendwell reads the site (robots.txt respected) and asks the
+configured AI provider (`AI_PROVIDER`, Ollama included) for a draft. Nothing is
+saved until you press Save.
+
+- **What you sell, who buys it.** Saved into the product description and ICP
+  notes every AI feature already reads, so AI blocks, research and the inbox
+  agent write from it.
+- **Industries, regions, not a fit.** Feed the fit score.
+- **Buying signals that count.** Pick the signals that matter to you.
+- **People per company.** How many decision makers per company get an address
+  worked out. Default 2, up to 10.
+- **Copy limits.** Most words (default 160), most links (default 2) and
+  banned phrases, used by the pre-send check.
+
+## Buying signals and fit score
+
+Reading a site (Lead finder > Find people and emails) now also records,
+without any AI call:
+
+| Signal | From |
+|---|---|
+| Shopify, WooCommerce, WordPress, site builder | The page and wappalyzergo |
+| Large catalog (100+), small catalog (25 or fewer) | Shopify `/meta.json` |
+| Low prices (under 30), high prices (150+) | Shopify `/products.json`, typical price |
+| Hiring | A jobs or vacatures page linked from the site |
+| No online booking | No booking tool on the site |
+| Few reviews | Fewer than 5 reviews on the map listing |
+| Outdated site | Old copyright year, no HTTPS or not mobile friendly |
+| No analytics | No analytics or ad pixel |
+| Running ads | Meta Ad Library, when `META_AD_LIBRARY_TOKEN` is set |
+
+The **fit score** (0 to 100) adds up to 30 for an industry match, 20 for a
+region match and 50 for the share of your chosen signals the company shows. A
+"not a fit" match scores 0. With nothing filled in, a company scores a neutral 50.
+
+Signals and the score show in the lead drawer and travel to contacts as custom
+fields (`buying_signals`, `fit_score`, `catalog_size`, `price_range`,
+`hiring`, `legal_form`), usable in templates, segments and AI blocks.
+
+## Discovery sources
+
+| Source | Cost | Needs |
+|---|---|---|
+| OpenStreetMap | Free | Nothing |
+| Google Places, Foursquare, Outscraper | Per page, shown before the search | A key |
+| Google Maps (sidecar) | Free | `LEAD_FINDER_GMAPS_SIDECAR_URL`, a [google-maps-scraper](https://github.com/gosom/google-maps-scraper) container in web mode |
+| Web search (SearXNG) | Free | `LEAD_FINDER_SEARXNG_URL`, a SearXNG container with the json format on |
+
+The Google Maps sidecar scrapes Google Maps, which may break Google's terms of
+service; whether to run it is your decision. A scrape takes a minute or more:
+the first search starts it and **Load more** fetches the results once it is
+done. Web search results have no map position, so they are placed at the
+centre of the area you searched.
+
+**Not built: Common Crawl CDX.** The CDX index can list URLs under a domain
+pattern but cannot search by keyword, so finding, say, Dutch bakeries means
+scanning every .nl capture, far too slow for a search. The Google Maps sidecar
+and web search cover the same need.
+
+## Decision makers and verification
+
+People per company follows your profile. Every contact from the lead finder
+carries `email_confidence`:
+
+| Label | Meaning | Sent? |
+|---|---|---|
+| verified | A check confirmed the mailbox | Yes |
+| risky | Published or accepted but not provable (catch-all, unknown) | Yes, if the campaign allows risky |
+| guess | Worked out from the domain's pattern, not confirmed | No, until a check proves it |
+| invalid | Failed verification | No |
+
+With `KVK_API_KEY` set (a paid KvK API), Dutch companies get their legal form
+from the Handelsregister, so an eenmanszaak or VOF is never cold-emailed. Company
+officers are not available through the KvK APIs and are not fetched.
+
+## Facebook and Instagram
+
+Off by default. With `META_AD_LIBRARY_TOKEN`, Sendwell asks Meta's official Ad
+Library API whether a company has ads live, at most one request a second. It
+never visits personal profiles or groups. Reading public business pages through
+the Graph API needs an approved Meta app, so it is not built.
+
+## Outbox and the pre-send check
+
+- **Approval by default.** New campaigns start in approval mode: each lead's
+  emails, written out in full, wait in the campaign's Review tab until a member
+  approves them. Switch this off for the workspace in the Outbox. Turning a
+  campaign's review off is its **Autopilot**.
+- **Outbox page.** Every campaign with leads waiting, how many the pre-send
+  check held, and the AI reply drafts waiting in the inbox.
+- **Pause.** "Pause all sending" in the Outbox stops campaign sending for the
+  workspace; the admin panel's overview has the same switch for the whole
+  instance. Campaigns stay active and continue when resumed.
+- **Pre-send check.** Every email is checked as it is about to go out:
+  - a merge tag or AI block that did not fill
+  - a banned phrase
+  - more words or links than your limits allow
+  - a link to a domain you do not own (your mailbox domains, website, privacy
+    page and tracking domain)
+  - an undeliverable or guessed address
+  - a missing sender footer
+
+  An email that fails is not sent: the lead goes back to the Review tab with
+  the reasons, where you can edit that lead's copy and approve it again. The
+  same findings show on each step in the Review tab before you approve.
+
+## Provenance
+
+Every contact from the lead finder records where it came from: `source` (the
+page the address was found on), `found_at`, `data_provider`, `email_kind`
+(generic or personal) and `email_confidence`. The data-source line in each
+email and the contact's audit trail read these.
+
+## Output
+
+- **Export > Sequencer** sets one row per person with the columns other
+  sequencers import (email, names, title, company, website, fit, signals,
+  confidence, source).
+- **Push to Supabase** (selection bar, More) upserts the selected leads and
+  their people into a Supabase table, on email, in the shape the Supabase lead
+  sync reads. Guessed and invalid addresses stay out. The table needs a unique
+  constraint on `email`.
+
+## Settings
+
+| Variable | What it does |
+|---|---|
+| `LEAD_FINDER_GMAPS_SIDECAR_URL` | Turns on the Google Maps sidecar source |
+| `LEAD_FINDER_SEARXNG_URL` | Turns on the web search source |
+| `META_AD_LIBRARY_TOKEN` | Turns on the ads-running signal |
+| `KVK_API_KEY` | Turns on the KvK legal-form lookup |

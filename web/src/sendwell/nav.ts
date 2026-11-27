@@ -15,6 +15,7 @@ interface Section<I> {
 const PRIMARY: { url: string; title: string }[] = [
     { url: "/app/unibox", title: "Inbox" },
     { url: "/app/campaigns", title: "Campaigns" },
+    { url: "/app/outbox", title: "Outbox" },
     { url: "/app/contacts", title: "Leads" },
     { url: "/app/emails", title: "Mailboxes" },
     { url: "/app/leads", title: "Lead finder" },

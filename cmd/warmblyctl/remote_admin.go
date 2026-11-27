@@ -59,6 +59,7 @@ var remoteAdminHelpers = []remoteAdminHelper{
 	{"jobs list", "GET", "/admin/jobs", ""},
 	{"health status", "GET", "/admin/system/status", ""},
 	{"health instance", "GET", "/admin/instance/health", ""},
+	{"health sending-pause", "GET", "/admin/sendwell/sending-pause", ""},
 	{"health monitoring", "GET", "/admin/instance/monitoring", ""},
 	{"health limits", "GET", "/admin/instance/limits", ""},
 	{"store health", "GET", "/admin/store/health", ""},
