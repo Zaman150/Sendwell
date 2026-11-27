@@ -96,3 +96,25 @@ func TestOpenEndedHoldIsNotTurnedIntoAWait(t *testing.T) {
 		t.Fatalf("an open-ended hold got a verification due time: %+v", out)
 	}
 }
+
+func TestNaturalPersonLeadIsNotEmailed(t *testing.T) {
+	cr := testRouter("email", 0)
+	out := cr.route(uuid.New(), uuid.New(), routeInput{company: "Schilders De Vries VOF"})
+	if out.Target != nil || out.BlockedLegalForm != "vof" {
+		t.Fatalf("VOF lead routed: %+v", out)
+	}
+	out = cr.route(uuid.New(), uuid.New(), routeInput{company: "Jansen", legalForm: "Eenmanszaak"})
+	if out.Target != nil || out.BlockedLegalForm != "eenmanszaak" {
+		t.Fatalf("eenmanszaak lead routed: %+v", out)
+	}
+	if out = cr.route(uuid.New(), uuid.New(), routeInput{company: "Kindwell B.V."}); out.Target == nil {
+		t.Fatal("B.V. lead blocked")
+	}
+}
+
+func TestNaturalPersonBlockSkipsNonEmailSteps(t *testing.T) {
+	cr := testRouter("linkedin_invite", 0)
+	if out := cr.route(uuid.New(), uuid.New(), routeInput{legalForm: "vof"}); out.Target == nil {
+		t.Fatal("a LinkedIn step was blocked by the email rule")
+	}
+}

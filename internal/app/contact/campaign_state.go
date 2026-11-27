@@ -11,6 +11,7 @@ import (
 	"github.com/rs/zerolog/log"
 	"github.com/warmbly/warmbly/internal/errx"
 	"github.com/warmbly/warmbly/internal/models"
+	"github.com/warmbly/warmbly/internal/pkg/nlcompliance"
 	"github.com/warmbly/warmbly/internal/repository"
 	"github.com/warmbly/warmbly/internal/scheduler"
 )
@@ -75,6 +76,8 @@ func (s *contactService) fillNextAction(ctx context.Context, st *models.ContactC
 			return
 		}
 		switch {
+		case route.BlockedLegalForm != "":
+			st.EndedReason = "Not emailed: a " + nlcompliance.FormLabel(route.BlockedLegalForm) + " is owned by natural persons, who must opt in first"
 		case route.StoppedBy == repository.StoppedByMeeting:
 			st.EndedReason = "Booked a meeting, sending stopped"
 		case st.LeadStatus == models.LeadStatusReplied:

@@ -1197,6 +1197,7 @@ func Run(
 				contacts.GET("/:id", m.RequireAccess(models.PermViewContacts, models.APIPermReadContacts), h.GetContact)
 				contacts.GET("/:id/emails", m.RequireAccess(models.PermViewContacts, models.APIPermReadContacts), h.ListContactEmails)
 				contacts.GET("/:id/timeline", m.RequireAccess(models.PermViewContacts, models.APIPermReadContacts), h.ListContactTimeline)
+				contacts.GET("/:id/audit.csv", m.RequireAccess(models.PermViewContacts, models.APIPermReadContacts), h.ExportContactAudit)
 				contacts.GET("/:id/campaigns", m.RequireAccess(models.PermViewContacts, models.APIPermReadContacts), h.ListContactCampaignStates)
 				contacts.GET("/:id/segments", m.RequireAccess(models.PermViewContacts, models.APIPermReadContacts), h.ListContactSegments)
 
@@ -1455,6 +1456,14 @@ func Run(
 			realtime := jwtOnly.Group("/realtime")
 			{
 				realtime.GET("/info", h.GetRealtimeInfo)
+			}
+
+			// Sendwell sender identity: read by anyone who sees campaigns, written by settings managers.
+			complianceGroup := protected.Group("/compliance")
+			complianceGroup.Use(m.RequireOrganization())
+			{
+				complianceGroup.GET("", m.RequireAccess(models.PermViewCampaigns, models.APIPermReadCampaigns), h.GetCompliance)
+				complianceGroup.PUT("", m.RequireAccess(models.PermManageSettings, models.APIPermWriteCampaigns), h.UpdateCompliance)
 			}
 
 			// Advanced outreach controls (org-scoped)

@@ -56,6 +56,7 @@ export const SOURCE_LABEL: Record<string, string> = {
     manual: "Added by hand",
     import: "Imported",
     verification: "Failed verification",
+    no_acquisition: "Refuses acquisition",
 };
 
 // Entries the recipient made themselves (or the mail system recorded) are

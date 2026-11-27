@@ -85,7 +85,11 @@ func (s *tasksService) PreviewEmail(ctx context.Context, orgID uuid.UUID, in Ema
 		out.AIBlocks = append(out.AIBlocks, models.LeadEmailAIBlock{ID: b.ID, Name: b.Name, Written: ok})
 	}
 	out.Subject, out.BodyHTML, out.BodyPlain = previewAIVariables(out.Subject, out.BodyHTML, out.BodyPlain, resolved, blocks)
-	out.BodyHTML, out.BodyPlain = finishBody(out.BodyHTML, out.BodyPlain, textOnly, in.Account, optOut, unsubURL)
+	var footer func(h, p string) (string, string)
+	if in.Campaign != nil {
+		footer = s.footerFor(ctx, orgID, &in.Contact)
+	}
+	out.BodyHTML, out.BodyPlain = finishBodyWithFooter(out.BodyHTML, out.BodyPlain, textOnly, in.Account, optOut, unsubURL, footer)
 	// Linted on what the author wrote, sized on what ships: the findings have
 	// to name the markup they can go and fix, but Gmail measures the wire. A
 	// plain-text campaign sends no HTML part at all, so there is no client
@@ -156,6 +160,12 @@ func dropBlankHTMLPart(bodyHTML, bodyPlain string) string {
 // then the opt-out footer (nil settings skip it). Shared by the preview and
 // the test send so both show what a recipient gets.
 func finishBody(bodyHTML, bodyPlain string, textOnly bool, account *models.Email, optOut *models.UnsubscribeSettings, unsubURL string) (string, string) {
+	return finishBodyWithFooter(bodyHTML, bodyPlain, textOnly, account, optOut, unsubURL, nil)
+}
+
+// finishBodyWithFooter is finishBody with the sender identity footer added
+// between the signature and the opt-out, as the send path does.
+func finishBodyWithFooter(bodyHTML, bodyPlain string, textOnly bool, account *models.Email, optOut *models.UnsubscribeSettings, unsubURL string, footer func(h, p string) (string, string)) (string, string) {
 	if bodyPlain == "" && bodyHTML != "" {
 		bodyPlain = ExtractPlainTextFromHTML(bodyHTML)
 	}
@@ -178,6 +188,9 @@ func finishBody(bodyHTML, bodyPlain string, textOnly bool, account *models.Email
 		if bodyPlain != "" {
 			bodyPlain = AddSignature(bodyPlain, account.SignaturePlain, false)
 		}
+	}
+	if footer != nil {
+		bodyHTML, bodyPlain = footer(bodyHTML, bodyPlain)
 	}
 	if optOut != nil {
 		bodyHTML, bodyPlain = appendOptOut(bodyHTML, bodyPlain, *optOut, unsubURL)

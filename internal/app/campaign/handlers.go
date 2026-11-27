@@ -505,6 +505,12 @@ func (s *campaignService) StartCampaign(ctx context.Context, orgID uuid.UUID, ca
 		}
 	}
 
+	if s.launchGate != nil {
+		if xerr := s.launchGate(ctx, orgID, campaign); xerr != nil {
+			return xerr
+		}
+	}
+
 	// Validate campaign readiness
 	if err := s.campaignRepository.ValidateCampaignReady(ctx, cID); err != nil {
 		var bizErr *errx.Error

@@ -138,7 +138,7 @@ var optOutPhrases = map[string][]string{
 		"haal mij van", "haal me van", "verwijder mij", "verwijder me", "verwijder mijn gegevens", "verwijder mijn e-mailadres",
 		"geen e-mails meer", "geen mails meer", "stuur mij geen mails", "stuur me geen mails", "stuur mij geen e-mails",
 		"stuur me geen e-mails", "stuur me geen berichten meer", "neem geen contact meer", "niet meer benaderen",
-		"niet meer mailen", "stop met mailen",
+		"niet meer mailen", "stop met mailen", "geen interesse meer",
 	},
 	"pl": {
 		"wypisz mnie", "wypiszcie mnie", "proszę mnie wypisać", "wypisać mnie", "usuńcie mnie", "usuń mnie", "proszę mnie usunąć",

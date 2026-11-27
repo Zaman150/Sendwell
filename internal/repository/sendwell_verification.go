@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/warmbly/warmbly/internal/config"
+	"github.com/warmbly/warmbly/internal/pkg/nlcompliance"
 )
 
 // RequestStaleLeadVerification queues a check for leads of active campaigns
@@ -109,4 +110,37 @@ func (cr *campaignRouter) awaitFreshVerdict(out *ContactRoute, in routeInput) {
 	if out.DueAt == nil || out.DueAt.Before(at) {
 		out.DueAt = &at
 	}
+}
+
+// blockNaturalPerson ends the email flow for a contact whose business is an
+// eenmanszaak, VOF, maatschap or CV: its owners are natural persons, and cold
+// email to them needs prior consent. Steps that are not email are left alone.
+func (cr *campaignRouter) blockNaturalPerson(out *ContactRoute, in routeInput) bool {
+	if out.Target == nil || !cr.isEmailStep(*out.Target) {
+		return false
+	}
+	form, ok := nlcompliance.NaturalPersonForm(in.company, in.legalForm)
+	if !ok {
+		return false
+	}
+	out.BlockedLegalForm = form
+	out.Target, out.DueAt = nil, nil
+	return true
+}
+
+// SuppressDomainOnce suppresses a whole domain, leaving an existing entry for
+// it as it is. Returns whether a new entry was written.
+func (r *advancedOutreachRepository) SuppressDomainOnce(ctx context.Context, orgID uuid.UUID, domain, reason, source string, campaignID *uuid.UUID) (bool, error) {
+	domain = strings.ToLower(strings.TrimSpace(domain))
+	if domain == "" {
+		return false, nil
+	}
+	cmd, err := resultDB(ctx, r.db).Exec(ctx, `
+		INSERT INTO suppressed_recipients (organization_id, email, kind, reason, source, campaign_id, metadata, created_at, updated_at)
+		VALUES ($1, $2, 'domain', $3, $4, $5, '{}'::jsonb, NOW(), NOW())
+		ON CONFLICT (organization_id, email) DO NOTHING`, orgID, domain, reason, source, campaignID)
+	if err != nil {
+		return false, err
+	}
+	return cmd.RowsAffected() > 0, nil
 }

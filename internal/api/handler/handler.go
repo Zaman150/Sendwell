@@ -27,6 +27,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/cliauth"
 	"github.com/warmbly/warmbly/internal/app/clientreport"
 	"github.com/warmbly/warmbly/internal/app/cloudlink"
+	"github.com/warmbly/warmbly/internal/app/compliance"
 	"github.com/warmbly/warmbly/internal/app/compose"
 	"github.com/warmbly/warmbly/internal/app/connectlink"
 	"github.com/warmbly/warmbly/internal/app/contact"
@@ -389,6 +390,8 @@ type Handler struct {
 
 	// SupabaseSync imports enriched leads from a workspace's Supabase table (Sendwell).
 	SupabaseSync *supabasesync.Service
+	// Compliance is the Sendwell sender identity and launch gate.
+	Compliance *compliance.Service
 
 	// SalesforceService is the native Salesforce sync: settings, imports, the
 	// activity log and the contact panel.

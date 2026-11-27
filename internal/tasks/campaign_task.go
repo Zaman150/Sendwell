@@ -801,6 +801,9 @@ func (s *tasksService) HandleCampaignTask(task *proto.ProcessTask) (result *errx
 		}
 	}
 
+	// Sendwell: sender identity and data-source lines, above the opt-out.
+	bodyHTML, bodyPlain = s.appendIdentity(ctx, orgID, contact, bodyHTML, bodyPlain)
+
 	// STEP 12.5: Opt-out footer, after the signature and after click tracking
 	// so the link is never rewritten into a tracked ticket.
 	bodyHTML, bodyPlain = appendOptOut(bodyHTML, bodyPlain, optOut, unsubscribeURL)
@@ -1915,7 +1918,7 @@ func (s *tasksService) resolveOptOut(ctx context.Context, orgID uuid.UUID, campa
 			base = settings.Unsubscribe
 		}
 	}
-	return base.Effective(campaign.UnsubscribeMode)
+	return s.localizeOptOut(ctx, orgID, base.Effective(campaign.UnsubscribeMode))
 }
 
 // retryCampaignTickLater hands a failed pass back for another try a minute

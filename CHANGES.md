@@ -4,6 +4,25 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 6: NL/EU compliance
+
+- **Sender identity.** Settings > Compliance (`/v1/compliance`) holds the
+  company name, address and KvK number every campaign email carries above its
+  opt-out line; a campaign cannot launch without it.
+- **Data-source line.** Each email says where the recipient's details were found,
+  from the contact's `source` field.
+- **Opt-outs.** A campaign cannot launch with its opt-out line off. "geen
+  interesse meer" joins the Dutch opt-out phrases. "Acquisitie wordt niet op
+  prijs gesteld" in a reply or auto-reply suppresses the sender's domain
+  (never a consumer domain).
+- **Eenmanszaak, VOF, maatschap, CV.** Leads owned by natural persons are not
+  emailed (from `legal_form`, or VOF/CV in the company name).
+- **Preflight** reports the identity, the opt-out, blocked leads, named
+  addresses and a note to have a Dutch lawyer review the setup.
+- **Audit trail.** One contact's record and history as CSV
+  (`/v1/contacts/:id/audit.csv`, contact panel > Activity).
+- Migration `000423` adds `organization_compliance` (in workspace export).
+
 ## Phase 5: email verification
 
 - **Recheck before the first email.** A lead whose verdict is older than

@@ -93,6 +93,8 @@ type TasksService interface {
 	// that builds the address, and the store behind short tickets. A nil
 	// store leaves every link in its signed long form.
 	SetUnsubscribeLinks(signer *unsublink.Signer, tickets repository.UnsubscribeLinkRepository)
+	// SetCompliance wires the sender identity footer every campaign email carries.
+	SetCompliance(c ComplianceSource)
 	// SetCloudLink wires the self-hosted side of the warmup pool link: a
 	// mailbox the cloud warms gets no local warmup chain.
 	SetCloudLink(r CloudLinkReader)
@@ -197,6 +199,8 @@ type tasksService struct {
 	// unsubTickets stores the short form of those links. Nil-safe: without it
 	// the address is the signed token, which is longer but works the same.
 	unsubTickets repository.UnsubscribeLinkRepository
+	// compliance renders the sender identity footer; nil sends none.
+	compliance ComplianceSource
 
 	// placementRepo backs the placement probe handler (SetPlacement).
 	placementRepo repository.PlacementRepository

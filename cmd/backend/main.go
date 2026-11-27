@@ -60,6 +60,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/cliauth"
 	"github.com/warmbly/warmbly/internal/app/clientreport"
 	"github.com/warmbly/warmbly/internal/app/cloudlink"
+	"github.com/warmbly/warmbly/internal/app/compliance"
 	"github.com/warmbly/warmbly/internal/app/compose"
 	"github.com/warmbly/warmbly/internal/app/connectlink"
 	"github.com/warmbly/warmbly/internal/app/contact"
@@ -288,6 +289,8 @@ func main() {
 	var skillsService skills.Service
 	var mcpService mcp.Service
 	var emailVerifyService emailverifyapp.Service
+	// complianceService is the Sendwell sender identity (footer and launch gate).
+	var complianceService *compliance.Service
 	// emailVerifier is kept for the instance health page (outbound :25).
 	var emailVerifier *emailverify.SMTPVerifier
 	var placementRepository repository.PlacementRepository
@@ -1679,6 +1682,10 @@ func main() {
 			aware.WireWorkerLiveness(tasks.NewWorkerLiveness(workerRepository, cache))
 		}
 		campaignService = campaign.NewService(campaignRepostory, taskRepository, emailRepostory, campaignLogRepository, featureGateService, dailyThrottleService, schedulerService, tasksClient, streamingPublisher)
+		complianceService = compliance.New(repository.NewComplianceRepository(primaryDB.Pool))
+		if aware, ok := campaignService.(interface{ WireLaunchGate(campaign.LaunchGate) }); ok {
+			aware.WireLaunchGate(complianceService.CampaignLaunchCheck(advancedRepository))
+		}
 		// The launch gate refuses a list that is known to be largely
 		// undeliverable, using the same projection preflight reports.
 		if aware, ok := campaignService.(campaign.AudienceAware); ok {
@@ -1795,6 +1802,9 @@ func main() {
 			tasksClient,
 			warmupService,
 		)
+		if aware, ok := advancedService.(interface{ WirePreflightExtra(advanced.PreflightExtra) }); ok && complianceService != nil {
+			aware.WirePreflightExtra(complianceService.PreflightChecks(advancedRepository, repository.NewComplianceRepository(primaryDB.Pool)))
+		}
 		// Preflight reports the same projection the launch gate acts on, so
 		// the dialog cannot say one thing and the launch another.
 		if aware, ok := advancedService.(advanced.AudienceAware); ok {
@@ -2082,6 +2092,7 @@ func main() {
 			integrationServiceForHandler, // AutomationRunner for campaign run_automation steps
 		)
 		tasksService.SetUnsubscribeLinks(unsubSigner, unsubscribeLinkRepository)
+		tasksService.SetCompliance(complianceService)
 		mailboxConnectService = mailboxconnect.New(repository.NewMailboxConnectLinkRepository(primaryDB.Pool), emailService, tasksService,
 			organizationService, connectDescriber{orgs: organizationService, apps: mailboxOAuthAppService}, cache, oauthPublicBaseURL(apiCfg.Hostname))
 		mailboxConnectService.WirePartnerTools(featureGateService)
@@ -3120,6 +3131,7 @@ func main() {
 		// On-demand Google Sheets -> leads sync
 		LeadSyncService: leadSyncServiceForHandler,
 		SupabaseSync:    supabaseSyncForHandler,
+		Compliance:      complianceService,
 
 		// Native Salesforce sync
 		SalesforceService: salesforceServiceForHandler,

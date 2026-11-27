@@ -210,6 +210,8 @@ type Service interface {
 }
 
 type service struct {
+	// preflightExtra adds Sendwell compliance checks to preflight; nil adds none.
+	preflightExtra       PreflightExtra
 	repo                 repository.AdvancedOutreachRepository
 	campaignRepo         repository.CampaignRepository
 	emailRepo            repository.EmailRepository
@@ -1793,6 +1795,16 @@ func (s *service) ProcessIncomingReply(ctx context.Context, emailAccountID uuid.
 		}
 	}
 
+	// Sendwell: "acquisitie wordt niet op prijs gesteld" suppresses the domain.
+	if (referencesCampaignThread || contactID != nil) && !replyclassify.IsBulkMail(buildReplyHeaders(msg)) &&
+		s.suppressNoAcquisition(ctx, *account.OrganizationID, sender, msg.Subject+"\n"+firstNonEmpty(msg.BodyText, msg.Snippet), campaignID) {
+		if actionTaken == "" {
+			actionTaken = "suppressed_domain"
+		} else {
+			actionTaken += ",suppressed_domain"
+		}
+	}
+
 	metadata := map[string]interface{}{
 		"subject":       msg.Subject,
 		"reply_class":   verdict.Class,
@@ -2812,6 +2824,12 @@ func (s *service) RunPreflight(ctx context.Context, organizationID, campaignID u
 
 	if settings.Preflight.CheckContentScore {
 		checks = append(checks, s.contentScoreCheck(ctx, campaignID, settings.Preflight.MinContentScore, &recommendations))
+	}
+
+	if s.preflightExtra != nil {
+		extra, recs := s.preflightExtra(ctx, organizationID, campaign)
+		checks = append(checks, extra...)
+		recommendations = append(recommendations, recs...)
 	}
 
 	passedCount := 0

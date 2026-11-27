@@ -56,7 +56,7 @@ func (s *tasksService) SendTestEmail(ctx context.Context, orgID uuid.UUID, accou
 	}
 
 	rendered := previewTemplatesWith(sequence.Subject, sequence.BodyHTML, sequence.BodyPlain, renderFor, templateContext(account, unsubscribeURL))
-	bodyHTML, bodyPlain := finishBody(rendered.BodyHTML, rendered.BodyPlain, campaign.TextOnly, account, &optOut, unsubscribeURL)
+	bodyHTML, bodyPlain := finishBodyWithFooter(rendered.BodyHTML, rendered.BodyPlain, campaign.TextOnly, account, &optOut, unsubscribeURL, s.footerFor(ctx, orgID, &renderFor))
 	subject := "[TEST] " + rendered.Subject
 
 	headerURL := ""

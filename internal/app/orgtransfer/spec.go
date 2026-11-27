@@ -179,6 +179,12 @@ var Tables = []Table{
 		Note:  "Where the workspace came from, recorded once at signup. It travels because it is the workspace's own record; the destination never rewrites it.",
 	},
 	{
+		Name: "organization_compliance", Group: models.OrgDataGroupCore,
+		Scope:         scopeOrg,
+		ResetOnImport: []string{"updated_by_user_id"},
+		Note:          "Sendwell sender identity and data-source line.",
+	},
+	{
 		Name: "organization_roles", Group: models.OrgDataGroupCore,
 		Scope: scopeOrg,
 	},

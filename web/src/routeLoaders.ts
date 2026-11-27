@@ -105,6 +105,7 @@ import { appliedDiscountsQuery } from "./lib/api/hooks/app/subscription/useAppli
 import { planOffersQuery } from "./lib/api/hooks/app/subscription/usePlanOffers";
 import { toolMigrationProvidersQuery, toolMigrationsQuery } from "./lib/api/hooks/app/toolmigrate/useToolMigrations";
 import { supabaseSourcesQuery } from "@/sendwell/supabase/api";
+import { complianceQuery } from "@/sendwell/compliance/api";
 
 // Declaring `params` here would become every route's inferred params; the router passes it anyway.
 export interface PageLoaderContext {
@@ -541,3 +542,4 @@ export const agencyBillingLoader = agencyPage((qc, id) => [
     qc.prefetchQuery(agencyUsageQuery(id)),
     qc.prefetchQuery(agencyAIBalanceQuery(id)),
 ]);
+export const complianceLoader = pageLoader((qc) => [can("VIEW_CAMPAIGNS") && qc.prefetchQuery(complianceQuery)]);

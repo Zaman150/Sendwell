@@ -1,3 +1,4 @@
+| [Compliance (NL/EU)](compliance.md) | Sender identity, data-source line, opt-outs, eenmanszaak/VOF block and the audit trail |
 | [Email verification](email-verification.md) | How addresses are checked, rechecked and suppressed, and the port 25 fallback |
 # Sendwell docs
 

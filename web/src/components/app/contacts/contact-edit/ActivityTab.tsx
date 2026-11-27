@@ -17,6 +17,7 @@
 // the audit spine's contact invalidation keeps them live.
 
 import React from "react";
+import { downloadContactAudit } from "@/sendwell/compliance/api";
 import useBrowseState from "@/hooks/useBrowseState";
 import { activityFiltersSchema } from "@/lib/browse-contacts-campaigns";
 import { AnimatePresence, motion } from "framer-motion";
@@ -225,6 +226,7 @@ export default function ActivityTab({ contactId, contactName }: { contactId: str
                         ? ""
                         : `${visible.length}${anyFilter ? ` of ${events.length}` : ""}`}
                 </span>
+                <AuditExportButton contactId={contactId} />
             </div>
 
             {isLoading ? (
@@ -1699,4 +1701,29 @@ function toInput(d: Date): string {
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
+}
+
+// Sendwell: the contact's record, source, checks and messages as CSV.
+function AuditExportButton({ contactId }: { contactId: string }) {
+    const [busy, setBusy] = React.useState(false);
+    return (
+        <button
+            type="button"
+            disabled={busy}
+            title="Download this contact's audit trail as CSV"
+            onClick={async () => {
+                setBusy(true);
+                try {
+                    await downloadContactAudit(contactId);
+                } catch {
+                    toast.error("Could not export the audit trail.");
+                } finally {
+                    setBusy(false);
+                }
+            }}
+            className="h-6 px-2 rounded text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors disabled:opacity-50"
+        >
+            Audit CSV
+        </button>
+    );
 }

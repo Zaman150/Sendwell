@@ -234,7 +234,7 @@ func (s *tasksService) LeadEmails(ctx context.Context, orgID uuid.UUID, campaign
 			item.AIBlocks = append(item.AIBlocks, models.LeadEmailAIBlock{ID: b.ID, Name: b.Name, Written: ok})
 		}
 		subject, bodyHTML, bodyPlain = previewAIVariables(subject, bodyHTML, bodyPlain, resolved, blocks)
-		bodyHTML, bodyPlain = finishBody(bodyHTML, bodyPlain, campaign.TextOnly, account, &optOut, unsubURL)
+		bodyHTML, bodyPlain = finishBodyWithFooter(bodyHTML, bodyPlain, campaign.TextOnly, account, &optOut, unsubURL, s.footerFor(ctx, orgID, contact))
 		item.Subject, item.BodyHTML, item.BodyPlain = subject, bodyHTML, bodyPlain
 		if firstSubject == "" {
 			firstSubject = subject

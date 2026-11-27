@@ -124,6 +124,8 @@ const (
 )
 
 type campaignService struct {
+	// launchGate is checked before a campaign starts; nil checks nothing.
+	launchGate         LaunchGate
 	customHosts        *customhost.Checker
 	campaignRepository repository.CampaignRepository
 	taskRepo           repository.TaskRepository
@@ -261,3 +263,10 @@ func NewService(
 		streamingPublisher: streamingPublisher,
 	}
 }
+
+// LaunchGate refuses a launch the workspace is not ready for (Sendwell: an
+// incomplete sender identity).
+type LaunchGate func(ctx context.Context, orgID uuid.UUID, c *models.Campaign) *errx.Error
+
+// WireLaunchGate adds a check every launch, manual or automatic, must pass.
+func (s *campaignService) WireLaunchGate(g LaunchGate) { s.launchGate = g }

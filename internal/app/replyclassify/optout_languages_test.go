@@ -78,7 +78,7 @@ func TestIsOptOutInEveryLanguage(t *testing.T) {
 		"lv":  {"Lūdzu, izņemiet mani no saraksta.", "Nesūtiet man vairs e-pastus."},
 		"ms":  {"Sila keluarkan saya dari senarai.", "Jangan hantar e-mel lagi."},
 		"nb":  {"Vennligst fjern meg fra listen.", "Ikke kontakt meg igjen."},
-		"nl":  {"Graag afmelden.", "Verwijder mij uit uw bestand.", "Stuur me geen mails meer."},
+		"nl":  {"Graag afmelden.", "Verwijder mij uit uw bestand.", "Stuur me geen mails meer.", "Ik heb geen interesse meer.", "Uitschrijven graag."},
 		"pl":  {"Proszę mnie wypisać z listy.", "Nie wysyłajcie mi więcej wiadomości."},
 		"pt":  {"Por favor, me remova da lista.", "Não me enviem mais e-mails.", "Nao quero receber mais"},
 		"ro":  {"Vă rog să mă scoateți-mă din listă.", "Nu-mi mai trimiteți emailuri.", "Stergeti-ma"},
