@@ -655,7 +655,7 @@ export function useRealtimeEvents() {
           template: [['templates']],
           // The workspace image library the composer picks body images from.
           email_image: [['email-images']],
-          organization: [['organizations']],
+          organization: [['organizations'], ['compliance']],
           // A workspace's brand: the Branding page, and the chrome a client member sees.
           workspace_brand: [['brand']],
           // A risk transition changes send caps and warmup pool placement, so

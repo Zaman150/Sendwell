@@ -51,6 +51,12 @@ turned up these, now fixed:
   HighLevel base URL can be overridden.
 - **Docs links.** Health findings that pointed at inherited pages now open the
   page's source instead of a missing path, in the CLI and the admin panel.
+- **Compliance sources.** A root-level `compliance/` ignore rule (meant for the
+  CASA evidence pack) also matched `internal/app/compliance` and
+  `web/src/sendwell/compliance`, so neither was ever committed and a clean
+  checkout could not build. The rule is now anchored to the repository root and
+  both are in the tree: the sender identity service, footer, launch gate,
+  preflight checks and audit CSV, and the Settings > Compliance page.
 
 ## Phase 9: warmup pool minimum and new mailbox schedule
 
