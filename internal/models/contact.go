@@ -403,6 +403,11 @@ type VerificationOverview struct {
 	// BuiltinReady says whether the in-house probe can reach mail servers from
 	// this instance (a HELO host is configured). Off, it still checks syntax,
 	// MX, and disposable domains.
+	// BuiltinNote says why the probe is off, when it is.
+	BuiltinNote string `json:"builtin_note,omitempty"`
+	// RecheckDays is how old a verdict may be when a lead gets its first
+	// email; an older one is checked again first. 0 means no recheck.
+	RecheckDays  int                       `json:"recheck_days"`
 	BuiltinReady bool                      `json:"builtin_ready"`
 	Counts       ContactVerificationCounts `json:"counts"`
 }

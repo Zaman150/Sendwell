@@ -43,6 +43,7 @@ func runChecks(ctx context.Context, c *conn) ([]instancecheck.Finding, instancec
 		deps.Cache = cc
 	}
 	deps.Policy = deps.Runtime.Policy
+	deps.Verifier = checkVerifier(ctx)
 
 	return instancecheck.New(deps).Run(ctx, instancecheck.Input{})
 }

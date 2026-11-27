@@ -63,7 +63,7 @@ export default function VerificationSettings() {
                                             : `One check per address, from your own ${providerName} account. It publishes no balance, so view what is left in ${providerName}.`
                                         : data.builtin_ready
                                           ? "Syntax, mail server, disposable domains and a mailbox probe. Catch-all domains and Microsoft 365 stay unverified."
-                                          : "Syntax, mail server and disposable-domain checks. The mailbox probe is off on this instance, so most addresses stay unverified."}
+                                          : (data.builtin_note || "Syntax, mail server and disposable-domain checks. The mailbox probe is off on this instance, so most addresses stay unverified.")}
                                 </p>
                             </div>
                         </div>
@@ -83,6 +83,13 @@ export default function VerificationSettings() {
                             </Link>
                         </div>
                     </div>
+
+                    {!!data.recheck_days && (
+                        <p className="text-[12px] text-slate-500 leading-snug">
+                            A lead whose last check is more than {data.recheck_days} days old is checked again before its first email. Addresses found
+                            undeliverable are added to your suppression list; catch-all domains are marked risky.
+                        </p>
+                    )}
 
                     {data.provider_error && (
                         <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">

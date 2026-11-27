@@ -86,6 +86,8 @@ type Deps struct {
 	Updates *updates.Service
 	// Store reports purchases the store cannot reach; nil skips the check.
 	Store StorePurchases
+	// Verifier is the in-house address check; nil skips its checks.
+	Verifier VerifierProbe
 }
 
 // StorePurchases counts live purchases while GraphKit is not configured.
@@ -115,6 +117,7 @@ func New(deps Deps) *Registry {
 	r.checks = append(r.checks, fleetChecks()...)
 	r.checks = append(r.checks, updateChecks()...)
 	r.checks = append(r.checks, storeChecks()...)
+	r.checks = append(r.checks, verifierChecks()...)
 	return r
 }
 

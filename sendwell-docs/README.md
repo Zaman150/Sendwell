@@ -1,3 +1,4 @@
+| [Email verification](email-verification.md) | How addresses are checked, rechecked and suppressed, and the port 25 fallback |
 # Sendwell docs
 
 Sendwell is Kindwell Solutions' self-hosted cold email platform: campaigns sent

@@ -78,6 +78,8 @@ type Service interface {
 	// SetEvidence attaches the evidence ledger, so a check never overrides
 	// what real mail has shown.
 	SetEvidence(e *Evidence)
+	// SetSuppressor attaches the list an address that fails verification joins.
+	SetSuppressor(sup Suppressor)
 	// Explain builds the contact's verification detail for the drawer.
 	Explain(ctx context.Context, contactID uuid.UUID) *models.ContactVerificationDetail
 }
@@ -90,6 +92,9 @@ type service struct {
 	// workspaces that bring no key of their own; nil when unset.
 	platform     *emailverify.MillionVerifier
 	builtinReady bool
+	suppress     Suppressor
+	probe        ProbeStatus
+	recheckDays  int
 
 	wake chan struct{}
 	hook func(ctx context.Context, orgID uuid.UUID)
@@ -134,6 +139,12 @@ type Options struct {
 	// PlatformMillionVerifierKey is the operator's own key, used for every
 	// workspace without a key of its own. Optional.
 	PlatformMillionVerifierKey string
+	// Suppress records an address the check found invalid. Optional.
+	Suppress Suppressor
+	// Probe reports the in-house probe's live state (outbound :25). Optional.
+	Probe ProbeStatus
+	// RecheckDays is how old a verdict may be at a lead's first email.
+	RecheckDays int
 }
 
 // NewService wires the verification service.
@@ -142,6 +153,9 @@ func NewService(repo repository.ContactRepository, opts Options) Service {
 		repo:         repo,
 		builtin:      opts.Builtin,
 		builtinReady: opts.BuiltinReady,
+		suppress:     opts.Suppress,
+		probe:        opts.Probe,
+		recheckDays:  opts.RecheckDays,
 		providers:    opts.Providers,
 		wake:         make(chan struct{}, 1),
 		breakers:     map[uuid.UUID]*breaker{},
@@ -342,6 +356,7 @@ func (s *service) noteProviderOK(ctx context.Context, p *Provider, startedAt tim
 }
 
 func (s *service) VerifyPending(ctx context.Context, limit int) (int, *errx.Error) {
+	s.queueStaleLeads(ctx, limit)
 	cands, xerr := s.repo.ListVerificationCandidates(ctx, limit)
 	if xerr != nil {
 		return 0, xerr
@@ -419,11 +434,15 @@ func (s *service) verifyOrgBatch(ctx context.Context, orgID uuid.UUID, cands []r
 			// What real mail showed outranks what the check says; the check's
 			// own answer is kept beside it for the drawer.
 			checked := verify(ctx, c.Email)
+			if checked.Deferred {
+				return // still due; a later pass probes it
+			}
 			res := s.evidence.Apply(ctx, c.ID, checked)
 			if xerr := s.repo.UpdateContactVerification(ctx, c.ID, res, checked.Status, c.RequestedAt); xerr != nil {
 				// Skip this one; a transient DB error shouldn't abort the whole pass.
 				return
 			}
+			s.suppressInvalid(ctx, orgID, checked, res)
 			mu.Lock()
 			processed++
 			mu.Unlock()
@@ -521,7 +540,9 @@ func (s *service) Overview(ctx context.Context, orgID uuid.UUID) (*models.Verifi
 		Provider:     emailverify.ProviderBuiltin,
 		BuiltinReady: s.builtinReady,
 		Counts:       counts,
+		RecheckDays:  s.recheckDays,
 	}
+	out.BuiltinReady, out.BuiltinNote = s.builtinState()
 	if p := s.providerFor(ctx, orgID); p != nil {
 		if p.ConnectionID != nil {
 			id := p.ConnectionID.String()

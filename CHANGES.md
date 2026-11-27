@@ -4,6 +4,22 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 5: email verification
+
+- **Recheck before the first email.** A lead whose verdict is older than
+  `EMAIL_VERIFY_MAX_AGE_DAYS` (default 30) is checked again before its first
+  email; the rest of the campaign keeps sending meanwhile.
+- **Invalid addresses are suppressed.** An address a check finds invalid joins
+  the suppression list (source "Failed verification"). Catch-all domains were
+  already marked risky upstream.
+- **Probe rate limits.** SMTP probes are spaced per receiving domain (20 a
+  minute) and across the instance (120 a minute).
+- **Port 25.** Outbound port 25 is checked at boot and every 30 minutes. When it
+  is blocked, checks fall back to syntax, MX and disposable domains, and the
+  operator health page and the workspace's verification settings say so.
+- New settings: `EMAIL_VERIFY_MAX_AGE_DAYS`, `EMAIL_VERIFY_DOMAIN_PER_MINUTE`,
+  `EMAIL_VERIFY_PER_MINUTE`, `EMAIL_VERIFY_PORT_CHECK_HOSTS`. No migration.
+
 ## Phase 4: Supabase lead sync
 
 - **Import.** Workspaces connect Supabase tables of enriched leads

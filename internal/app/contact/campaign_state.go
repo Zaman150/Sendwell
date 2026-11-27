@@ -109,6 +109,9 @@ func (s *contactService) fillNextAction(ctx context.Context, st *models.ContactC
 	if pv.Constraint == scheduler.ConstraintRecipientHours {
 		next.Constraint = recipientHoursCopy(pv.RecipientTimezone)
 	}
+	if route.AwaitingVerification && pv.Constraint != scheduler.ConstraintLeadHold {
+		next.Constraint = "Checking the address again before the first email"
+	}
 	st.Next = next
 }
 

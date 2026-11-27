@@ -109,6 +109,9 @@ type Result struct {
 	// Confidence is the scored certainty of Status once evidence is applied.
 	Confidence int       `json:"confidence,omitempty"`
 	CheckedAt  time.Time `json:"checked_at"`
+	// Deferred means the probe was not run for lack of a rate-limit slot, so
+	// the address is still due and nothing should be stored.
+	Deferred bool `json:"-"`
 }
 
 // Verifier is the single contract the rest of the platform depends on. The
@@ -136,6 +139,10 @@ type Config struct {
 	CommandTimeout time.Duration
 	// MXTimeout bounds the MX DNS lookup. Default 5s.
 	MXTimeout time.Duration
+	// Limits paces SMTP probes per receiving domain and across the instance.
+	Limits ProbeLimits
+	// PortCheckHosts are dialled to tell whether outbound :25 works.
+	PortCheckHosts []string
 }
 
 func (c Config) withDefaults() Config {
@@ -180,6 +187,9 @@ type SMTPVerifier struct {
 	// domains remembers per-domain facts (no MX, catch-all, undisclosing
 	// provider) so a 50k list at 2k domains costs 2k probes, not 50k.
 	domains *domainCache
+	// limiter paces probes; port records whether outbound :25 works.
+	limiter *probeLimiter
+	port    *portWatch
 }
 
 // New constructs the in-house SMTP verifier. The resolver mirrors dnsauth's
@@ -190,6 +200,8 @@ func New(cfg Config) *SMTPVerifier {
 		resolver: &net.Resolver{},
 		smtpPort: "25",
 		domains:  newDomainCache(domainCacheTTL),
+		limiter:  newProbeLimiter(cfg.Limits),
+		port:     newPortWatch(cfg.PortCheckHosts),
 	}
 }
 
@@ -290,6 +302,16 @@ func (v *SMTPVerifier) Verify(ctx context.Context, email string) Result {
 	if !isFQDN(v.cfg.HeloHost) {
 		res.Status = StatusUnknown
 		res.Reason = "smtp probe skipped: set EMAIL_VERIFY_HELO_HOST to a public fully-qualified hostname for this instance"
+		return res
+	}
+	if v.port != nil && v.port.get().Blocked() {
+		res.Status = StatusUnknown
+		res.Reason = "syntax and mail server checked; mailbox probe skipped because outbound port 25 is blocked on this server"
+		return res
+	}
+	if !v.awaitSlot(ctx, domain) {
+		res.Deferred = true
+		res.Reason = "mailbox probe deferred by the probe rate limit; checked on a later pass"
 		return res
 	}
 	probe := v.probeHosts(ctx, hosts, localpart, domain)

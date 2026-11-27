@@ -55,6 +55,7 @@ export const SOURCE_LABEL: Record<string, string> = {
     unsubscribe: "Unsubscribed",
     manual: "Added by hand",
     import: "Imported",
+    verification: "Failed verification",
 };
 
 // Entries the recipient made themselves (or the mail system recorded) are

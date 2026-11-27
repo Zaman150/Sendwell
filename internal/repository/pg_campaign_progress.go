@@ -1797,7 +1797,7 @@ func (r *campaignProgressRepository) hydrateRoutedLeads(ctx context.Context, que
 		var in routeInput
 		var contactID uuid.UUID
 		if serr := rows.Scan(&contactID, &in.addedAt, &in.sender, &in.lastSeq, &in.sentAt, &in.openedAt, &in.clickedAt, &in.repliedAt, &in.replyClass, &in.aiLabel, &in.replyIntent, &in.sentIDs, &in.hasReplied, &in.hasBooked,
-			&in.pausedAt, &in.pausedUntil, &in.pauseReason, &in.pauseSource, &in.socialConnectedAt, &in.socialInvitePending, &in.socialReplyChannels, &in.socialReplyAts, &in.socialOpenProfile, &in.deferredSteps, &in.deferredUntil); serr != nil {
+			&in.pausedAt, &in.pausedUntil, &in.pauseReason, &in.pauseSource, &in.socialConnectedAt, &in.socialInvitePending, &in.socialReplyChannels, &in.socialReplyAts, &in.socialOpenProfile, &in.deferredSteps, &in.deferredUntil, &in.verify.CheckedAt, &in.verify.RequestedAt, &in.verify.Source, &in.verify.EvidenceAt); serr != nil {
 			return nil, serr
 		}
 		out[contactID] = in
@@ -1837,6 +1837,9 @@ type ContactRoute struct {
 	Hold *models.LeadHold
 	// StoppedBy names the campaign stop rule that ended the flow, empty when none did.
 	StoppedBy string
+	// AwaitingVerification is true while a first email waits for a fresh
+	// address check (EMAIL_VERIFY_MAX_AGE_DAYS).
+	AwaitingVerification bool
 }
 
 // The campaign stop rules a ContactRoute.StoppedBy can name.
@@ -1902,7 +1905,7 @@ func (r *campaignProgressRepository) RouteContact(ctx context.Context, campaignI
 		&in.addedAt, &in.sender, &in.lastSeq, &in.sentAt, &in.openedAt, &in.clickedAt, &in.repliedAt, &in.replyClass, &in.aiLabel, &in.replyIntent, &in.sentIDs,
 		&in.pausedAt, &in.pausedUntil, &in.pauseReason, &in.pauseSource,
 		&in.hasReplied, &in.hasBooked, &bounced, &failed, &suppressed, &undeliverable,
-		&in.socialConnectedAt, &in.socialInvitePending, &in.socialReplyChannels, &in.socialReplyAts, &in.socialOpenProfile, &in.deferredSteps, &in.deferredUntil,
+		&in.socialConnectedAt, &in.socialInvitePending, &in.socialReplyChannels, &in.socialReplyAts, &in.socialOpenProfile, &in.deferredSteps, &in.deferredUntil, &in.verify.CheckedAt, &in.verify.RequestedAt, &in.verify.Source, &in.verify.EvidenceAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return &ContactRoute{Excluded: "not_a_lead"}, nil
@@ -1958,6 +1961,8 @@ type routeInput struct {
 	// deferredSteps[i] is not offered to this contact before deferredUntil[i] (DeferStep).
 	deferredSteps []uuid.UUID
 	deferredUntil []time.Time
+	// verify is the contact's verdict age, which gates a first email.
+	verify FirstSendVerification
 }
 
 // stepDeferredUntil is when a step deferred for this contact is offered again, nil when it is not deferred.
@@ -1985,7 +1990,8 @@ func (in routeInput) socialReplied() map[string]time.Time {
 // routeSignalColumns and routeSignalJoin are the social facts and step deferrals every routing query selects, last, in this order.
 // Connection and pending invites count the campaign's rows and any row with one of its accounts; replies and Open Profile only its own.
 const routeSignalColumns = `so.connected_at, COALESCE(so.invite_pending, false), COALESCE(so.reply_channels, '{}'), COALESCE(so.reply_ats, '{}'), so.open_profile,
-		COALESCE(dr.steps, '{}'), COALESCE(dr.retry_until, '{}')`
+		COALESCE(dr.steps, '{}'), COALESCE(dr.retry_until, '{}'),
+		c.verification_checked_at, c.verification_requested_at, c.verification_source, c.verification_evidence_at`
 
 const routeSignalJoin = `
 		LEFT JOIN LATERAL (
@@ -2099,6 +2105,9 @@ type campaignRouter struct {
 	// campaignCreatedAt stands in as the entry time for a lead added before
 	// campaign_leads.added_at existed (the column is nullable and unbackfilled).
 	campaignCreatedAt time.Time
+	// verifyMaxAge is how old a verdict may be at a lead's first email; zero
+	// turns the recheck off.
+	verifyMaxAge time.Duration
 }
 
 type routeStep struct {
@@ -2158,6 +2167,7 @@ func (r *campaignProgressRepository) loadRouter(ctx context.Context, campaignID 
 	cr.entry = cr.steps[0].id
 	cr.now = time.Now()
 	cr.dueBy = cr.now.Add(config.CampaignNotDueGraceSeconds * time.Second)
+	cr.verifyMaxAge = time.Duration(config.VerifyMaxAgeDays()) * 24 * time.Hour
 
 	// Route-aware stop_on_reply. Rather than blanket-excluding every contact who
 	// has replied (which also kills the reply branch's OWN follow-up steps), a
@@ -2402,6 +2412,7 @@ func (cr *campaignRouter) route(campaignID, contactID uuid.UUID, in routeInput) 
 		(out.DueAt == nil || out.DueAt.Before(*at)) {
 		out.DueAt = at
 	}
+	cr.awaitFreshVerdict(&out, in)
 	return out
 }
 
@@ -2631,7 +2642,7 @@ func (r *campaignProgressRepository) CountUndeliverableLeads(ctx context.Context
 		var in routeInput
 		var contactID uuid.UUID
 		if serr := rows.Scan(&contactID, &in.addedAt, &in.lastSeq, &in.sentAt, &in.openedAt, &in.clickedAt, &in.repliedAt, &in.replyClass, &in.aiLabel, &in.replyIntent, &in.sentIDs, &in.hasReplied, &in.hasBooked,
-			&in.socialConnectedAt, &in.socialInvitePending, &in.socialReplyChannels, &in.socialReplyAts, &in.socialOpenProfile, &in.deferredSteps, &in.deferredUntil); serr != nil {
+			&in.socialConnectedAt, &in.socialInvitePending, &in.socialReplyChannels, &in.socialReplyAts, &in.socialOpenProfile, &in.deferredSteps, &in.deferredUntil, &in.verify.CheckedAt, &in.verify.RequestedAt, &in.verify.Source, &in.verify.EvidenceAt); serr != nil {
 			return 0, serr
 		}
 		res := router.route(campaignID, contactID, in)
@@ -2975,7 +2986,7 @@ func (r *campaignProgressRepository) LeadSupply(ctx context.Context, campaignID 
 		var in routeInput
 		var contactID uuid.UUID
 		if serr := rows.Scan(&contactID, &in.addedAt, &in.sender, &in.lastSeq, &in.sentAt, &in.openedAt, &in.clickedAt, &in.repliedAt, &in.replyClass, &in.aiLabel, &in.replyIntent, &in.sentIDs, &in.hasReplied, &in.hasBooked,
-			&in.pausedAt, &in.pausedUntil, &in.pauseReason, &in.pauseSource, &in.socialConnectedAt, &in.socialInvitePending, &in.socialReplyChannels, &in.socialReplyAts, &in.socialOpenProfile, &in.deferredSteps, &in.deferredUntil); serr != nil {
+			&in.pausedAt, &in.pausedUntil, &in.pauseReason, &in.pauseSource, &in.socialConnectedAt, &in.socialInvitePending, &in.socialReplyChannels, &in.socialReplyAts, &in.socialOpenProfile, &in.deferredSteps, &in.deferredUntil, &in.verify.CheckedAt, &in.verify.RequestedAt, &in.verify.Source, &in.verify.EvidenceAt); serr != nil {
 			return nil, serr
 		}
 		res := router.route(campaignID, contactID, in)

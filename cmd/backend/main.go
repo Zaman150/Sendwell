@@ -288,6 +288,8 @@ func main() {
 	var skillsService skills.Service
 	var mcpService mcp.Service
 	var emailVerifyService emailverifyapp.Service
+	// emailVerifier is kept for the instance health page (outbound :25).
+	var emailVerifier *emailverify.SMTPVerifier
 	var placementRepository repository.PlacementRepository
 	var placementService placement.Service
 	var advisorRepository repository.AdvisorRepository
@@ -2651,17 +2653,27 @@ func main() {
 
 		// Pre-send verification runs here, never on a worker (a sending IP).
 		// The HELO host must be a public FQDN or the probe declines to run.
-		emailVerifier := emailverify.New(emailverify.Config{
-			HeloHost: emailVerifyHeloHost(),               // e.g. verify.warmbly.com
-			MailFrom: os.Getenv("EMAIL_VERIFY_MAIL_FROM"), // e.g. verify@warmbly.com
+		perDomain, perInstance := config.VerifyProbeRates()
+		emailVerifier = emailverify.New(emailverify.Config{
+			HeloHost:       emailVerifyHeloHost(),               // e.g. verify.warmbly.com
+			MailFrom:       os.Getenv("EMAIL_VERIFY_MAIL_FROM"), // e.g. verify@warmbly.com
+			Limits:         emailverify.ProbeLimits{PerDomainPerMinute: perDomain, PerMinute: perInstance},
+			PortCheckHosts: config.VerifyPortCheckHosts(),
 		})
+		// Without outbound :25 the probe is skipped and checks fall back to syntax and MX.
+		go emailVerifier.WatchSMTPPort(ctx)
 		// Org key first, operator key second, built-in check last.
 		emailVerifyService = emailverifyapp.NewService(contactRepostory, emailverifyapp.Options{
 			Builtin:                    emailVerifier,
 			BuiltinReady:               emailVerifier.ProbeReady(),
 			Providers:                  integrationServiceForHandler,
 			PlatformMillionVerifierKey: os.Getenv("EMAIL_VERIFY_MILLIONVERIFIER_API_KEY"),
+			Probe:                      emailVerifier,
+			RecheckDays:                config.VerifyMaxAgeDays(),
 		})
+		if sup, ok := advancedRepository.(emailverifyapp.Suppressor); ok {
+			emailVerifyService.SetSuppressor(sup)
+		}
 		verificationEvidence := emailverifyapp.NewEvidence(repository.NewVerificationEvidenceRepository(primaryDB))
 		emailVerifyService.SetEvidence(verificationEvidence)
 		if aware, ok := contactService.(contact.VerificationAware); ok {
@@ -2934,6 +2946,9 @@ func main() {
 		DB:        instanceChecksDB,
 		Cache:     authCache,
 		Updates:   updatesService,
+	}
+	if emailVerifier != nil {
+		checkDeps.Verifier = emailVerifier
 	}
 	if storeService != nil {
 		checkDeps.Store = storeService
@@ -3297,15 +3312,7 @@ func analyticsHostFrom(appURL string) string {
 // EHLO/HELO: the explicit setting first, else the host of APP_URL. Returns ""
 // when neither is set, which makes the verifier skip the SMTP probe rather than
 // greet remote servers with a name they will reject.
-func emailVerifyHeloHost() string {
-	if h := strings.TrimSpace(os.Getenv("EMAIL_VERIFY_HELO_HOST")); h != "" {
-		return h
-	}
-	if u, err := url.Parse(strings.TrimSpace(os.Getenv("APP_URL"))); err == nil {
-		return u.Hostname()
-	}
-	return ""
-}
+func emailVerifyHeloHost() string { return config.VerifyHeloHost() }
 
 func getenvDefault(key, def string) string {
 	if v := os.Getenv(key); v != "" {

@@ -14,6 +14,10 @@ export interface VerificationOverview {
     provider_error?: string;
     // Whether the built-in check can reach mail servers from this instance.
     builtin_ready: boolean;
+    // Why the mailbox probe is off, when it is (no HELO host, port 25 blocked).
+    builtin_note?: string;
+    // A lead's first email waits for a check newer than this many days; 0 is off.
+    recheck_days?: number;
     counts: ContactVerificationCounts;
 }
 
