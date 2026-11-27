@@ -182,7 +182,7 @@ func (s *tasksService) LeadEmails(ctx context.Context, orgID uuid.UUID, campaign
 	if s.unsubLinks != nil && s.unsubLinks.Enabled() {
 		unsubURL = s.unsubLinks.TicketURL("", unsublink.ExampleTicket)
 	}
-	optOut := s.resolveOptOut(ctx, orgID, campaign)
+	optOut := s.resolveOptOutFor(ctx, orgID, campaign, contact)
 	extra := templateContext(account, unsubURL)
 	values := map[string]string{"FirstName": contact.FirstName, "LastName": contact.LastName, "Company": contact.Company, "Phone": contact.Phone, "Email": contact.Email}
 

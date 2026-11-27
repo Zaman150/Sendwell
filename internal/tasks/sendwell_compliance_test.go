@@ -49,3 +49,20 @@ func TestDutchOptOutKeepsCustomWording(t *testing.T) {
 		t.Fatalf("custom wording replaced: %s", got.Text)
 	}
 }
+
+func TestEUOptOutDefaultsToLink(t *testing.T) {
+	base := models.UnsubscribeSettings{}.Effective("inherit")
+	eu := models.ComplianceSettings{EUTargeting: true}
+	if got := euOptOut(base, eu, "inherit", "en"); got.Mode != models.UnsubscribeModeLink {
+		t.Fatalf("EU inherit mode %s, want link", got.Mode)
+	}
+	if got := euOptOut(base, eu, "text", "en"); got.Mode != models.UnsubscribeModeText {
+		t.Fatal("a campaign that chose text was switched to link")
+	}
+	if got := euOptOut(base, models.ComplianceSettings{}, "inherit", "en"); got.Mode != models.UnsubscribeModeText {
+		t.Fatal("non-EU workspace switched to link")
+	}
+	if got := euOptOut(base, eu, "inherit", "nl"); got.LinkText != "Afmelden" {
+		t.Fatalf("Dutch reader got %q", got.LinkText)
+	}
+}

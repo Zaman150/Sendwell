@@ -129,6 +129,9 @@ type LeadSite struct {
 	Signals     []string `json:"signals,omitempty"`
 	Phones      []string `json:"phones,omitempty"`
 	Pages       int      `json:"pages,omitempty"`
+	// NoAcquisitionURL is the page saying the company wants no sales approaches
+	// ("acquisitie wordt niet op prijs gesteld"); its domain is suppressed.
+	NoAcquisitionURL string `json:"no_acquisition_url,omitempty"`
 	// EmailPattern is how the domain builds a person's address ("first.last"),
 	// learned from addresses found or a verified guess.
 	EmailPattern string `json:"email_pattern,omitempty"`

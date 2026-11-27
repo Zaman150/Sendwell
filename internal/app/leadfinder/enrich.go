@@ -214,7 +214,11 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	save := func() error {
 		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), enrichSaveTimeout)
 		defer cancel()
-		return s.Repo.SaveEnrichment(sctx, l)
+		if err := s.Repo.SaveEnrichment(sctx, l); err != nil {
+			return err
+		}
+		s.suppressNoAcquisition(sctx, l)
+		return nil
 	}
 	search := func(query, key string) []generation.SearchResult {
 		sctx, cancel := context.WithTimeout(lctx, enrichSearchTimeout)

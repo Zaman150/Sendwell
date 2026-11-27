@@ -21,35 +21,50 @@ accepted. The footer also appears in previews and test sends.
 
 ## Data-source line
 
-Under the identity, each email says where the recipient's details were found:
+Under the identity, each email says where the recipient's details were found,
+followed by a link to your privacy policy:
 
 > U ontvangt deze e-mail omdat uw zakelijke contactgegevens openbaar vermeld
-> staan op bakkerij.nl.
+> staan op bakkerij.nl. Privacyverklaring
 
 `{source}` is the contact's `source` custom field (the Supabase sync and the
 importers fill it), shortened to the website's name, or "uw bedrijfswebsite"
-when it is empty. The wording, the language (Dutch or English) and whether the
-line is shown are set per workspace.
+when it is empty. The wording, the privacy policy address and whether the line
+is shown are set per workspace. Preflight warns while the privacy link is
+missing.
+
+## Recipient's language
+
+The identity, data-source and opt-out lines are written in the recipient's
+language: the contact's `language` field when set (nl or en), otherwise Dutch
+for .nl and .be addresses and English for other country domains. Addresses on
+.com, .eu and the like use the workspace's default footer language. Wording a
+workspace wrote itself is used for readers of that language; readers of the
+other language get the default text.
 
 ## Opt-out
 
+- **EU recipients.** Settings > Compliance > "This workspace emails people in
+  the EU" is on by default. Campaigns that follow the workspace setting then
+  carry an unsubscribe link instead of the reply line, and a campaign cannot
+  launch with the List-Unsubscribe header off (`list_unsubscribe_required`).
+  The header always includes one-click unsubscribe.
 - **Every email offers an opt-out.** A campaign cannot launch with its opt-out
-  line turned off (`opt_out_required`). The List-Unsubscribe header stays on
-  by default as well.
-- **Dutch opt-out wording.** In a workspace whose footer language is Dutch, the
-  default opt-out line reads "Niet relevant? Laat het me weten, dan mail ik u
-  niet meer." (link mode: "Afmelden"). Wording the workspace wrote itself is
-  kept.
+  line turned off (`opt_out_required`).
+- **Dutch opt-out wording.** Dutch readers get "Niet relevant? Laat het me
+  weten, dan mail ik u niet meer." or, with a link, "Niet de juiste persoon of
+  geen interesse? Afmelden". Wording the workspace wrote itself is kept.
 - **Replies that opt out are honoured.** "afmelden", "uitschrijven", "schrijf
   me uit", "geen interesse meer" and the other phrases Sendwell recognises add
   the address to the suppression list and clear the contact's subscription.
   This upstream behaviour is on by default; Sendwell added "geen interesse
   meer". A plain "geen interesse" is read as a no, not as an opt-out.
-- **"Acquisitie wordt niet op prijs gesteld".** When a reply, signature or
-  auto-reply from a contact says the organization does not want sales
-  approaches, the sender's whole domain is suppressed (source "Refuses
-  acquisition"). A shared consumer domain such as gmail.com, ziggo.nl or
-  kpnmail.nl is never suppressed whole.
+- **"Acquisitie wordt niet op prijs gesteld".** The whole domain is suppressed
+  (source "Refuses acquisition") when the notice appears on a page the lead
+  finder reads, or in a reply, signature or auto-reply from a contact. A shared
+  consumer domain such as gmail.com, ziggo.nl or kpnmail.nl is never suppressed
+  whole. The Supabase import cannot check: its rows carry no page text. Leads
+  read by the lead finder are checked.
 
 ## Eenmanszaak, VOF, maatschap and CV
 

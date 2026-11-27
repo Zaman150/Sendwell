@@ -2712,7 +2712,9 @@ func main() {
 			// The lead finder's keyed providers read the workspace's own key first,
 			// then the operator's; OpenStreetMap needs none.
 			leadfinder.RegisterKeyChecks(integrationServiceForHandler)
+			leadFinderSuppress, _ := advancedRepository.(leadfinder.DomainSuppressor)
 			leadFinderServiceForHandler = leadfinder.NewService(leadfinder.Deps{
+				Suppress:     leadFinderSuppress,
 				Repo:         repository.NewLeadFinderRepository(primaryDB.Pool),
 				Integrations: integrationServiceForHandler,
 				Contacts:     contactService,

@@ -49,7 +49,7 @@ func (s *tasksService) SendTestEmail(ctx context.Context, orgID uuid.UUID, accou
 	// A test send carries the real opt-out footer and header so the sender
 	// sees exactly what a recipient will, but its link names no contact
 	// (uuid.Nil), so clicking it can never suppress anyone.
-	optOut := s.resolveOptOut(ctx, orgID, campaign)
+	optOut := s.resolveOptOutFor(ctx, orgID, campaign, &renderFor)
 	var unsubscribeURL string
 	if s.unsubLinks != nil && s.unsubLinks.Enabled() {
 		unsubscribeURL = s.mintUnsubscribeLink(ctx, resolveOptOutOrigin(account, campaign), orgID, campaign.ID, uuid.Nil)

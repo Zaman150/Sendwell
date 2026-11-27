@@ -18,8 +18,13 @@ type ComplianceSettings struct {
 	// DataSourceEnabled adds a line saying where the recipient's details came from.
 	DataSourceEnabled bool `json:"data_source_enabled"`
 	// DataSourceText is that line; {source} becomes the contact's source.
-	DataSourceText string     `json:"data_source_text"`
-	UpdatedAt      *time.Time `json:"updated_at,omitempty"`
+	DataSourceText string `json:"data_source_text"`
+	// PrivacyPolicyURL is linked from the data-source line.
+	PrivacyPolicyURL string `json:"privacy_policy_url"`
+	// EUTargeting defaults campaigns to an unsubscribe link and requires the
+	// List-Unsubscribe header (with one-click).
+	EUTargeting bool       `json:"eu_targeting"`
+	UpdatedAt   *time.Time `json:"updated_at,omitempty"`
 }
 
 // Data-source line defaults; {source} is the website the contact was found on.

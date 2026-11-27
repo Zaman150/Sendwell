@@ -24,10 +24,10 @@ func (r *ComplianceRepository) Get(ctx context.Context, orgID uuid.UUID) (*model
 	var s models.ComplianceSettings
 	err := resultDB(ctx, r.db).QueryRow(ctx, `
 		SELECT company_name, legal_form, address_line, postcode, city, country, kvk_number, vat_number,
-		       language, data_source_enabled, data_source_text, updated_at
+		       language, data_source_enabled, data_source_text, privacy_policy_url, eu_targeting, updated_at
 		FROM organization_compliance WHERE organization_id = $1`, orgID).Scan(
 		&s.CompanyName, &s.LegalForm, &s.AddressLine, &s.Postcode, &s.City, &s.Country, &s.KvKNumber, &s.VATNumber,
-		&s.Language, &s.DataSourceEnabled, &s.DataSourceText, &s.UpdatedAt)
+		&s.Language, &s.DataSourceEnabled, &s.DataSourceText, &s.PrivacyPolicyURL, &s.EUTargeting, &s.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -45,15 +45,16 @@ func (r *ComplianceRepository) Save(ctx context.Context, orgID, userID uuid.UUID
 	}
 	_, err := resultDB(ctx, r.db).Exec(ctx, `
 		INSERT INTO organization_compliance (organization_id, company_name, legal_form, address_line, postcode, city, country,
-		    kvk_number, vat_number, language, data_source_enabled, data_source_text, updated_by_user_id, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, now())
+		    kvk_number, vat_number, language, data_source_enabled, data_source_text, privacy_policy_url, eu_targeting, updated_by_user_id, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $14, $15, $13, now())
 		ON CONFLICT (organization_id) DO UPDATE SET
 		    company_name = EXCLUDED.company_name, legal_form = EXCLUDED.legal_form, address_line = EXCLUDED.address_line,
 		    postcode = EXCLUDED.postcode, city = EXCLUDED.city, country = EXCLUDED.country, kvk_number = EXCLUDED.kvk_number,
 		    vat_number = EXCLUDED.vat_number, language = EXCLUDED.language, data_source_enabled = EXCLUDED.data_source_enabled,
-		    data_source_text = EXCLUDED.data_source_text, updated_by_user_id = EXCLUDED.updated_by_user_id, updated_at = now()`,
+		    data_source_text = EXCLUDED.data_source_text, privacy_policy_url = EXCLUDED.privacy_policy_url,
+		    eu_targeting = EXCLUDED.eu_targeting, updated_by_user_id = EXCLUDED.updated_by_user_id, updated_at = now()`,
 		orgID, s.CompanyName, s.LegalForm, s.AddressLine, s.Postcode, s.City, s.Country, s.KvKNumber, s.VATNumber,
-		s.Language, s.DataSourceEnabled, s.DataSourceText, by)
+		s.Language, s.DataSourceEnabled, s.DataSourceText, by, s.PrivacyPolicyURL, s.EUTargeting)
 	return err
 }
 

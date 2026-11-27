@@ -174,6 +174,10 @@ func (c *Crawler) Crawl(ctx context.Context, website string) (*CrawlResult, erro
 		}
 	}
 	res.Site.Pages = len(pages)
+	if u := noAcquisitionPage(pages); u != "" {
+		res.Site.NoAcquisitionURL = u
+		res.Site.Signals = append(res.Site.Signals, SignalNoAcquisition)
+	}
 	res.Domain = baseDomain
 
 	emailSeen := map[string]bool{}

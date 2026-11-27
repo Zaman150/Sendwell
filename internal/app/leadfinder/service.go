@@ -80,6 +80,8 @@ type Deps struct {
 	WebSearch generation.SearchClient
 	// WorkspaceSearch is a workspace's own web search, used before the instance's.
 	WorkspaceSearch WorkspaceSearch
+	// Suppress suppresses a domain whose site refuses sales approaches. Optional.
+	Suppress DomainSuppressor
 }
 
 // Service finds, enriches, exports and imports leads.

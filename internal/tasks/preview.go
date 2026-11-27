@@ -71,7 +71,7 @@ func (s *tasksService) PreviewEmail(ctx context.Context, orgID uuid.UUID, in Ema
 		if s.unsubLinks != nil && s.unsubLinks.Enabled() {
 			unsubURL = s.unsubLinks.TicketURL("", unsublink.ExampleTicket)
 		}
-		settings := s.resolveOptOut(ctx, orgID, in.Campaign)
+		settings := s.resolveOptOutFor(ctx, orgID, in.Campaign, &in.Contact)
 		optOut = &settings
 		textOnly = in.Campaign.TextOnly
 	}

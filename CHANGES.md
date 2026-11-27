@@ -21,6 +21,12 @@ git.
   addresses and a note to have a Dutch lawyer review the setup.
 - **Audit trail.** One contact's record and history as CSV
   (`/v1/contacts/:id/audit.csv`, contact panel > Activity).
+- **Corrections against the brief.** The data-source line links to a privacy
+  policy; footer and opt-out follow the recipient's language; an EU-targeting
+  workspace (on by default) sends an unsubscribe link and requires the
+  List-Unsubscribe header; the lead finder's site read also detects "acquisitie
+  wordt niet op prijs gesteld". Migration `000424` adds `privacy_policy_url`
+  and `eu_targeting`.
 - Migration `000423` adds `organization_compliance` (in workspace export).
 
 ## Phase 5: email verification

@@ -654,7 +654,7 @@ func (s *tasksService) HandleCampaignTask(task *proto.ProcessTask) (result *errx
 	// mint one) backs the List-Unsubscribe header, the link-mode footer and
 	// any {{.UnsubscribeLink}} the step places by hand; the footer mode comes
 	// from Settings > Sending unless the campaign overrides it.
-	optOut := s.resolveOptOut(ctx, orgID, campaign)
+	optOut := s.resolveOptOutFor(ctx, orgID, campaign, contact)
 	var unsubscribeURL string
 	if s.unsubLinks != nil && s.unsubLinks.Enabled() {
 		// On the workspace's own verified tracking domain when it has one, so
@@ -1918,7 +1918,7 @@ func (s *tasksService) resolveOptOut(ctx context.Context, orgID uuid.UUID, campa
 			base = settings.Unsubscribe
 		}
 	}
-	return s.localizeOptOut(ctx, orgID, base.Effective(campaign.UnsubscribeMode))
+	return base.Effective(campaign.UnsubscribeMode)
 }
 
 // retryCampaignTickLater hands a failed pass back for another try a minute
