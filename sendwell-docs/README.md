@@ -12,6 +12,9 @@ under `docs/content/docs/`, which is not published.
 | Page | What it covers |
 |------|----------------|
 | [Getting started](getting-started.md) | Run Sendwell locally and sign in |
+| [Deploy on one VPS](deploy.md) | Build images, install with HTTPS, backups and a tested restore, logs, updates, health checks, sidecars and n8n |
+| [Runbook: new client](runbook-new-client.md) | The eight steps from a new workspace to an approved first campaign |
+| [Licences](licences.md) | What Sendwell links, vendors or runs beside it, and the open licence issues |
 | [Branding](branding.md) | Where the name, logo and colours come from, and how to change them |
 | [Upstream merges](upstream-merges.md) | How to bring in upstream changes without losing the rebrand |
 | [What recipients see](recipient-facing.md) | The surfaces a lead sees, and the check that keeps them clean |

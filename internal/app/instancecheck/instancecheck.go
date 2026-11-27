@@ -118,6 +118,7 @@ func New(deps Deps) *Registry {
 	r.checks = append(r.checks, updateChecks()...)
 	r.checks = append(r.checks, storeChecks()...)
 	r.checks = append(r.checks, verifierChecks()...)
+	r.checks = append(r.checks, opsChecks()...)
 	return r
 }
 

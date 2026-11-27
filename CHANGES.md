@@ -4,6 +4,27 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 10: production deployment
+
+- **Deploy kit** (`deploy/sendwell/`). `build-images.sh` builds and pushes our
+  ten images; `install.sh` runs the bundled installer with our registry, Caddy
+  HTTPS, nightly backups and no update check, then adds log rotation, SMTP and
+  the sidecars; `restore-test.sh` restores the newest bundle into a throwaway
+  database and checks it; `update.sh` merges upstream on a branch, checks,
+  builds and deploys with a backup first.
+- **Health checks.** Tracking HTTPS, a public `API_PUBLIC_URL`, failed sends,
+  Rspamd and Ollama, next to the existing port 25 and worker checks.
+- **Sidecars** as compose profiles: Ollama, Rspamd, SearXNG, Google Maps scraper.
+- **n8n.** Slack replies and HighLevel interested-reply flows; the Supabase
+  sync flow also runs hourly.
+- **Licences.** wappalyzergo is gone: its embedded fingerprint data is GPL-3.0.
+  Lead technologies now come from Sendwell's own rules (`internal/pkg/techdetect`),
+  53 shop, site, analytics, marketing, chat, booking, payment, review and
+  consent tools. `install.sh` runs Valkey (BSD-3) instead of Redis 7.4
+  (RSAL/SSPL) on a fresh volume, because Valkey cannot read a Redis 7.4 dump.
+  The local AI advice no longer names `qwen2.5:3b`, whose licence does not
+  cover commercial use. `sendwell-docs/licences.md` lists every licence.
+
 ## Phase 9: warmup pool minimum and new mailbox schedule
 
 - **New mailbox schedule.** Every mailbox is capped at 5, 10, 20, then 30
@@ -49,7 +70,7 @@ git.
   workspace's website through the AI provider and synced into the fields AI
   prompts read. Migration `000425` (`workspace_icp`).
 - **Buying signals and fit score.** Catalog size and prices from Shopify,
-  hiring pages, reviews, technologies (wappalyzergo), Meta Ad Library (optional)
+  hiring pages, reviews, technologies (replaced in Phase 10, see there), Meta Ad Library (optional)
   and a 0 to 100 fit score, on leads and as contact fields.
 - **Discovery.** Google Maps and SearXNG sidecar sources (migration `000427`).
 - **Decision makers and verification.** People per company from the profile

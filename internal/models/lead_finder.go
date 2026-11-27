@@ -147,7 +147,7 @@ type LeadSite struct {
 	PriceMin    float64 `json:"price_min,omitempty"`
 	PriceMax    float64 `json:"price_max,omitempty"`
 	Hiring      bool    `json:"hiring,omitempty"`
-	// Tech is the technologies the home page shows (wappalyzergo names).
+	// Tech is the technologies the home page shows (techdetect names).
 	Tech       []string `json:"tech,omitempty"`
 	AdsRunning *bool    `json:"ads_running,omitempty"`
 	// KvKNumber and LegalForm come from the KvK Handelsregister when configured.

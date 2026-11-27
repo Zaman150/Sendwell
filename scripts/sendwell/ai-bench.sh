@@ -2,7 +2,7 @@
 # Times an Ollama model on Sendwell-shaped work (tag one reply, draft one answer).
 #
 #   scripts/sendwell/ai-bench.sh [model] [ollama url]
-#   scripts/sendwell/ai-bench.sh qwen2.5:3b http://localhost:11434
+#   scripts/sendwell/ai-bench.sh qwen3:4b http://localhost:11434
 #
 # Run it on the machine that will host Ollama; numbers from another machine do
 # not carry over. Needs only curl and awk. Pull the model first.
@@ -32,7 +32,7 @@ run() {
 }
 
 main() {
-	MODEL=${1:-qwen2.5:3b}
+	MODEL=${1:-qwen3:4b}
 	URL=${2:-http://localhost:11434}
 	reply='Hoi, bedankt voor je mail. Klinkt interessant, maar wat kost dit per maand? We gebruiken nu Lemlist. Kunnen we volgende week even bellen? Groet, Sanne'
 	tag="Classify this reply to a cold email. Answer JSON only with intent (agreed, scheduling, not_now, not_interested, wrong_person, opt_out, question), asks_for_call, mentions_pricing, mentions_competitor. Reply: $reply"

@@ -7,7 +7,30 @@
       "name": "When leads are ready",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 0]
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "b2f5c1d0-0003-4000-8000-000000000003",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
     },
     {
       "parameters": {
@@ -15,18 +38,51 @@
         "url": "={{ $env.SENDWELL_API_URL }}/v1/lead-sync/supabase/sources/{{ $env.SENDWELL_SUPABASE_SOURCE_ID }}/sync",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "options": { "timeout": 300000 }
+        "options": {
+          "timeout": 300000
+        }
       },
       "id": "b2f5c1d0-0002-4000-8000-000000000002",
       "name": "Sync now",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [240, 0],
-      "credentials": { "httpHeaderAuth": { "id": "", "name": "Sendwell API key (Authorization: Bearer wmbly_...)" } }
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Sendwell API key (Authorization: Bearer wmbly_...)"
+        }
+      }
     }
   ],
   "connections": {
-    "When leads are ready": { "main": [[{ "node": "Sync now", "type": "main", "index": 0 }]] }
+    "When leads are ready": {
+      "main": [
+        [
+          {
+            "node": "Sync now",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Sync now",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "settings": { "executionOrder": "v1" }
+  "settings": {
+    "executionOrder": "v1"
+  }
 }

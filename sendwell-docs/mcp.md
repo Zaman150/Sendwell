@@ -48,7 +48,7 @@ file:
 ```
 
 ```sh
-mcphost --config sendwell-mcp.json -m ollama:qwen2.5:3b
+mcphost --config sendwell-mcp.json -m ollama:qwen3:4b
 ```
 
 Keep the file private, since it holds the key. Do not run MCPHost with

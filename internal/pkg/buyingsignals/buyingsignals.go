@@ -47,7 +47,7 @@ func Known(key string) bool {
 // Facts is what a site read and the listing found about one company.
 type Facts struct {
 	Platform string
-	// Tech is technologies detected on the home page (wappalyzer names).
+	// Tech is technologies detected on the home page (techdetect names).
 	Tech []string
 	// SiteSignals are the lead finder's site labels ("Online booking", "No HTTPS").
 	SiteSignals []string

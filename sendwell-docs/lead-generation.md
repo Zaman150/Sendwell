@@ -27,7 +27,7 @@ The recon the brief asked for, against the upstream code:
 | Stage | Before Sendwell | Built for Sendwell |
 |---|---|---|
 | Train (ICP) | Partial: free-text product description and ICP notes read by AI prompts | Structured profile, "Draft from site", synced into the fields AI prompts read (`internal/app/icp`) |
-| Signals | Partial: platform and site labels (`detectSite`) | Signal catalog, catalog size and prices from Shopify, hiring pages, reviews, Ad Library, wappalyzergo technologies, fit score (`internal/pkg/buyingsignals`, `leadfinder/sendwell_signals.go`) |
+| Signals | Partial: platform and site labels (`detectSite`) | Signal catalog, catalog size and prices from Shopify, hiring pages, reviews, Ad Library, detected technologies (`internal/pkg/techdetect`), fit score (`internal/pkg/buyingsignals`, `leadfinder/sendwell_signals.go`) |
 | Discover | Exists: OSM, Google Places, Foursquare, Outscraper with cost shown | Google Maps and SearXNG sidecars (`leadfinder/sendwell_sidecars.go`) |
 | Profile | Exists: site crawl with robots.txt, people extraction | Page text kept for signals and the ICP learner; "acquisitie" notices suppress the domain |
 | Enrich | Exists: people, email patterns | People-per-company from the profile; optional KvK legal form (`leadfinder/sendwell_kvk.go`) |
@@ -61,7 +61,7 @@ without any AI call:
 
 | Signal | From |
 |---|---|
-| Shopify, WooCommerce, WordPress, site builder | The page and wappalyzergo |
+| Shopify, WooCommerce, WordPress, site builder | The page and Sendwell's own technology rules |
 | Large catalog (100+), small catalog (25 or fewer) | Shopify `/meta.json` |
 | Low prices (under 30), high prices (150+) | Shopify `/products.json`, typical price |
 | Hiring | A jobs or vacatures page linked from the site |

@@ -13,17 +13,18 @@ it, and this fork does not use it as a product name.
 The Sendwell mark is drawn with the "send" icon from Lucide
 (https://lucide.dev), ISC License, Copyright (c) Lucide Contributors.
 
-Third-party code added by Sendwell:
-
-- wappalyzergo (https://github.com/projectdiscovery/wappalyzergo), MIT License,
-  Copyright (c) 2021 ProjectDiscovery, Inc. Linked as a Go module to name the
-  technologies on a lead's website.
+Sendwell links no third-party code beyond upstream's dependencies. Lead
+technology detection uses Sendwell's own rules (internal/pkg/techdetect).
 
 Optional services Sendwell talks to over HTTP, run by the operator as separate,
 unmodified containers and not distributed with Sendwell:
 
 - google-maps-scraper (https://github.com/gosom/google-maps-scraper), MIT License.
 - SearXNG (https://github.com/searxng/searxng), GNU AGPL v3.
+- Ollama (https://github.com/ollama/ollama), MIT License.
+- Rspamd (https://github.com/rspamd/rspamd), Apache License 2.0.
+- Valkey (https://github.com/valkey-io/valkey), BSD 3-Clause License, run in
+  place of Redis by deploy/sendwell/install.sh.
 
 Sellbird (https://github.com/ethanplusai/sellbird, AGPL-3.0) was used only as a
 design reference for the lead generation pipeline. No Sellbird or Harvey code,
