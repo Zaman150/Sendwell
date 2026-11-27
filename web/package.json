@@ -15,7 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "build:pages": "vite build && pnpm sourcemaps:maybe && WARMBLY_CONFIG_OUT=dist/config.js sh ./docker-entrypoint.sh",
     "sourcemaps:posthog": "pnpm dlx @posthog/cli@0.18.2 sourcemap inject --directory dist && pnpm dlx @posthog/cli@0.18.2 sourcemap upload --directory dist --delete-after",
-    "sourcemaps:maybe": "sh -c 'if [ -n \"$POSTHOG_CLI_PROJECT_ID\" ] && [ -n \"$POSTHOG_CLI_API_KEY\" ]; then pnpm sourcemaps:posthog; else echo \"no PostHog CLI credentials; skipping the source map upload\"; fi'"
+    "sourcemaps:maybe": "sh -c 'if [ -n \"$POSTHOG_CLI_PROJECT_ID\" ] && [ -n \"$POSTHOG_CLI_API_KEY\" ]; then pnpm sourcemaps:posthog; else echo \"no PostHog CLI credentials; skipping the source map upload\"; fi'",
+    "build:vercel": "pnpm build:pages && node scripts/vercel-output.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

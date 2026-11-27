@@ -24,3 +24,5 @@
 /portal/return  /  200
 /slack/link  /  200
 /setup  /  200
+/tools  /  200
+/tools/*  /  200
