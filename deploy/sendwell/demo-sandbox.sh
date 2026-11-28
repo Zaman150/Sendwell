@@ -32,6 +32,7 @@ APP_ENV=dev
 GIN_MODE=release
 API_HOST=0.0.0.0:8080
 API_PUBLIC_URL=$API
+WEBSOCKET_URL=wss://${API#https://}/v1/realtime/socket/websocket
 APP_URL=$WEB
 CORS_ALLOW_ORIGINS=$WEB
 AUTH_LOGIN_CODE=off
