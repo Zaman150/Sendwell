@@ -144,6 +144,11 @@
   color: inherit;
 }
 
+/* The text cursor follows the accent instead of the browser's blue. */
+:root {
+  caret-color: var(--wb-sky-500);
+}
+
 /* Headings use the display face. */
 :is(h1, h2, .font-display) {
   font-family: var(--font-display);

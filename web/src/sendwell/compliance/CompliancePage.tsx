@@ -191,7 +191,7 @@ function Field(props: { id: string; label: string; value: string; onChange: (v: 
     return (
         <div>
             <Label htmlFor={props.id}>{props.label}</Label>
-            <TextInput id={props.id} value={props.value} onChange={props.onChange} placeholder={props.placeholder} disabled={props.disabled} maxLength={props.max} />
+            <TextInput id={props.id} className="w-full" value={props.value} onChange={props.onChange} placeholder={props.placeholder} disabled={props.disabled} maxLength={props.max} />
         </div>
     );
 }
