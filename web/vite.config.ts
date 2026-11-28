@@ -75,6 +75,8 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         // Only when they are going to be uploaded: shipping them otherwise
         // would hand every visitor the app's original sources.
         sourcemap: uploadSourceMaps,
+        // The CSP's font-src is 'self', so a font inlined as a data: URL is blocked.
+        assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     },
     resolve: {
         alias: {
