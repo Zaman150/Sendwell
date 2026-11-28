@@ -27,8 +27,10 @@ ready.
 ## Colours
 
 Every colour is a token in `web/src/sendwell/theme.css`, for light and dark
-mode. The accent is `#F67F23`, sampled from the design file; replace the values
-there when the brand hex codes are confirmed.
+mode, taken from the Sendwell UI design: accent `#F26A1B` (white text on it, as
+the design draws buttons), link and label orange `#B4480C`, ink and sidebar
+`#161412`, page `#F6F4F1`, borders `#E8E4DF` and success `#1A7A43`. Replace the
+values there if the brand hex codes change.
 
 ## What a workspace can brand itself
 

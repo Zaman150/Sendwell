@@ -3,4 +3,4 @@
 export const SENDWELL_NAME = "Sendwell";
 
 /** Kindwell accent, sampled from the Sendwell UI design until the brand hex codes are confirmed. */
-export const SENDWELL_ACCENT = "#F67F23";
+export const SENDWELL_ACCENT = "#F26A1B";

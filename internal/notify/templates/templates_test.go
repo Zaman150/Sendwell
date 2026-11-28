@@ -27,7 +27,7 @@ func TestBaseTemplate_Structure(t *testing.T) {
 		// Inline SVG logo: the Sendwell plane on the accent tile.
 		"<svg",
 		"M14.536 21.686",
-		"fill=\"#F67F23\"",
+		"fill=\"#F26A1B\"",
 		// Brae chrome: cream wrapper + white card + hairline border.
 		"#f5f6f8",
 		"#ffffff",

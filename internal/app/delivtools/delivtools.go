@@ -133,7 +133,7 @@ const (
 )
 
 const (
-	defaultAccent           = "#F67F23"
+	defaultAccent           = "#F26A1B"
 	maxConcurrentSMTPChecks = 8
 )
 

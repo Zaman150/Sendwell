@@ -7,8 +7,8 @@
   "display": "standalone",
   "orientation": "portrait",
   "lang": "en",
-  "theme_color": "#F67F23",
-  "background_color": "#1B1916",
+  "theme_color": "#F26A1B",
+  "background_color": "#161412",
   "icons": [
     {
       "src": "/favicon-96x96.png",

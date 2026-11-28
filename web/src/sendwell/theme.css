@@ -1,84 +1,84 @@
 /* Sendwell design tokens: the Kindwell palette laid over the dashboard's own palette variables.
    Every sky-* utility reads --wb-sky-* (styles/theme-accent.css) and slate-* reads --color-slate-*,
-   so this one file recolours the app without touching components. Values are sampled from the
-   Sendwell UI design until the brand hex codes are confirmed; change them here only. */
+   so this one file recolours the app without touching components. Values are the exact colours of the
+   Sendwell UI design (Sendwell_App_UI); change them here only. */
 @import "@fontsource-variable/manrope";
 
 :root {
   /* Brand and semantic tokens, for Sendwell's own components. */
-  --sw-brand: #F67F23;
-  --sw-brand-hover: #E8701A;
-  --sw-brand-soft: #FEF3EA;
-  --sw-brand-text: #B44F0C;
-  --sw-on-brand: #1B1916;
-  --sw-ink: #1B1916;
-  --sw-sidebar: #1B1916;
-  --sw-sidebar-active: #38332F;
-  --sw-sidebar-text: #E9E4DE;
-  --sw-sidebar-muted: #A8A097;
-  --sw-success: #2E7D57;
-  --sw-success-soft: #EBF6EF;
-  --sw-warning: #B5440A;
-  --sw-warning-soft: #FFF3EC;
+  --sw-brand: #F26A1B;
+  --sw-brand-hover: #DE5D12;
+  --sw-brand-soft: #FFF1E8;
+  --sw-brand-text: #B4480C;
+  --sw-on-brand: #FFFFFF;
+  --sw-ink: #161412;
+  --sw-sidebar: #161412;
+  --sw-sidebar-active: #2B2724;
+  --sw-sidebar-text: #CFC9C2;
+  --sw-sidebar-muted: #77736F;
+  --sw-success: #1A7A43;
+  --sw-success-soft: #E8F5EC;
+  --sw-warning: #B4480C;
+  --sw-warning-soft: #FFF1E8;
   --sw-danger: #B42318;
   --sw-danger-soft: #FDECEC;
-  --sw-shadow-card: 0 1px 2px rgb(27 25 22 / 0.04), 0 1px 1px rgb(27 25 22 / 0.03);
-  --sw-shadow-raised: 0 8px 24px rgb(27 25 22 / 0.08), 0 2px 6px rgb(27 25 22 / 0.05);
+  --sw-shadow-card: 0 1px 2px rgb(22 20 18 / 0.04), 0 1px 1px rgb(22 20 18 / 0.03);
+  --sw-shadow-raised: 0 8px 24px rgb(22 20 18 / 0.08), 0 2px 6px rgb(22 20 18 / 0.05);
   --font-display: 'Manrope Variable', 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --radius: 0.625rem;
 
-  /* Accent scale. 600 is the text and link shade: 5.2:1 on white. */
-  --wb-sky-50: #FFF6EE;
-  --wb-sky-100: #FEEAD9;
-  --wb-sky-200: #FDD3B1;
-  --wb-sky-300: #FBB481;
-  --wb-sky-400: #F99650;
-  --wb-sky-500: #F67F23;
-  --wb-sky-600: #B44F0C;
-  --wb-sky-700: #9A430B;
-  --wb-sky-800: #7C370D;
-  --wb-sky-900: #652F10;
-  --wb-sky-950: #3A1706;
+  /* Accent scale. 600 is the text and link shade: 5.4:1 on white. */
+  --wb-sky-50: #FFF7F1;
+  --wb-sky-100: #FFF1E8;
+  --wb-sky-200: #FDDCC6;
+  --wb-sky-300: #F9BC97;
+  --wb-sky-400: #F58F56;
+  --wb-sky-500: #F26A1B;
+  --wb-sky-600: #B4480C;
+  --wb-sky-700: #973C0A;
+  --wb-sky-800: #7A310B;
+  --wb-sky-900: #63290C;
+  --wb-sky-950: #391505;
 
   /* Dark-context accent: tints for 50 to 300, light shades for text. */
-  --wb-sky-d-50: rgb(246 127 35 / 0.12);
-  --wb-sky-d-100: rgb(246 127 35 / 0.18);
-  --wb-sky-d-200: rgb(246 127 35 / 0.28);
-  --wb-sky-d-300: rgb(246 127 35 / 0.45);
-  --wb-sky-d-400: #FBA764;
-  --wb-sky-d-500: #F8924A;
-  --wb-sky-d-600: #FBA764;
+  --wb-sky-d-50: rgb(242 106 27 / 0.12);
+  --wb-sky-d-100: rgb(242 106 27 / 0.18);
+  --wb-sky-d-200: rgb(242 106 27 / 0.28);
+  --wb-sky-d-300: rgb(242 106 27 / 0.45);
+  --wb-sky-d-400: #F79A62;
+  --wb-sky-d-500: #F5803B;
+  --wb-sky-d-600: #F79A62;
   --wb-sky-d-700: #FDBE8A;
   --wb-sky-d-800: #FED3AE;
   --wb-sky-d-900: #FEE6D2;
   --wb-sky-d-950: #FFF4EA;
 }
 
-/* Light: warm neutrals in place of slate and gray. 500 is the muted text shade: 5.3:1 on the page. */
+/* Light: warm neutrals in place of slate and gray. 500 is the muted text shade: 5.4:1 on the page. */
 :root:not(.dark) {
-  --background: #F7F6F3;
-  --foreground: #1B1916;
-  --color-slate-50: #F7F6F3;
-  --color-slate-100: #F0EEEA;
-  --color-slate-200: #E6E3DE;
-  --color-slate-300: #D3CFC9;
-  --color-slate-400: #A39E97;
-  --color-slate-500: #6B655F;
-  --color-slate-600: #57524C;
-  --color-slate-700: #45413C;
-  --color-slate-800: #2D2A26;
-  --color-slate-900: #1B1916;
-  --color-slate-950: #12100E;
-  --color-gray-50: #F7F6F3;
-  --color-gray-100: #F0EEEA;
-  --color-gray-200: #E6E3DE;
-  --color-gray-300: #D3CFC9;
-  --color-gray-400: #A39E97;
-  --color-gray-500: #6B655F;
-  --color-gray-600: #57524C;
-  --color-gray-700: #45413C;
-  --color-gray-800: #2D2A26;
-  --color-gray-900: #1B1916;
+  --background: #F6F4F1;
+  --foreground: #161412;
+  --color-slate-50: #F6F4F1;
+  --color-slate-100: #EFECE8;
+  --color-slate-200: #E8E4DF;
+  --color-slate-300: #D5D0CA;
+  --color-slate-400: #A5A09A;
+  --color-slate-500: #6B6560;
+  --color-slate-600: #57524D;
+  --color-slate-700: #45403C;
+  --color-slate-800: #2B2724;
+  --color-slate-900: #161412;
+  --color-slate-950: #0E0D0B;
+  --color-gray-50: #F6F4F1;
+  --color-gray-100: #EFECE8;
+  --color-gray-200: #E8E4DF;
+  --color-gray-300: #D5D0CA;
+  --color-gray-400: #A5A09A;
+  --color-gray-500: #6B6560;
+  --color-gray-600: #57524D;
+  --color-gray-700: #45403C;
+  --color-gray-800: #2B2724;
+  --color-gray-900: #161412;
 }
 
 /* Dark: the same structure as styles/theme-dark.css, in the design's warm ink. */
@@ -107,13 +107,13 @@
   --color-gray-700: #D8D0C7;
   --color-gray-800: #EBE5DE;
   --color-gray-900: #F7F4F0;
-  --sw-brand-soft: rgb(246 127 35 / 0.14);
-  --sw-brand-text: #FBA764;
+  --sw-brand-soft: rgb(242 106 27 / 0.14);
+  --sw-brand-text: #F79A62;
   --sw-sidebar: #100F0D;
   --sw-sidebar-active: #2A2723;
   --sw-success: #6FCF9B;
   --sw-success-soft: rgb(111 207 155 / 0.14);
-  --sw-warning: #FBA764;
+  --sw-warning: #F79A62;
   --sw-warning-soft: rgb(251 167 100 / 0.14);
   --sw-danger: #F49A90;
   --sw-danger-soft: rgb(244 154 144 / 0.14);
@@ -131,7 +131,7 @@
   --color-gray-300: #48433E;
 }
 
-/* Primary buttons: white on this orange is 2.6:1, so the filled accent carries ink instead (6.7:1). */
+/* Primary buttons: white on the design orange, as the design draws them (3.1:1, bold labels). */
 [class~="bg-sky-600"][class~="text-white"],
 [class~="bg-sky-500"][class~="text-white"] {
   background-color: var(--sw-brand);
@@ -157,16 +157,16 @@
   color-scheme: dark;
   background-color: var(--sw-sidebar);
   --color-white: var(--sw-sidebar);
-  --color-slate-50: #24211E;
-  --color-slate-100: #2A2723;
+  --color-slate-50: #221F1C;
+  --color-slate-100: #2B2724;
   --color-slate-200: #38332F;
   --color-slate-300: #4A443F;
   --color-slate-400: #8C847B;
-  --color-slate-500: #A8A097;
-  --color-slate-600: #BDB4AA;
-  --color-slate-700: #D8D0C7;
+  --color-slate-500: #77736F;
+  --color-slate-600: #CFC9C2;
+  --color-slate-700: #CFC9C2;
   --color-slate-800: #EBE5DE;
-  --color-slate-900: #F7F4F0;
+  --color-slate-900: #FFFFFF;
   --color-slate-950: #FFFFFF;
   --color-sky-50: var(--wb-sky-d-50);
   --color-sky-100: var(--wb-sky-d-100);

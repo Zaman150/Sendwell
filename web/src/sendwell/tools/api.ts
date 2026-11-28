@@ -131,7 +131,7 @@ export async function toolsFetch<T>(path: string, body?: unknown): Promise<T> {
     return data as T;
 }
 
-const FALLBACK: Branding = { brand: "Sendwell", accent: "#F67F23" };
+const FALLBACK: Branding = { brand: "Sendwell", accent: "#F26A1B" };
 
 /** The brand, accent and CTA the operator configured. */
 export function useToolsConfig(): ToolsConfig | null {
