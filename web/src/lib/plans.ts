@@ -241,7 +241,7 @@ export const PLAN_ACCENT_CLASSES: Record<PlanDef["accent"], {
         pill: "bg-sky-50 text-sky-700 border-sky-100",
         dot: "bg-sky-500",
         header: "bg-sky-50 text-sky-700 border-sky-100",
-        ring: "ring-sky-500 shadow-[0_24px_60px_-24px_rgba(14,165,233,0.4)]",
+        ring: "ring-sky-500 shadow-[0_24px_60px_-24px_color-mix(in_srgb,var(--color-sky-500)_40%,transparent)]",
         soft: "from-sky-50",
         button: "bg-sky-600 hover:bg-sky-700 text-white",
     },

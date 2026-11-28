@@ -258,7 +258,7 @@ svg.loading circle {
   to { background-position: -200% 0; }
 }
 .ai-shimmer-text {
-  background: linear-gradient(90deg, #64748b 30%, #0ea5e9 50%, #64748b 70%);
+  background: linear-gradient(90deg, #64748b 30%, var(--color-sky-500) 50%, #64748b 70%);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -327,9 +327,9 @@ svg.loading circle {
   background: linear-gradient(
     100deg,
     transparent 25%,
-    rgba(14, 165, 233, 0.09) 45%,
+    color-mix(in srgb, var(--color-sky-500) 9%, transparent) 45%,
     rgba(56, 189, 248, 0.14) 50%,
-    rgba(14, 165, 233, 0.09) 55%,
+    color-mix(in srgb, var(--color-sky-500) 9%, transparent) 55%,
     transparent 75%
   );
   background-size: 220% 100%;
@@ -338,7 +338,7 @@ svg.loading circle {
 /* A passage AI is writing into an editor, or has written and awaits review,
    and the caret at the end of it while text arrives. */
 .ai-written {
-  background: rgba(14, 165, 233, 0.08);
+  background: color-mix(in srgb, var(--color-sky-500) 8%, transparent);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   border-radius: 2px;
@@ -350,7 +350,7 @@ svg.loading circle {
   margin-left: 1px;
   transform: translateY(0.15em);
   border-radius: 1px;
-  background: #0ea5e9;
+  background: var(--color-sky-500);
   animation: ai-caret-blink 1s steps(1) infinite;
 }
 /* A soft blur over the newest streamed characters. */
@@ -372,7 +372,10 @@ svg.loading circle {
   place-items: center;
   flex-shrink: 0;
   vertical-align: middle;
-  color: #0ea5e9;
+  color: var(--color-sky-500);
+  --amo-a: var(--color-sky-300);
+  --amo-b: var(--color-sky-500);
+  --amo-c: var(--color-sky-700);
   transition: --amo-a 0.6s, --amo-b 0.6s, --amo-c 0.6s, color 0.4s,
     scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -474,7 +477,7 @@ svg.loading circle {
   .ai-shimmer-text { animation: none; background: none; color: #64748b; }
   .ai-caret { animation: none; }
   .ai-stream-caret { animation: none; }
-  .ai-sheen, .ai-writing::after { animation: none; background: rgba(14, 165, 233, 0.06); }
+  .ai-sheen, .ai-writing::after { animation: none; background: color-mix(in srgb, var(--color-sky-500) 6%, transparent); }
   .ai-stream-tail { filter: none; -webkit-mask-image: none; mask-image: none; }
 }
 
@@ -666,7 +669,7 @@ svg.loading circle {
 .tiptap-body ol { list-style: decimal; padding-left: 1.25rem; margin: 0.4em 0; }
 .tiptap-body li { margin: 0.15em 0; }
 .tiptap-body li > p { margin: 0; }
-.tiptap-body a { color: #0284c7; text-decoration: underline; }
+.tiptap-body a { color: var(--color-sky-600); text-decoration: underline; }
 .tiptap-body strong { font-weight: 600; }
 .tiptap-body:focus { outline: none; }
 
@@ -682,7 +685,7 @@ svg.loading circle {
 /* A linked image is an <a> wrapping the <img>, so the selection lands on the
    anchor and the ring has to be able to live there too. */
 .tiptap-body a.ProseMirror-selectednode {
-  outline: 2px solid #38bdf8; /* sky-400 */
+  outline: 2px solid var(--color-sky-400); /* sky-400 */
   outline-offset: 1px;
 }
 
@@ -702,7 +705,7 @@ svg.loading circle {
 .tiptap-body td > p:last-child, .tiptap-body th > p:last-child { margin-bottom: 0; }
 .tiptap-body .selectedCell::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: rgba(2, 132, 199, 0.08); /* sky-600 */
+  background: color-mix(in srgb, var(--color-sky-600) 8%, transparent); /* sky-600 */
 }
 
 /* Call-to-action buttons. The sent markup is a one-cell table, which the
@@ -713,7 +716,7 @@ svg.loading circle {
 .tiptap-body table[data-warmbly-button]:not([width]) { width: auto; }
 .tiptap-body table[data-warmbly-button] td { border: 0; }
 .tiptap-body table[data-warmbly-button].ProseMirror-selectednode {
-  outline: 2px solid #38bdf8; /* sky-400 */
+  outline: 2px solid var(--color-sky-400); /* sky-400 */
   outline-offset: 2px;
 }
 
@@ -750,9 +753,9 @@ svg.loading circle {
 }
 .tiptap-body .tpl-var:hover,
 .tiptap-body .tpl-var.tpl-var-active {
-  border-color: #7dd3fc; /* sky-300 */
-  background: #f0f9ff; /* sky-50 */
-  color: #0369a1; /* sky-700 */
+  border-color: var(--color-sky-300); /* sky-300 */
+  background: var(--color-sky-50); /* sky-50 */
+  color: var(--color-sky-700); /* sky-700 */
 }
 
 /* AI blocks — per-recipient generated copy. A restrained sky tint (with a
@@ -767,8 +770,8 @@ svg.loading circle {
   padding: 0 0.4rem;
   border-radius: 0.25rem;
   border: 1px solid #bae6fd; /* sky-200 */
-  background: #f0f9ff; /* sky-50 */
-  color: #0369a1; /* sky-700 */
+  background: var(--color-sky-50); /* sky-50 */
+  color: var(--color-sky-700); /* sky-700 */
   font-size: 11px;
   line-height: 1;
   font-weight: 500;
@@ -780,9 +783,9 @@ svg.loading circle {
 }
 .tiptap-body .tpl-ai:hover,
 .tiptap-body .tpl-ai.tpl-ai-active {
-  border-color: #7dd3fc; /* sky-300 */
-  background: #e0f2fe; /* sky-100 */
-  color: #075985; /* sky-800 */
+  border-color: var(--color-sky-300); /* sky-300 */
+  background: var(--color-sky-100); /* sky-100 */
+  color: var(--color-sky-800); /* sky-800 */
 }
 /* Unconfigured AI block: a dashed edge nudges the user to set it up. */
 .tiptap-body .tpl-ai.tpl-ai-empty {
@@ -813,15 +816,15 @@ svg.loading circle {
 }
 .tiptap-body .tpl-if:hover,
 .tiptap-body .tpl-if.tpl-if-active {
-  border-color: #7dd3fc; /* sky-300 */
-  background: #f0f9ff; /* sky-50 */
-  color: #0369a1; /* sky-700 */
+  border-color: var(--color-sky-300); /* sky-300 */
+  background: var(--color-sky-50); /* sky-50 */
+  color: var(--color-sky-700); /* sky-700 */
 }
 
 /* The editor surface in the dark theme. A block that paints a light background of its
    own (a template's white table cell or banner) keeps dark text, as the recipient sees it. */
 .dark .tiptap-body h2, .dark .tiptap-body h3 { color: #f7f8f8; }
-.dark .tiptap-body a { color: #7dd3fc; }
+.dark .tiptap-body a { color: var(--color-sky-600); }
 .dark .tiptap-body td, .dark .tiptap-body th { border-color: #2e2f34; }
 .dark .tiptap-body th { background: #16171a; }
 .dark .tiptap-body :is(
@@ -831,7 +834,7 @@ svg.loading circle {
 ) { color: #0f172a; }
 .dark .tiptap-body .tpl-var { border-color: #2e2f34; background: #1c1d20; color: #d0d6e0; }
 .dark .tiptap-body .tpl-if { border-color: #3b3d42; background: #25262a; color: #e6e8eb; }
-.dark .tiptap-body .tpl-ai { border-color: oklch(74.6% 0.16 232.661 / 0.35); background: oklch(68.5% 0.169 237.323 / 0.14); color: #7dd3fc; }
+.dark .tiptap-body .tpl-ai { border-color: oklch(74.6% 0.16 232.661 / 0.35); background: oklch(68.5% 0.169 237.323 / 0.14); color: var(--color-sky-600); }
 .dark .tiptap-body :is(.tpl-var, .tpl-if, .tpl-ai):hover,
 .dark .tiptap-body :is(.tpl-var.tpl-var-active, .tpl-if.tpl-if-active, .tpl-ai.tpl-ai-active) {
   border-color: oklch(74.6% 0.16 232.661 / 0.6);

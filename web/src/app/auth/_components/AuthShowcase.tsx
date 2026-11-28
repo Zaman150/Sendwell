@@ -41,8 +41,8 @@ function Spark() {
         <svg viewBox="0 0 120 30" className="w-full h-8" fill="none" preserveAspectRatio="none">
             <defs>
                 <linearGradient id="spk" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="rgba(14,165,233,0.20)" />
-                    <stop offset="100%" stopColor="rgba(14,165,233,0)" />
+                    <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.2" />
+                    <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0" />
                 </linearGradient>
             </defs>
             <path d="M0 25 L24 22 L48 23 L72 15 L96 9 L120 3 L120 30 L0 30 Z" fill="url(#spk)" />

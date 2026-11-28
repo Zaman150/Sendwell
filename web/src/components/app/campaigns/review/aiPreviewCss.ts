@@ -6,7 +6,7 @@ export function aiPreviewCss({ writing, justWritten }: { writing: boolean; justW
     const fresh = justWritten.map((id) => `[data-ai-block="${CSS.escape(id)}"]`).join(",");
     return `
   [data-ai-block] {
-    background: linear-gradient(transparent 58%, rgba(14, 165, 233, 0.13) 58%);
+    background: linear-gradient(transparent 58%, color-mix(in srgb, var(--color-sky-500) 13%, transparent) 58%);
     border-radius: 2px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
@@ -56,7 +56,7 @@ export function aiPreviewCss({ writing, justWritten }: { writing: boolean; justW
   }
   @keyframes ai-writing-sweep { from { background-position: 160% 0; } to { background-position: -60% 0; } }
   @keyframes ai-reveal {
-    from { opacity: 0; filter: blur(3px); background-color: rgba(14, 165, 233, 0.22); }
+    from { opacity: 0; filter: blur(3px); background-color: color-mix(in srgb, var(--color-sky-500) 22%, transparent); }
     60% { opacity: 1; filter: blur(0); }
     to { background-color: transparent; }
   }
