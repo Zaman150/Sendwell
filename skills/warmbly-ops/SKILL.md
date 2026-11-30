@@ -52,6 +52,7 @@ for. Prefer parsing that over reasoning from the prose.
 | Mint replacement keys and tokens | `warmblyctl keys generate [NAME...]` |
 | Load the company directory lead searches without a location read (an open dataset such as People Data Labs' free company dataset; CSV, pipe-separated or JSON lines, optionally .gz) | `warmblyctl companies import --file /data/blobs/companies.csv.gz [--country NL] [--source pdl]` |
 | See what the company directory holds | `warmblyctl companies status` |
+| Load the company directory without a shell (a download link, in the background) | admin panel, Configuration > Company data, or `POST /admin/company-directory/import` with `{"url": "...", "country": "NL"}` |
 
 ## Mechanics that bite
 

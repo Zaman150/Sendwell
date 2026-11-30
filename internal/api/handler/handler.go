@@ -27,6 +27,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/cliauth"
 	"github.com/warmbly/warmbly/internal/app/clientreport"
 	"github.com/warmbly/warmbly/internal/app/cloudlink"
+	"github.com/warmbly/warmbly/internal/app/companydir"
 	"github.com/warmbly/warmbly/internal/app/compliance"
 	"github.com/warmbly/warmbly/internal/app/compose"
 	"github.com/warmbly/warmbly/internal/app/connectlink"
@@ -406,6 +407,9 @@ type Handler struct {
 	GHLSync *ghl.Service
 	// PoolGate is the Sendwell warmup pool minimum.
 	PoolGate *poolgate.Gate
+	// CompanyDirectory loads open company datasets for searches without a location (Sendwell).
+	CompanyDirectory     *companydir.Manager
+	CompanyDirectoryRepo *repository.CompanyDirectoryRepository
 
 	// SalesforceService is the native Salesforce sync: settings, imports, the
 	// activity log and the contact panel.

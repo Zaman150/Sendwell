@@ -100,6 +100,31 @@ func (r *CompanyDirectoryRepository) Get(ctx context.Context, source, id string)
 	return &out[0], nil
 }
 
+// SourceCount is how many companies one dataset holds.
+type SourceCount struct {
+	Source     string    `json:"source"`
+	Companies  int64     `json:"companies"`
+	ImportedAt time.Time `json:"imported_at"`
+}
+
+// Counts is the directory by dataset.
+func (r *CompanyDirectoryRepository) Counts(ctx context.Context) ([]SourceCount, error) {
+	rows, err := r.db.Query(ctx, `SELECT source, count(*), max(imported_at) FROM company_directory GROUP BY source ORDER BY source`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []SourceCount{}
+	for rows.Next() {
+		var c SourceCount
+		if err := rows.Scan(&c.Source, &c.Companies, &c.ImportedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
 // HasRows reports whether anything was imported.
 func (r *CompanyDirectoryRepository) HasRows(ctx context.Context) (bool, error) {
 	var ok bool
