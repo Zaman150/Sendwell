@@ -4,6 +4,16 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 20: ICP match and grid fixes
+
+- **ICP match**: a company the ICP search found is a **Match** unless a fact
+  found about it rules it out; facts that could not be found are listed on hover
+  (`icp_unconfirmed`) instead of showing "Unknown". "Only companies proven to
+  match" still counts them as outside.
+- **Grid**: pinned columns stay opaque on selected rows, so scrolled columns no
+  longer show through them, and a checked row shows its checkbox without its
+  row number underneath.
+
 ## Phase 19: decision makers, company facts and verification without port 25
 
 - Decision makers from public LinkedIn profile search results and from results

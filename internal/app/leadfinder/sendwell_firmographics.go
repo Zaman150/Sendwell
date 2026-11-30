@@ -390,45 +390,44 @@ func (s *Service) matchICP(ctx context.Context, l *models.Lead) {
 		return
 	}
 	filter, _ := s.CompanyFilter(ctx, l.OrganizationID)
-	l.Site.Firmographics.ICPMatch, l.Site.Firmographics.ICPMisses = MatchICP(l.Site, filter)
+	f := l.Site.Firmographics
+	f.ICPMatch, f.ICPMisses, f.ICPUnconfirmed = MatchICP(l.Site, filter)
 }
 
 // MatchICP says whether a company is inside the company filters, outside
 // them (with why) or unknown because a fact it filters on was not found.
 // With no filter set it is empty.
-func MatchICP(site models.LeadSite, c models.ICPCompanyFilter) (models.LeadICPMatch, []string) {
+func MatchICP(site models.LeadSite, c models.ICPCompanyFilter) (match models.LeadICPMatch, misses, unconfirmed []string) {
 	if !c.Active() {
-		return "", nil
+		return "", nil, nil
 	}
 	f := site.Firmographics
 	if f == nil {
 		f = &models.LeadFirmographics{}
 	}
-	var misses []string
-	unknown := false
 	// rng compares a known range [lo, hi] (hi 0 = open) with the filter [min, max].
-	rng := func(lo, hi, minV, maxV int64, known bool, miss string) {
+	rng := func(lo, hi, minV, maxV int64, known bool, miss, what string) {
 		if minV == 0 && maxV == 0 {
 			return
 		}
 		switch {
 		case !known:
-			unknown = true
+			unconfirmed = append(unconfirmed, what+" not found")
 		case (maxV > 0 && lo > maxV) || (minV > 0 && hi > 0 && hi < minV):
 			misses = append(misses, miss)
 		case lo >= minV && (maxV == 0 || (hi > 0 && hi <= maxV)):
 		default:
-			unknown = true
+			unconfirmed = append(unconfirmed, what+" only partly known")
 		}
 	}
 	rng(int64(f.EmployeesMin), int64(f.EmployeesMax), int64(c.EmployeesMin), int64(c.EmployeesMax), f.EmployeesSource != "",
-		fmt.Sprintf("%s employees", rangeLabel(int64(f.EmployeesMin), int64(f.EmployeesMax), "")))
+		fmt.Sprintf("%s employees", rangeLabel(int64(f.EmployeesMin), int64(f.EmployeesMax), "")), "company size")
 	rng(f.RevenueMin, f.RevenueMax, c.RevenueMin, c.RevenueMax, f.RevenueSource != "",
-		fmt.Sprintf("%s revenue", rangeLabel(f.RevenueMin, f.RevenueMax, "$")))
+		fmt.Sprintf("%s revenue", rangeLabel(f.RevenueMin, f.RevenueMax, "$")), "revenue")
 	if c.FoundedMin > 0 || c.FoundedMax > 0 {
 		switch {
 		case f.Founded == 0:
-			unknown = true
+			unconfirmed = append(unconfirmed, "founding year not found")
 		case (c.FoundedMin > 0 && f.Founded < c.FoundedMin) || (c.FoundedMax > 0 && f.Founded > c.FoundedMax):
 			misses = append(misses, fmt.Sprintf("founded %d", f.Founded))
 		}
@@ -436,7 +435,7 @@ func MatchICP(site models.LeadSite, c models.ICPCompanyFilter) (models.LeadICPMa
 	if len(c.CompanyTypes) > 0 {
 		switch {
 		case f.CompanyType == "":
-			unknown = true
+			unconfirmed = append(unconfirmed, "company type not found")
 		case !slices.Contains(c.CompanyTypes, f.CompanyType):
 			misses = append(misses, strings.ReplaceAll(f.CompanyType, "_", " "))
 		}
@@ -453,20 +452,21 @@ func MatchICP(site models.LeadSite, c models.ICPCompanyFilter) (models.LeadICPMa
 		switch {
 		case hit:
 		case !site.Reachable:
-			unknown = true
+			unconfirmed = append(unconfirmed, "technologies not read")
 		default:
 			misses = append(misses, "none of the technologies")
 		}
 	}
+	// A company the search found for the profile matches unless a known fact
+	// rules it out; facts not found are listed, and rule it out only when the
+	// profile asks for proven matches.
 	switch {
 	case len(misses) > 0:
-		return models.LeadICPOutside, misses
-	case unknown && c.ExcludeUnknown:
-		return models.LeadICPOutside, []string{"not enough known"}
-	case unknown:
-		return models.LeadICPUnknown, nil
+		return models.LeadICPOutside, misses, unconfirmed
+	case len(unconfirmed) > 0 && c.ExcludeUnknown:
+		return models.LeadICPOutside, []string{"not enough known"}, unconfirmed
 	}
-	return models.LeadICPMatches, nil
+	return models.LeadICPMatches, nil, unconfirmed
 }
 
 func rangeLabel(lo, hi int64, unit string) string {

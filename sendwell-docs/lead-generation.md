@@ -122,13 +122,15 @@ each site and then compares them with your filters:
 | Founded | KvK start date, Wikidata, the site ("opgericht in 1998", schema.org) |
 | Technologies | The tech stack read from the site |
 
-Each company is then **Match**, **Outside** (with why: "5 employees", "founded
-2021") or **Unknown** when a fact a filter uses was not found. Outside companies
-get no people search, which saves the cost of finding and verifying people
-nobody will write to, and are hidden from the table until "Hide companies
-outside your ICP" is turned off in Filters. Unknown companies are kept, because
-most small businesses publish no size or revenue; turn on "Only companies proven
-to match" to drop them too. Changing a filter re-checks every company already
+Each company is then **Match** or **Outside** (with why: "5 employees",
+"founded 2021"). A company the ICP search found matches unless a fact it was
+found to have rules it out; a fact a filter uses that could not be found leaves
+it a match, and hovering it says which ("company size not found"), because most
+small businesses publish no size or revenue. Outside companies get no people
+search, which saves the cost of finding and verifying people nobody will write
+to, and are hidden from the table until "Hide companies outside your ICP" is
+turned off in Filters. Turn on "Only companies proven to match" to count a
+company with a fact not found as outside too. Changing a filter re-checks every company already
 read; a company read before facts were collected needs its website read again.
 
 The revenue estimate is deliberately wide and says so in the grid. Wikidata
