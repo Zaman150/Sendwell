@@ -179,9 +179,10 @@ var (
 	// "founded in 1998", "sinds 1987", "est. 2004", "gegründet 1972".
 	foundedText = regexp.MustCompile(`(?i)\b(?:founded|established|est\.|opgericht|gegründet|gegr\.|sinds|since|seit)\s*(?:in|im)?\s*((?:1[6-9]|20)\d{2})\b`)
 	// JSON-LD on the home page.
-	ldEmployees = regexp.MustCompile(`"numberOfEmployees"\s*:\s*(\{[^}]*\}|"?\d+"?)`)
-	ldValue     = regexp.MustCompile(`"(value|minValue|maxValue)"\s*:\s*"?(\d+)"?`)
-	ldFounded   = regexp.MustCompile(`"foundingDate"\s*:\s*"((?:1[6-9]|20)\d{2})`)
+	// The crawler keeps home page markup lowercased, so these match either case.
+	ldEmployees = regexp.MustCompile(`(?i)"numberOfEmployees"\s*:\s*(\{[^}]*\}|"?\d+"?)`)
+	ldValue     = regexp.MustCompile(`(?i)"(value|minValue|maxValue)"\s*:\s*"?(\d+)"?`)
+	ldFounded   = regexp.MustCompile(`(?i)"foundingDate"\s*:\s*"((?:1[6-9]|20)\d{2})`)
 	// Legal-form suffixes and words, most telling first.
 	legalForms = []struct {
 		re  *regexp.Regexp
@@ -232,7 +233,7 @@ func siteFirmographics(home string, pages []ReadPage, people int, year int) mode
 	if m := ldEmployees.FindStringSubmatch(home); m != nil {
 		vals := map[string]int{}
 		for _, v := range ldValue.FindAllStringSubmatch(m[1], -1) {
-			vals[v[1]] = parseCount(v[2])
+			vals[strings.ToLower(v[1])] = parseCount(v[2])
 		}
 		if len(vals) == 0 {
 			vals["value"] = parseCount(strings.Trim(m[1], `"`))
@@ -240,8 +241,8 @@ func siteFirmographics(home string, pages []ReadPage, people int, year int) mode
 		switch {
 		case vals["value"] > 0:
 			f.EmployeesMin, f.EmployeesMax = vals["value"], vals["value"]
-		case vals["minValue"] > 0 || vals["maxValue"] > 0:
-			f.EmployeesMin, f.EmployeesMax = vals["minValue"], vals["maxValue"]
+		case vals["minvalue"] > 0 || vals["maxvalue"] > 0:
+			f.EmployeesMin, f.EmployeesMax = vals["minvalue"], vals["maxvalue"]
 		}
 		if f.EmployeesMin > 0 || f.EmployeesMax > 0 {
 			f.EmployeesSource = firmoWebsite
@@ -365,6 +366,14 @@ func (s *Service) applyFirmographics(ctx context.Context, l *models.Lead, res *C
 	}
 	if res.Site.Reachable {
 		mergeFirmographics(f, siteFirmographics(res.HomeHTML, res.Pages, len(res.People), time.Now().Year()))
+	}
+	if old := l.Site.Firmographics; old != nil {
+		prior := *old
+		// An estimate is redone from the new head count rather than kept.
+		if prior.RevenueSource == firmoEstimate {
+			prior.RevenueMin, prior.RevenueMax, prior.RevenueSource = 0, 0, ""
+		}
+		mergeFirmographics(f, prior)
 	}
 	estimateRevenue(f)
 	l.Site.Firmographics = f

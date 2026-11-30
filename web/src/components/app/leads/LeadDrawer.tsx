@@ -476,6 +476,7 @@ function EmailSource({ email, provider }: { email: LeadEmail; provider: string }
     if (email.source === "facebook") return <span>From the Facebook page</span>;
     if (email.source === "instagram") return <span>From the Instagram bio</span>;
     if (email.source === "harvester") return <span>From theHarvester</span>;
+    if (email.source === "job_post") return <span>From a job posting</span>;
     if (email.source !== "search") return <span>From {provider}</span>;
     if (!email.url) return <span>Web search</span>;
     return (

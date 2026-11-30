@@ -84,7 +84,7 @@ export default function SearchPanel({
     return (
         <div className="space-y-3.5">
             <div>
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Type of company</div>
+                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">{provider === "jobs" ? "Hiring for" : "Type of company"}</div>
                 <div className="relative">
                     <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
                     <input
@@ -92,7 +92,9 @@ export default function SearchPanel({
                         onChange={(e) => onQuery(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && !blockedReason && !searching && onSearch()}
                         maxLength={120}
-                        placeholder={picked ? `${picked.label}, optionally named…` : "Business type or name, e.g. vegan bakery"}
+                        placeholder={
+                            provider === "jobs" ? "Job title or skill they hire for, e.g. marketing manager" : picked ? `${picked.label}, optionally named…` : "Business type or name, e.g. vegan bakery"
+                        }
                         aria-label="What to look for"
                         className="h-8 w-full rounded-md border border-slate-200 bg-white pl-7 pr-2 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
                     />

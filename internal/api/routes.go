@@ -1155,6 +1155,7 @@ func Run(
 				leads.GET("/enrichments/:id", viewLeads, h.LeadEnrichmentRun)
 				leads.POST("/contacts", bulkLeads, h.AddLeadsToContacts)
 				leads.POST("/push-supabase", bulkLeads, h.PushLeadsToSupabase)
+				leads.POST("/ai-column", bulkLeads, h.RunLeadAIColumn)
 				leads.GET("/searches", viewLeads, h.LeadSearches)
 				leads.PATCH("/searches/:id", writeLeads, h.UpdateLeadSearch)
 				leads.DELETE("/searches/:id", writeLeads, h.DeleteLeadSearch)

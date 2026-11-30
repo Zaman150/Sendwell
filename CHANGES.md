@@ -4,6 +4,26 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 14: hiring companies, AI columns and QA fixes
+
+- **Hiring companies** as a lead source through a jobspy-api container
+  (`LEAD_FINDER_JOBS_URL`): companies with open jobs matching a title, one lead
+  per company, counted as hiring. `jobs` added to the provider checks
+  (migration `000433`).
+- **AI columns**: a question asked of every company from its website by the
+  instance's AI provider, answered as text, yes or no, or a number
+  (`workspace_icp.ai_columns`, migration `000434`; `POST /leads/ai-column`).
+- **Google Maps depth**: the sidecar scrolls further (`LEAD_FINDER_GMAPS_DEPTH`,
+  default 5, about 100 places, was about 20).
+- **Export** has company size, annual revenue, company type, founded, ICP match,
+  phone in international format and phone type.
+- QA fixes: Dutch about and team pages are read and Dutch titles (eigenaar,
+  oprichter, bedrijfsleider) recognised; company facts survive a website read
+  that fails; employee counts in page metadata are read; one hiring company is
+  one lead; a source the operator runs says so instead of pointing at
+  Integrations; the email check answers "Unknown" instead of "invalid" when the
+  server's own DNS is broken.
+
 ## Phase 13: more lead sources
 
 - **Phone check.** Every lead number is parsed offline (libphonenumber, MIT):

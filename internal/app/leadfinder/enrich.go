@@ -280,7 +280,9 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		l.Site.EmailPattern = prev.EmailPattern
 	}
 	l.Site.AcceptsAll = prev.AcceptsAll
-	l.Site.Facebook, l.Site.Instagram = prev.Facebook, prev.Instagram
+	l.Site.Facebook, l.Site.Instagram, l.Site.AI = prev.Facebook, prev.Instagram, prev.AI
+	// Known company facts outlive a read that finds fewer (a site down for a moment).
+	l.Site.Firmographics = prev.Firmographics
 	l.Site.FoundWebsite = found
 	s.applyBuyingSignals(lctx, tools.crawler, l, res)
 	outcome := outcomeRead

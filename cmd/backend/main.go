@@ -2805,6 +2805,19 @@ func main() {
 				},
 				// Free and keyless; LEAD_FINDER_WIKIDATA=off turns it off.
 				Wikidata: leadfinder.NewWikidata(strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_WIKIDATA")), "off"), ""),
+				// AI columns use the instance's AI provider, billed like other AI work.
+				AI:        aiProvider,
+				AICredits: creditService,
+				AIColumns: func(ctx context.Context, orgID uuid.UUID) []models.ICPAIColumn {
+					if icpService == nil {
+						return nil
+					}
+					p, xerr := icpService.Get(ctx, orgID)
+					if xerr != nil {
+						return nil
+					}
+					return p.AIColumns
+				},
 				// Off unless set: Meta's official APIs for public business profiles.
 				Facebook:  leadfinder.NewFacebookPages(os.Getenv("META_PAGES_TOKEN")),
 				Instagram: leadfinder.NewInstagramBusiness(os.Getenv("INSTAGRAM_ACCESS_TOKEN"), os.Getenv("INSTAGRAM_BUSINESS_ACCOUNT_ID")),
@@ -2840,6 +2853,11 @@ func main() {
 					OutscraperKey:   cfg.GetSecretOptional(ctx, "LEAD_FINDER_OUTSCRAPER_API_KEY", "lead_finder/outscraper_api_key", ""),
 					GMapsSidecarURL: os.Getenv("LEAD_FINDER_GMAPS_SIDECAR_URL"),
 					SearXNGURL:      os.Getenv("LEAD_FINDER_SEARXNG_URL"),
+					GMapsDepth:      leadfinder.ParseDepth(os.Getenv("LEAD_FINDER_GMAPS_DEPTH")),
+					JobsURL:         os.Getenv("LEAD_FINDER_JOBS_URL"),
+					JobsAPIKey:      os.Getenv("LEAD_FINDER_JOBS_API_KEY"),
+					JobsSites:       os.Getenv("LEAD_FINDER_JOBS_SITES"),
+					JobsHoursOld:    os.Getenv("LEAD_FINDER_JOBS_HOURS_OLD"),
 				},
 			})
 			go jobrun.Loop(ctx, "lead_enrichment_runs", time.Minute, true, leadFinderServiceForHandler.RunPendingEnrichment)

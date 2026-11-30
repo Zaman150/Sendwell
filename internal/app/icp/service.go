@@ -52,7 +52,7 @@ type Service struct {
 // Defaults is a profile nothing was saved for.
 func Defaults() models.ICPProfile {
 	return models.ICPProfile{PeoplePerCompany: 2, MaxWords: 160, MaxLinks: 2,
-		Industries: []string{}, Regions: []string{}, Disqualifiers: []string{}, Signals: []string{}, BannedPhrases: []string{}, DecisionMakers: []string{}, ExcludeTitles: []string{}}
+		Industries: []string{}, Regions: []string{}, Disqualifiers: []string{}, Signals: []string{}, BannedPhrases: []string{}, DecisionMakers: []string{}, ExcludeTitles: []string{}, AIColumns: []models.ICPAIColumn{}}
 }
 
 // Get returns the workspace's profile, or the defaults.
@@ -147,6 +147,11 @@ func Validate(in models.ICPProfile) (models.ICPProfile, *errx.Error) {
 		return p, xerr
 	}
 	p.Companies = c
+	cols, xerr := validAIColumns(in.AIColumns)
+	if xerr != nil {
+		return p, xerr
+	}
+	p.AIColumns = cols
 	var signals []string
 	for _, k := range cleanList(in.Signals, len(buyingsignals.Catalog), 40) {
 		if buyingsignals.Known(k) {
@@ -204,6 +209,40 @@ func validCompanies(in models.ICPCompanyFilter) (models.ICPCompanyFilter, *errx.
 		c.Technologies = nil
 	}
 	return c, nil
+}
+
+// maxAIColumns bounds a workspace's AI columns.
+const maxAIColumns = 10
+
+// validAIColumns trims the AI columns and gives a new one its id.
+func validAIColumns(in []models.ICPAIColumn) ([]models.ICPAIColumn, *errx.Error) {
+	out := []models.ICPAIColumn{}
+	seen := map[string]bool{}
+	for _, c := range in {
+		c.Name, c.Prompt = clip(c.Name, 40), clip(c.Prompt, 1000)
+		if c.Name == "" || c.Prompt == "" {
+			return nil, errx.NewWithIdentifier(errx.BadRequest, "invalid_ai_column", "an AI column needs a name and a question")
+		}
+		switch c.Format {
+		case "":
+			c.Format = models.AIColumnText
+		case models.AIColumnText, models.AIColumnYesNo, models.AIColumnNumber:
+		default:
+			return nil, errx.NewWithIdentifier(errx.BadRequest, "invalid_ai_column", "an AI column's answer is text, yes or no, or a number")
+		}
+		if _, err := uuid.Parse(c.ID); err != nil {
+			c.ID = uuid.NewString()
+		}
+		if seen[c.ID] {
+			continue
+		}
+		seen[c.ID] = true
+		out = append(out, c)
+	}
+	if len(out) > maxAIColumns {
+		return nil, errx.NewWithIdentifier(errx.BadRequest, "too_many_ai_columns", "a workspace can have up to 10 AI columns")
+	}
+	return out, nil
 }
 
 // Notes is the profile as the ICP notes AI prompts read.

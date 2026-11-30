@@ -128,7 +128,7 @@ func (s *Service) applyBuyingSignals(ctx context.Context, crawler *Crawler, l *m
 	}
 	l.Site.Tech = detectTech(res.HomeHTML)
 	f := buyingsignals.Facts{Platform: l.Site.Platform, SiteSignals: l.Site.Signals, CatalogSize: -1,
-		Hiring: hiringPage(res.Pages), ReviewCount: l.ReviewCount}
+		Hiring: hiringPage(res.Pages) || l.Provider == models.LeadProviderJobs, ReviewCount: l.ReviewCount}
 	f.Tech = l.Site.Tech
 	if strings.EqualFold(l.Site.Platform, "Shopify") {
 		size, prices := crawler.shopifyCatalog(ctx, firstNonEmpty(l.Site.FinalURL, l.Website))

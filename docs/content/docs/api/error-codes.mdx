@@ -643,11 +643,24 @@ The [lead finder](/guides/lead-finder/) endpoints answer with their own codes.
 | `lead_search_empty` | 400 | `POST /leads/search` named neither a `query` nor a `category` |
 | `lead_search_area` | 400 | The search `area` is not a usable rectangle, circle (50 m to 50 km) or shape (3 to 200 points), or it is larger than the source searches at once |
 | `lead_search_exhausted` | 400 | `POST /leads/search` asked for the next page of a search that has no more results |
-| `lead_provider_not_connected` | 400 | The chosen source needs an API key and neither the workspace nor the instance has one. Connect it under Integrations |
+| `lead_provider_not_connected` | 400 | The chosen source needs an API key and neither the workspace nor the instance has one (connect it under Integrations), or it is a source the operator runs as a container (`gmaps_sidecar`, `searxng`, `jobs`) and this instance does not |
+| `invalid_lead_ids` | 400 | `POST /leads/ai-column` named no leads or more than 25 |
+| `ai_column_not_found` | 404 | `POST /leads/ai-column` named a `column_id` the workspace does not have |
+| `ai_not_configured` | 400 | `POST /leads/ai-column` on an instance with no AI provider |
 | `lead_provider_key` | 400 | The source refused the API key. Replace the key on its integration |
 | `lead_selection_too_large` | 400 | A bulk call named more than 5,000 `lead_ids` |
 | `lead_person_no_domain` | 400 | A person was added or searched for without an `email` on a lead with no website, so there is no domain to work an address out at |
 | `lead_person_exists` | 409 | Renaming a person would give them the name of someone already on the lead |
+
+Saving the ideal customer profile (`PUT /icp`) refuses a profile it cannot use.
+
+| `code` | Status | Meaning |
+|--------|--------|---------|
+| `invalid_employees` | 400 | The company filter's employee range is negative or runs from a higher number to a lower one |
+| `invalid_revenue` | 400 | The company filter's revenue range is negative or runs from a higher amount to a lower one |
+| `invalid_founded` | 400 | A founded year is outside 1600 to 2100, or the earliest is after the latest |
+| `invalid_ai_column` | 400 | An AI column has no name or question, or a `format` other than `text`, `yes_no` or `number` |
+| `too_many_ai_columns` | 400 | More than 10 AI columns |
 | `lead_provider_quota` | 429 | The source is rate limiting the key or its quota is used up. Retry later |
 | `lead_provider_unavailable` | 503 | The source did not answer, took too long, or (OpenStreetMap) every server is busy. Retry, or search a smaller area |
 

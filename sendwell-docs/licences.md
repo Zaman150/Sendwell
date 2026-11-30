@@ -29,6 +29,7 @@ files and its Dockerfiles; this table covers what Sendwell changed.
 | Ollama | MIT | Optional sidecar | OK |
 | Rspamd | Apache-2.0 | Optional sidecar | OK |
 | SearXNG | AGPL-3.0 | Optional sidecar, unmodified, over HTTP | OK under the rule |
+| jobspy-api (`rainmanjam/jobspy-api`, wrapping JobSpy) | MIT | Optional container, over HTTP | OK |
 | theHarvester | GPL-2.0 | Optional container you build from its repo, unmodified, over HTTP | OK under the rule |
 | gosom/google-maps-scraper | MIT | Optional sidecar | Licence OK; scraping Google Maps may break Google's terms |
 | n8n | Sustainable Use License | Not shipped; the flows are examples you import | Not a dependency |

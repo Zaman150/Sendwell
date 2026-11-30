@@ -104,7 +104,7 @@ func NewCrawler(userAgent string) *Crawler {
 
 // contactPath spots links worth following for contact details, in the
 // languages the finder is most used in.
-var contactPath = regexp.MustCompile(`(?i)(contact|kontakt|contacto|contatti|contato|about|uber-uns|ueber-uns|about-us|team|staff|people|leadership|management|meet|doctors|dentists|attorneys|lawyers|providers|physicians|agents|founders|who-we-are|mitarbeiter|equipo|equipe|squadra|impressum|imprint|legal|mentions|aviso-legal|location|find-us|reach)`)
+var contactPath = regexp.MustCompile(`(?i)(contact|kontakt|contacto|contatti|contato|about|uber-uns|ueber-uns|about-us|team|staff|people|leadership|management|meet|doctors|dentists|attorneys|lawyers|providers|physicians|agents|founders|who-we-are|mitarbeiter|equipo|equipe|squadra|impressum|imprint|legal|mentions|aviso-legal|location|find-us|reach|over-ons|overons|ons-team|het-team|wie-zijn-wij|wie-wij-zijn|medewerkers|organisatie|a-propos|qui-sommes-nous|notre-equipe|chi-siamo|sobre-nosotros|quienes-somos)`)
 
 // Crawl reads the site at website. A site that cannot be reached is a result,
 // not an error: Site.Reachable is false and Site.Error says why.

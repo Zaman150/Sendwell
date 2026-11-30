@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 
 	"github.com/warmbly/warmbly/internal/api/middleware"
 	"github.com/warmbly/warmbly/internal/app/supabasesync"
@@ -109,4 +110,27 @@ func (h *Handler) PushLeadsToSupabase(c *gin.Context) {
 	}
 	h.auditOrg(c, models.AuditActionExport, models.AuditEntityContact, nil, nil, map[string]string{"what": "supabase_push", "rows": strconv.Itoa(pushed)})
 	c.JSON(http.StatusOK, gin.H{"pushed": pushed, "skipped": skipped})
+}
+
+// RunLeadAIColumn answers one AI column for up to 25 leads and returns them.
+func (h *Handler) RunLeadAIColumn(c *gin.Context) {
+	orgID, _, ok := h.leadsReady(c)
+	if !ok {
+		return
+	}
+	var req struct {
+		ColumnID string      `json:"column_id"`
+		LeadIDs  []uuid.UUID `json:"lead_ids"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		errx.JSON(c, errx.InvalidBody(err))
+		return
+	}
+	leads, err := h.LeadFinderService.RunAIColumn(c.Request.Context(), orgID, req.ColumnID, req.LeadIDs)
+	if err != nil {
+		leadsFail(c, err, "ai column")
+		return
+	}
+	h.auditOrg(c, models.AuditActionUpdate, models.AuditEntityLead, nil, nil, map[string]string{"ai_column": req.ColumnID, "count": strconv.Itoa(len(leads))})
+	c.JSON(http.StatusOK, gin.H{"data": leads})
 }

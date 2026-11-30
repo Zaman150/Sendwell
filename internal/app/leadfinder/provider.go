@@ -21,6 +21,8 @@ type Query struct {
 	Cursor   string
 	Limit    int
 	Language string
+	// Location is the place label the search was made for, for sources that search by name.
+	Location string
 }
 
 // Page is one page of results and the cursor to the next, empty when done.

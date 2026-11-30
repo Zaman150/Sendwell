@@ -1,6 +1,6 @@
 // The lead finder: businesses found on a map, enriched from their websites.
 
-export type LeadProvider = "osm" | "google_places" | "foursquare" | "outscraper";
+export type LeadProvider = "osm" | "google_places" | "foursquare" | "outscraper" | "gmaps_sidecar" | "searxng" | "jobs";
 export type LeadStatus = "new" | "saved" | "contacted" | "dismissed";
 export type LeadEnrichmentStatus = "none" | "queued" | "done" | "no_website" | "failed";
 export type LeadSort = "recent" | "score" | "rating" | "reviews" | "name";
@@ -25,8 +25,8 @@ export type LeadArea =
 export interface LeadEmail {
     email: string;
     // "website" when read off the site, "search" when a web search showed it, "facebook" or "instagram" from a business profile,
-    // "harvester" from theHarvester's public sources, else the provider.
-    source: "website" | "search" | "facebook" | "instagram" | "harvester" | (string & {});
+    // "harvester" from theHarvester's public sources, "job_post" from a job posting, else the provider.
+    source: "website" | "search" | "facebook" | "instagram" | "harvester" | "job_post" | (string & {});
     url?: string;
     domain_match: boolean;
     status?: "valid" | "risky" | "invalid" | "unknown" | "suppressed" | "";
@@ -71,6 +71,8 @@ export interface LeadSite {
     fit_score?: number;
     fit_disqualifier?: string;
     firmographics?: LeadFirmographics;
+    // Answers to the workspace's AI columns, by column id.
+    ai?: Record<string, { value: string; error?: string; at?: string }>;
     // The main number parsed offline.
     phone_check?: LeadPhoneCheck;
     // Public business profiles, when Meta's APIs are configured.

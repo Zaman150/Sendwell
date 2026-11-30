@@ -15,6 +15,8 @@ export interface ICPProfile {
     decision_makers?: string[];
     // Title words that rule a person out ("intern", "assistant").
     exclude_titles?: string[];
+    // The lead finder's AI columns: a question asked of every company.
+    ai_columns?: ICPAIColumn[];
     // The company side of the profile; a missing or zero bound is no bound.
     companies?: ICPCompanyFilter;
     banned_phrases: string[];
@@ -22,6 +24,16 @@ export interface ICPProfile {
     max_links: number;
     learned_at?: string | null;
     updated_at?: string | null;
+}
+
+export type AIColumnFormat = "text" | "yes_no" | "number";
+
+export interface ICPAIColumn {
+    // Empty on a new column; the server assigns one.
+    id: string;
+    name: string;
+    prompt: string;
+    format: AIColumnFormat;
 }
 
 export type CompanyType = "private" | "public" | "partnership" | "self_employed" | "nonprofit" | "educational" | "government";
@@ -151,4 +163,14 @@ export function useUpdateOutbox() {
 
 export function pushLeadsToSupabase(body: Record<string, unknown>) {
     return Request<{ pushed: number; skipped: number }>({ method: "POST", url: "/leads/push-supabase", data: body, authorization: true });
+}
+
+/** Answers one AI column for up to 25 leads; the list refreshes from the result. */
+export function useRunAIColumn() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (body: { column_id: string; lead_ids: string[] }) =>
+            Request<{ data: unknown[] }>({ method: "POST", url: "/leads/ai-column", data: body, authorization: true }),
+        onSettled: () => qc.invalidateQueries({ queryKey: ["leads"] }),
+    });
 }

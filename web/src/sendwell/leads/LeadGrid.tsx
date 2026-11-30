@@ -16,6 +16,7 @@ import {
     PlusIcon,
     RotateCwIcon,
     SearchXIcon,
+    SparklesIcon,
     StarIcon,
     UserCheckIcon,
     ZapIcon,
@@ -30,6 +31,8 @@ import type { AppError } from "@/lib/api/client/normalizeError";
 import buildError from "@/lib/helper/buildError";
 import { cn } from "@/lib/utils";
 import EnrichmentPanel from "./EnrichmentPanel";
+import AIColumnPanel from "./AIColumnPanel";
+import { useICP, useRunAIColumn, type ICPAIColumn } from "../leadgen/api";
 import {
     COMPANY_TYPE_LABEL,
     ENRICHMENTS,
@@ -84,6 +87,9 @@ const ENRICH_WIDTH: Record<EnrichmentId, number> = {
 const DEFAULT_COLUMNS: ColumnId[] = ["website", "phone", "location", "rating", "site", "icp", "size", "revenue", "ctype", "signals", "fit", "people", "email", "verify", "status"];
 const STORE_KEY = "sendwell.leadGrid.columns";
 const ROW_NUM_W = 44;
+const AI_W = 220;
+// One AI request carries at most this many rows.
+const AI_BATCH = 25;
 const COMPANY_W = 240;
 
 function loadColumns(): ColumnId[] {
@@ -163,6 +169,12 @@ export default function LeadGrid({
     const [columns, setColumns] = useState<ColumnId[]>(loadColumns);
     const [panel, setPanel] = useState<{ open: boolean; focus: EnrichmentId | null }>({ open: false, focus: null });
     const enrich = useEnrichLeads();
+    const icp = useICP();
+    const runAI = useRunAIColumn();
+    const savedAIColumns = icp.data?.profile.ai_columns;
+    const aiColumns = useMemo(() => savedAIColumns ?? [], [savedAIColumns]);
+    const [aiPanel, setAiPanel] = useState<{ open: boolean; editing: ICPAIColumn | null }>({ open: false, editing: null });
+    const [aiRunning, setAiRunning] = useState<Set<string>>(() => new Set());
     const scroller = useRef<HTMLDivElement>(null);
     const sentinel = useRef<HTMLDivElement>(null);
 
@@ -199,7 +211,33 @@ export default function LeadGrid({
     };
     const runRows = (id: EnrichmentId, rows: Lead[]) => runEnrichment(id, { lead_ids: rows.map((r) => r.id) }, rows.length);
 
-    const template = useMemo(() => [ROW_NUM_W, COMPANY_W, ...columns.map(widthOf), 140].map((w) => `${w}px`).join(" "), [columns]);
+    // Runs an AI column in batches, one after another, marking each row while it runs.
+    const runAIRows = async (col: ICPAIColumn, rows: Lead[]) => {
+        if (!rows.length) {
+            toast("Nothing to run in this column");
+            return;
+        }
+        const keys = rows.map((r) => `${col.id}:${r.id}`);
+        setAiRunning((prev) => new Set([...prev, ...keys]));
+        try {
+            for (let i = 0; i < rows.length; i += AI_BATCH) {
+                await runAI.mutateAsync({ column_id: col.id, lead_ids: rows.slice(i, i + AI_BATCH).map((r) => r.id) });
+            }
+        } catch (e) {
+            toast.error(buildError(e as AppError));
+        } finally {
+            setAiRunning((prev) => {
+                const next = new Set(prev);
+                keys.forEach((k) => next.delete(k));
+                return next;
+            });
+        }
+    };
+
+    const template = useMemo(
+        () => [ROW_NUM_W, COMPANY_W, ...columns.map(widthOf), ...aiColumns.map(() => AI_W), 140].map((w) => `${w}px`).join(" "),
+        [columns, aiColumns],
+    );
     const pageAll = leads.length > 0 && leads.every((l) => selected.has(l.id));
     const pageSome = leads.some((l) => selected.has(l.id));
     const running = leads.filter((l) => l.enrichment_status === "queued").length;
@@ -273,6 +311,14 @@ export default function LeadGrid({
                     </PopoverMenu>
                     <button
                         type="button"
+                        onClick={() => setAiPanel({ open: true, editing: null })}
+                        className="h-7 px-2.5 rounded-md border border-violet-200 bg-violet-50 text-violet-700 text-[12px] font-semibold inline-flex items-center gap-1.5 hover:bg-violet-100"
+                    >
+                        <SparklesIcon className="size-3.5" />
+                        <span className="hidden sm:inline">AI column</span>
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => setPanel({ open: true, focus: null })}
                         className="h-7 px-2.5 rounded-md bg-sky-600 text-white text-[12px] font-semibold inline-flex items-center gap-1.5 hover:bg-sky-700"
                     >
@@ -330,6 +376,16 @@ export default function LeadGrid({
                                     </div>
                                 ),
                             )}
+                            {aiColumns.map((col) => (
+                                <AIHeader
+                                    key={col.id}
+                                    column={col}
+                                    leads={leads}
+                                    selectedRows={leads.filter((l) => allMatching || selected.has(l.id))}
+                                    onRun={(rows) => void runAIRows(col, rows)}
+                                    onEdit={() => setAiPanel({ open: true, editing: col })}
+                                />
+                            ))}
                             <button
                                 type="button"
                                 onClick={() => setPanel({ open: true, focus: null })}
@@ -352,6 +408,9 @@ export default function LeadGrid({
                                 onOpen={() => onOpen(l.id)}
                                 onHover={onHover}
                                 onRunCell={(id) => runRows(id, [l])}
+                                aiColumns={aiColumns}
+                                aiRunning={aiRunning}
+                                onRunAI={(col) => void runAIRows(col, [l])}
                             />
                         ))}
                     </div>
@@ -363,6 +422,14 @@ export default function LeadGrid({
                     </div>
                 )}
             </div>
+            <AIColumnPanel
+                open={aiPanel.open}
+                editing={aiPanel.editing}
+                onClose={() => setAiPanel({ open: false, editing: null })}
+                onSaved={(col, isNew) => {
+                    if (isNew) void runAIRows(col, leads.slice(0, 10));
+                }}
+            />
             <EnrichmentPanel
                 open={panel.open}
                 focus={panel.focus}
@@ -471,6 +538,9 @@ function GridRow({
     onOpen,
     onHover,
     onRunCell,
+    aiColumns,
+    aiRunning,
+    onRunAI,
 }: {
     index: number;
     lead: Lead;
@@ -482,6 +552,9 @@ function GridRow({
     onOpen: () => void;
     onHover: (id: string | null) => void;
     onRunCell: (id: EnrichmentId) => void;
+    aiColumns: ICPAIColumn[];
+    aiRunning: Set<string>;
+    onRunAI: (col: ICPAIColumn) => void;
 }) {
     const bg = active ? "bg-sky-50" : checked ? "bg-sky-50/50" : "bg-white group-hover:bg-slate-50";
     return (
@@ -522,6 +595,11 @@ function GridRow({
             {columns.map((c) => (
                 <div key={c} role="cell" className="h-9 px-2.5 flex items-center border-r border-slate-100 min-w-0 overflow-hidden">
                     {isEnrichment(c) ? <EnrichmentCell id={c} lead={lead} onRun={() => onRunCell(c)} /> : <DataCell id={c} lead={lead} />}
+                </div>
+            ))}
+            {aiColumns.map((col) => (
+                <div key={col.id} role="cell" className="h-9 px-2.5 flex items-center border-r border-slate-100 min-w-0 overflow-hidden">
+                    <AICell lead={lead} column={col} running={aiRunning.has(`${col.id}:${lead.id}`)} onRun={() => onRunAI(col)} />
                 </div>
             ))}
             <div role="cell" className="h-9" />
@@ -750,7 +828,7 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
             );
         case "email": {
             const e = primaryEmail(lead);
-            const VIA: Record<string, string> = { search: "web search", website: "website", facebook: "Facebook", instagram: "Instagram", harvester: "theHarvester" };
+            const VIA: Record<string, string> = { search: "web search", website: "website", facebook: "Facebook", instagram: "Instagram", harvester: "theHarvester", job_post: "job post" };
             const via = e?.source ? (VIA[e.source] ?? "listing") : undefined;
             return (
                 <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -773,4 +851,113 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
             );
         }
     }
+}
+
+function AIHeader({
+    column,
+    leads,
+    selectedRows,
+    onRun,
+    onEdit,
+}: {
+    column: ICPAIColumn;
+    leads: Lead[];
+    selectedRows: Lead[];
+    onRun: (rows: Lead[]) => void;
+    onEdit: () => void;
+}) {
+    const answered = (l: Lead) => !!l.site.ai?.[column.id]?.value;
+    const empty = leads.filter((l) => !answered(l));
+    const failed = leads.filter((l) => !!l.site.ai?.[column.id]?.error && !answered(l));
+    return (
+        <PopoverMenu align="start">
+            <PopoverMenuTrigger asChild>
+                <button
+                    type="button"
+                    role="columnheader"
+                    title={column.prompt}
+                    className="h-9 px-2.5 flex items-center gap-1.5 border-r border-slate-200 text-left font-medium text-slate-700 hover:bg-slate-100"
+                >
+                    <SparklesIcon className="size-3.5 shrink-0 text-violet-600" />
+                    <span className="truncate">{column.name}</span>
+                    <span className="ml-auto shrink-0 text-[10.5px] font-normal tabular-nums text-slate-400">
+                        {leads.length - empty.length}/{leads.length}
+                    </span>
+                    <ChevronDownIcon className="size-3 shrink-0 text-slate-400" />
+                </button>
+            </PopoverMenuTrigger>
+            <PopoverMenuContent minWidth={240}>
+                <PopoverMenuLabel>{column.prompt.length > 60 ? `${column.prompt.slice(0, 60)}…` : column.prompt}</PopoverMenuLabel>
+                <PopoverMenuItem icon={<PlayIcon className="size-3.5" />} disabled={!empty.length} onSelect={() => onRun(empty)}>
+                    Run on empty rows ({empty.length})
+                </PopoverMenuItem>
+                <PopoverMenuItem icon={<PlayIcon className="size-3.5" />} onSelect={() => onRun(leads.slice(0, 10))}>
+                    Run on the first 10 rows
+                </PopoverMenuItem>
+                <PopoverMenuItem icon={<PlayIcon className="size-3.5" />} disabled={!selectedRows.length} onSelect={() => onRun(selectedRows)}>
+                    Run on selected rows on screen ({selectedRows.length})
+                </PopoverMenuItem>
+                <PopoverMenuItem icon={<RotateCwIcon className="size-3.5" />} disabled={!failed.length} onSelect={() => onRun(failed)}>
+                    Re-run failed rows ({failed.length})
+                </PopoverMenuItem>
+                <PopoverMenuItem icon={<RotateCwIcon className="size-3.5" />} onSelect={() => onRun(leads)}>
+                    Run again on every row on screen
+                </PopoverMenuItem>
+                <PopoverMenuSeparator />
+                <PopoverMenuItem onSelect={onEdit}>Edit or delete column</PopoverMenuItem>
+            </PopoverMenuContent>
+        </PopoverMenu>
+    );
+}
+
+function AICell({ lead, column, running, onRun }: { lead: Lead; column: ICPAIColumn; running: boolean; onRun: () => void }) {
+    const a = lead.site.ai?.[column.id];
+    if (running) {
+        return (
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-violet-700">
+                <Loader2Icon className="size-3 animate-spin" />
+                Asking
+            </span>
+        );
+    }
+    if (!a || (!a.value && !a.error)) {
+        return (
+            <button
+                type="button"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    onRun();
+                }}
+                className="h-6 px-1.5 rounded text-[11.5px] text-slate-400 inline-flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:bg-violet-50 hover:text-violet-700"
+            >
+                <PlayIcon className="size-3" />
+                Run
+            </button>
+        );
+    }
+    if (!a.value) {
+        return (
+            <button
+                type="button"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    onRun();
+                }}
+                title={a.error}
+                className="h-6 px-1.5 rounded text-[11.5px] text-rose-600 inline-flex items-center gap-1 hover:bg-rose-50"
+            >
+                <AlertCircleIcon className="size-3" />
+                Failed, retry
+            </button>
+        );
+    }
+    if (column.format === "yes_no") {
+        const tone = a.value === "Yes" ? "bg-emerald-50 text-emerald-700" : a.value === "No" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600";
+        return <span className={cn("inline-flex h-5 items-center rounded px-1.5 text-[10.5px] font-medium", tone)}>{a.value}</span>;
+    }
+    return (
+        <span className={cn("truncate", a.value === "Unknown" ? "text-slate-400" : "text-slate-800")} title={a.value}>
+            {a.value}
+        </span>
+    );
 }

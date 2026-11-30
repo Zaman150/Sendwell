@@ -17,6 +17,8 @@ import (
 // LEAD_FINDER_M365_CHECK=on.
 type M365Check struct {
 	Client *http.Client
+	// Scheme is https; tests use http.
+	Scheme string
 	lookup func(ctx context.Context, host string) ([]*net.MX, error)
 
 	mu      sync.Mutex
@@ -31,7 +33,7 @@ func NewM365Check(on bool) *M365Check {
 	}
 	return &M365Check{
 		Client: &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
-		lookup: net.DefaultResolver.LookupMX, tenants: map[string]string{},
+		Scheme: "https", lookup: net.DefaultResolver.LookupMX, tenants: map[string]string{},
 	}
 }
 
@@ -93,7 +95,7 @@ func (m *M365Check) tenant(ctx context.Context, domain string) string {
 			if guess == "" {
 				continue
 			}
-			if code := m.status(ctx, "https://"+guess+"-my.sharepoint.com/"); code != 0 && code != http.StatusNotFound {
+			if code := m.status(ctx, m.Scheme+"://"+guess+"-my.sharepoint.com/"); code != 0 && code != http.StatusNotFound {
 				t = guess
 				break
 			}
@@ -123,7 +125,7 @@ func (m *M365Check) Confirm(ctx context.Context, domain string, list []string) (
 		if at <= 0 || !strings.EqualFold(email[at+1:], domain) {
 			continue
 		}
-		u := "https://" + t + "-my.sharepoint.com/personal/" + under.Replace(strings.ToLower(email[:at])) + "_" + under.Replace(domain) + "/_layouts/15/onedrive.aspx"
+		u := m.Scheme + "://" + t + "-my.sharepoint.com/personal/" + under.Replace(strings.ToLower(email[:at])) + "_" + under.Replace(domain) + "/_layouts/15/onedrive.aspx"
 		if code := m.status(ctx, u); code == http.StatusForbidden || code == http.StatusUnauthorized {
 			return email, true
 		}

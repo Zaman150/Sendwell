@@ -28,7 +28,10 @@ const LeadProviderGMapsSidecar LeadProvider = "gmaps_sidecar"
 // LeadProviderSearXNG is web search through a SearXNG container.
 const LeadProviderSearXNG LeadProvider = "searxng"
 
-var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper, LeadProviderGMapsSidecar, LeadProviderSearXNG}
+// LeadProviderJobs is companies that are hiring, through a JobSpy container.
+const LeadProviderJobs LeadProvider = "jobs"
+
+var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper, LeadProviderGMapsSidecar, LeadProviderSearXNG, LeadProviderJobs}
 
 // Valid reports whether the value is one the database accepts.
 func (p LeadProvider) Valid() bool {
@@ -162,6 +165,8 @@ type LeadSite struct {
 	// the official APIs are configured.
 	Facebook  *LeadSocialProfile `json:"facebook,omitempty"`
 	Instagram *LeadSocialProfile `json:"instagram,omitempty"`
+	// AI holds the answers to the workspace's AI columns, by column id.
+	AI map[string]LeadAIAnswer `json:"ai,omitempty"`
 	// Firmographics are the company facts the ideal customer profile filters on.
 	Firmographics *LeadFirmographics `json:"firmographics,omitempty"`
 	// EmailPattern is how the domain builds a person's address ("first.last"),
@@ -201,6 +206,13 @@ type LeadFirmographics struct {
 	// ICPMatch is how the company compares to the profile's company filters.
 	ICPMatch  LeadICPMatch `json:"icp_match,omitempty"`
 	ICPMisses []string     `json:"icp_misses,omitempty"`
+}
+
+// LeadAIAnswer is one AI column's answer for a company.
+type LeadAIAnswer struct {
+	Value string     `json:"value"`
+	Error string     `json:"error,omitempty"`
+	At    *time.Time `json:"at,omitempty"`
 }
 
 // LeadPhoneCheck is a phone number parsed offline.

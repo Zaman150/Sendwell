@@ -168,9 +168,20 @@ fields (`buying_signals`, `fit_score`, `catalog_size`, `price_range`,
 | Google Places, Foursquare, Outscraper | Per page, shown before the search | A key |
 | Google Maps (sidecar) | Free | `LEAD_FINDER_GMAPS_SIDECAR_URL`, a [google-maps-scraper](https://github.com/gosom/google-maps-scraper) container in web mode |
 | Web search (SearXNG) | Free | `LEAD_FINDER_SEARXNG_URL`, a SearXNG container with the json format on |
+| Hiring companies | Free | `LEAD_FINDER_JOBS_URL`, a [jobspy-api](https://github.com/rainmanjam/jobspy-api) container (JobSpy behind a REST API) |
 
 The Google Maps sidecar scrapes Google Maps, which may break Google's terms of
-service; whether to run it is your decision. A scrape takes a minute or more:
+service; whether to run it is your decision. `LEAD_FINDER_GMAPS_DEPTH` (default
+5, about 100 places) sets how far each search scrolls.
+
+**Hiring companies.** Type a job title or skill ("marketing manager") and a
+place: the jobspy-api container searches LinkedIn, Indeed, Glassdoor and Google
+Jobs (`LEAD_FINDER_JOBS_SITES`) for postings from the last two weeks
+(`LEAD_FINDER_JOBS_HOURS_OLD`), and each company becomes one lead naming what it
+hires for, with its own website when a posting gives it, its LinkedIn page, its
+industry and any email in a posting. The country comes from the place you
+searched. These leads count as hiring in the buying signals. Job boards forbid
+scraping in their terms; whether to run it is your decision. A scrape takes a minute or more:
 the first search starts it and **Load more** fetches the results once it is
 done. Web search results have no map position, so they are placed at the
 centre of the area you searched.
@@ -196,6 +207,28 @@ carries `email_confidence`:
 With `KVK_API_KEY` set (a paid KvK API), Dutch companies get their legal form,
 registered head count and start date from the Handelsregister, so an eenmanszaak or VOF is never cold-emailed. Company
 officers are not available through the KvK APIs and are not fetched.
+
+## AI columns
+
+The in-app version of ScrapeGraphAI's "describe what you want" extraction, run
+by the instance's own AI provider (`AI_PROVIDER`; a local Ollama model is free).
+**AI column** in the leads table asks a question of every company, such as "Do
+they sell to other businesses?" or "How many locations do they have?", answered
+as short text, yes or no, or a number, from the company's listing and the text
+of its website. "Unknown" means the facts do not say. Up to 10 per workspace,
+saved on the ideal customer profile (`workspace_icp.ai_columns`, migration
+`000434`); answers are kept on each lead and survive a later website read.
+A column runs on the first 10 rows when added, and from its header on empty,
+selected, failed or all rows, 25 at a time. AI usage is billed like other AI
+work on a metered instance.
+
+Not built: a ScrapeGraphAI or Botasaurus container. ScrapeGraphAI's extraction
+is what AI columns do with the provider Sendwell already has; Botasaurus is a
+framework for writing scrapers, and the filters it is known for (minimum
+reviews, category, has website) are already in Filters. The omkarcloud Google
+Maps scraper now charges per search beyond 200 a month, so the free gosom
+sidecar stays the Google Maps source. linkedin-leads-discover needs a paid
+LinkdAPI key, so it is not built either.
 
 ## Facebook and Instagram
 
@@ -224,6 +257,15 @@ Not built, on purpose: scraping Facebook or Instagram pages without an API (both
 forbid it in robots.txt and their terms), exporting group members, and Sherlock
 or Maigret username searches, which find individuals' personal accounts rather
 than businesses.
+
+## Dutch websites
+
+The website reader follows Dutch about and team pages ("over ons", "ons team",
+"wie zijn wij", "medewerkers") as well as English, German, French, Italian and
+Spanish ones, and recognises Dutch titles: eigenaar, mede-eigenaar, oprichter,
+vennoot and directeur-eigenaar as owners, algemeen directeur and DGA as
+executives, bedrijfsleider, teamleider, afdelingshoofd and filiaalmanager as
+managers.
 
 ## Phone check
 
@@ -266,8 +308,10 @@ companies where nothing earlier found an address.
 
 The lead drawer's **People on LinkedIn** opens the LinkedIn finder searching for
 that company's name, with your connected LinkedIn account and the filters
-LinkedIn offers (title, seniority, function). This is what StaffSpy does, through
-the account you connected rather than a scraper.
+LinkedIn offers (title, seniority, function, location). This is what StaffSpy
+does, through the account you connected rather than a scraper. **Paste a search
+URL** in the LinkedIn finder runs a Sales Navigator or Recruiter search exactly
+as you built it on LinkedIn, which is what ArthurVerrez's tools do.
 
 ## Outbox and the pre-send check
 

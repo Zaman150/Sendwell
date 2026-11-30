@@ -42,6 +42,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/warmbly/warmbly/internal/pkg/safehttp"
@@ -190,6 +191,8 @@ type SMTPVerifier struct {
 	// limiter paces probes; port records whether outbound :25 works.
 	limiter *probeLimiter
 	port    *portWatch
+	// dns tells a missing domain from a resolver that finds nothing.
+	dns *dnsHealth
 }
 
 // New constructs the in-house SMTP verifier. The resolver mirrors dnsauth's
@@ -202,6 +205,7 @@ func New(cfg Config) *SMTPVerifier {
 		domains:  newDomainCache(domainCacheTTL),
 		limiter:  newProbeLimiter(cfg.Limits),
 		port:     newPortWatch(cfg.PortCheckHosts),
+		dns:      &dnsHealth{},
 	}
 }
 
@@ -408,7 +412,41 @@ func (v *SMTPVerifier) lookupMXHosts(ctx context.Context, domain string) ([]stri
 	if addrs, aerr := v.resolver.LookupHost(ac, domain); aerr == nil && len(addrs) > 0 {
 		return []string{domain}, nil
 	}
+	// "No such domain" is only believed from a resolver that can find a domain
+	// known to exist; one that cannot is broken or filtered, not proof.
+	if !v.dns.works(ctx, v.resolver, v.cfg.MXTimeout) {
+		return nil, errDNSUnusable
+	}
 	return nil, nil
+}
+
+// errDNSUnusable is a resolver that cannot find even a known mail domain.
+var errDNSUnusable = errors.New("this server's DNS cannot resolve known mail domains, so a missing domain cannot be told apart")
+
+// dnsCanary is the domain a working resolver always finds mail servers for.
+const dnsCanary = "gmail.com"
+
+// dnsHealth remembers, briefly, whether the resolver answers for the canary.
+type dnsHealth struct {
+	mu      sync.Mutex
+	ok      bool
+	checked time.Time
+}
+
+func (h *dnsHealth) works(ctx context.Context, r *net.Resolver, timeout time.Duration) bool {
+	if h == nil {
+		return true
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if !h.checked.IsZero() && time.Since(h.checked) < time.Minute {
+		return h.ok
+	}
+	c, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	mxs, err := r.LookupMX(c, dnsCanary)
+	h.ok, h.checked = err == nil && len(mxs) > 0, time.Now()
+	return h.ok
 }
 
 type probeOutcome int

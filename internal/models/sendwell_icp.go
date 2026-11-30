@@ -18,6 +18,8 @@ type ICPProfile struct {
 	DecisionMakers []string `json:"decision_makers"`
 	// ExcludeTitles are title words that rule a person out ("intern", "assistant").
 	ExcludeTitles []string `json:"exclude_titles"`
+	// AIColumns are the lead finder's AI columns: a question asked of every company.
+	AIColumns []ICPAIColumn `json:"ai_columns"`
 	// Companies is the company side of the profile: size, revenue, type, age, tech.
 	Companies     ICPCompanyFilter `json:"companies"`
 	BannedPhrases []string         `json:"banned_phrases"`
@@ -61,4 +63,20 @@ type ICPCompanyFilter struct {
 func (f ICPCompanyFilter) Active() bool {
 	return f.EmployeesMin > 0 || f.EmployeesMax > 0 || f.RevenueMin > 0 || f.RevenueMax > 0 ||
 		len(f.CompanyTypes) > 0 || f.FoundedMin > 0 || f.FoundedMax > 0 || len(f.Technologies) > 0
+}
+
+// AI column answer formats.
+const (
+	AIColumnText   = "text"
+	AIColumnYesNo  = "yes_no"
+	AIColumnNumber = "number"
+)
+
+// ICPAIColumn is a question the lead finder asks the AI about each company,
+// answered from its website.
+type ICPAIColumn struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Prompt string `json:"prompt"`
+	Format string `json:"format"`
 }

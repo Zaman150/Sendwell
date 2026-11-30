@@ -43,9 +43,16 @@ type Config struct {
 	// GMapsSidecarURL and SearXNGURL turn on the sidecar sources (Sendwell).
 	GMapsSidecarURL string
 	SearXNGURL      string
-	MapStyleLight   string
-	MapStyleDark    string
-	UserAgent       string
+	// GMapsDepth is how far the Google Maps sidecar scrolls a search (about 20 results each).
+	GMapsDepth int
+	// JobsURL, JobsAPIKey, JobsSites and JobsHoursOld configure the hiring companies source.
+	JobsURL       string
+	JobsAPIKey    string
+	JobsSites     string
+	JobsHoursOld  string
+	MapStyleLight string
+	MapStyleDark  string
+	UserAgent     string
 }
 
 // Integrations is the slice of the integration service the finder reads keys through.
@@ -110,6 +117,10 @@ type Deps struct {
 	Harvester *Harvester
 	// M365 confirms addresses on Microsoft 365 domains through OneDrive. Optional, opt-in.
 	M365 *M365Check
+	// AI answers the workspace's AI columns. Optional; AI columns are off without it.
+	AI        generation.Provider
+	AICredits AICredits
+	AIColumns AIColumnSource
 }
 
 // Service finds, enriches, exports and imports leads.
@@ -253,6 +264,11 @@ func (s *Service) resolve(ctx context.Context, orgID uuid.UUID, id models.LeadPr
 	}
 	if !id.Valid() {
 		return nil, "", errx.New(errx.BadRequest, "unknown lead provider")
+	}
+	if isSidecar(id) {
+		// A container the operator runs; no workspace can connect it.
+		return nil, "", errx.NewWithIdentifier(errx.BadRequest, "lead_provider_not_connected",
+			fmt.Sprintf("%s is not set up on this instance; the operator runs its container and sets its URL", providerMeta[id].Name))
 	}
 	if key := s.workspaceKey(ctx, orgID, id, s.connections(ctx, orgID)); key != "" {
 		return s.newProvider(id, key), "workspace", nil
@@ -444,7 +460,7 @@ func (s *Service) Search(ctx context.Context, orgID, userID uuid.UUID, req Searc
 	defer cancel()
 	page, err := provider.Search(pctx, Query{
 		Text: search.Query, Category: category, Area: search.Area, Cursor: search.NextCursor,
-		Limit: providerMeta[search.Provider].PageSize, Language: req.Language,
+		Limit: providerMeta[search.Provider].PageSize, Language: req.Language, Location: search.LocationLabel,
 	})
 	refund := func() {
 		if chargeKey == "" {
