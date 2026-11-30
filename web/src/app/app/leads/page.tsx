@@ -106,6 +106,8 @@ const DEFAULT_PREFS: Prefs = {
     view: { center: { lat: 39.5, lng: -98.35 }, zoom: 3.4 },
 };
 const OSM_MAX_KM2 = 2500;
+// How many leads a search enriches by itself; the rest are run from the table.
+const AUTO_ENRICH_ROWS = 10;
 
 // A chosen location as a search area: its outline, or about 9 km around a point.
 function placeArea(r: GeocodeResult): LeadArea {
@@ -319,7 +321,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const searchSummary = [
         usesJobs ? `hiring ${query.trim() || "anyone"}` : query.trim() || config.categories.find((c) => c.id === category)?.label,
         where && `in ${where}`,
-        prefs.autoFind !== false && "then find and verify people",
+        prefs.autoFind !== false && "then enrich the first 10",
     ]
         .filter(Boolean)
         .join(" · ");
@@ -405,10 +407,16 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             toast(`Nothing found${where}`);
             return;
         }
-        toast.success(`Found ${found.length.toLocaleString()} business${found.length === 1 ? "" : "es"}${where}${cost}`);
-        if (prefs.autoFind !== false) {
+        // Like Clay: the first rows are enriched as a sample; the rest wait for a Run.
+        const sample = [...new Set(found)].slice(0, AUTO_ENRICH_ROWS);
+        const auto = prefs.autoFind !== false;
+        toast.success(
+            `Found ${found.length.toLocaleString()} business${found.length === 1 ? "" : "es"}${where}${cost}` +
+                (auto && found.length > sample.length ? `. Enriching the first ${sample.length}; run the columns for the rest.` : ""),
+        );
+        if (auto) {
             try {
-                await enrich.mutateAsync({ lead_ids: found.slice(0, 5000), people: true, verify: true, web_search: prefs.webSearch !== false });
+                await enrich.mutateAsync({ lead_ids: sample, people: true, verify: true, web_search: prefs.webSearch !== false });
             } catch (e) {
                 toast.error(buildError(e as AppError));
             }
