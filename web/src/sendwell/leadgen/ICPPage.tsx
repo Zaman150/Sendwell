@@ -145,6 +145,17 @@ function ICPForm({ initial, catalog, aiReady, canEdit }: { initial: ICPProfile; 
                     <div className="sm:col-span-3">
                         <div className={SECTION}>Decision makers and copy limits</div>
                     </div>
+                    <div className="sm:col-span-3">
+                        <ListField
+                            key={`dm-${listsKey}`}
+                            id="icp-decision-makers"
+                            label="Decision makers to find first"
+                            value={p.decision_makers ?? []}
+                            onChange={set("decision_makers")}
+                            placeholder="owner, executive, manager, marketing"
+                            disabled={!canEdit}
+                        />
+                    </div>
                     <div>
                         <Label>People per company</Label>
                         <NumberInput value={p.people_per_company} min={1} max={10} onChange={set("people_per_company")} />

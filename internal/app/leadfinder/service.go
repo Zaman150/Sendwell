@@ -94,6 +94,9 @@ type Deps struct {
 	// PeopleLimit is how many people per company get an address worked out
 	// (the workspace's ideal customer profile). Optional; 10 when unset.
 	PeopleLimit func(ctx context.Context, orgID uuid.UUID) int
+	// DecisionMakers are the roles and title words found first (the ideal
+	// customer profile). Optional; seniority alone orders people when unset.
+	DecisionMakers func(ctx context.Context, orgID uuid.UUID) []string
 }
 
 // Service finds, enriches, exports and imports leads.

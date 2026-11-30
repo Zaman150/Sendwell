@@ -2783,6 +2783,16 @@ func main() {
 					}
 					return p.PeoplePerCompany
 				},
+				DecisionMakers: func(ctx context.Context, orgID uuid.UUID) []string {
+					if icpService == nil {
+						return nil
+					}
+					p, xerr := icpService.Get(ctx, orgID)
+					if xerr != nil {
+						return nil
+					}
+					return p.DecisionMakers
+				},
 				// Off unless META_AD_LIBRARY_TOKEN is set; official API only.
 				Ads:          leadfinder.NewAdLibrary(os.Getenv("META_AD_LIBRARY_TOKEN")),
 				Repo:         repository.NewLeadFinderRepository(primaryDB.Pool),

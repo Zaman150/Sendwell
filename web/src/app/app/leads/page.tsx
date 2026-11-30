@@ -34,6 +34,7 @@ import LeadMap, { type ColorBy, type FlyTarget, type MapControls, type MapLayerM
 import LeadSelectionBar from "@/components/app/leads/LeadSelectionBar";
 import PushSupabaseDialog from "@/sendwell/leadgen/PushSupabaseDialog";
 import LeadGrid from "@/sendwell/leads/LeadGrid";
+import TargetPanel from "@/sendwell/leads/TargetPanel";
 import SavedSearches from "@/components/app/leads/SavedSearches";
 import SearchPanel from "@/components/app/leads/SearchPanel";
 import { areaKm2, boundsOf, inPolygon } from "@/components/app/leads/geo";
@@ -73,6 +74,10 @@ interface Prefs {
     provider?: LeadProvider;
     // Find people and emails may search the web; on unless turned off.
     webSearch?: boolean;
+    // Sendwell: a search goes on to find and verify decision makers; on unless turned off.
+    autoFind?: boolean;
+    // Sendwell: set once the map was chosen, so the table stays the default until then.
+    mapChosen?: boolean;
 }
 
 const PREFS_KEY = "wb.leadFinder.prefs";
@@ -91,7 +96,7 @@ function readSource(): FinderSourceKind {
     }
 }
 const DEFAULT_PREFS: Prefs = {
-    mode: "split",
+    mode: "list",
     colorBy: "reach",
     layer: "pins",
     style: "auto",
@@ -99,6 +104,13 @@ const DEFAULT_PREFS: Prefs = {
     view: { center: { lat: 39.5, lng: -98.35 }, zoom: 3.4 },
 };
 const OSM_MAX_KM2 = 2500;
+
+// A chosen location as a search area: its outline, or about 9 km around a point.
+function placeArea(r: GeocodeResult): LeadArea {
+    if (r.bounds) return { kind: "bbox", bounds: r.bounds };
+    const d = 0.08;
+    return { kind: "bbox", bounds: { south: r.center.lat - d, north: r.center.lat + d, west: r.center.lng - d, east: r.center.lng + d } };
+}
 
 // The bounds a map the size of v shows around center at zoom.
 function boundsAt(v: MapView, center: LatLng, zoom: number): LeadBounds {
@@ -112,7 +124,9 @@ function boundsAt(v: MapView, center: LatLng, zoom: number): LeadBounds {
 function loadPrefs(): Prefs {
     try {
         const raw = localStorage.getItem(PREFS_KEY);
-        return raw ? { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<Prefs>) } : DEFAULT_PREFS;
+        const p = raw ? { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<Prefs>) } : DEFAULT_PREFS;
+        // The map is optional: the table shows until someone picks the map themselves.
+        return p.mapChosen ? p : { ...p, mode: "list" };
     } catch {
         return DEFAULT_PREFS;
     }
@@ -183,6 +197,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         patchPrefs({ provider: p });
     };
     const [area, setArea] = useState<LeadArea | null>(null);
+    // The locations to search, each by its own outline.
+    const [places, setPlaces] = useState<GeocodeResult[]>([]);
     // The last search's outline; drawn on the map, never searched again on its own.
     const [searched, setSearched] = useState<LeadArea | null>(null);
     const [tool, setTool] = useState<MapTool>("pan");
@@ -249,39 +265,72 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const lookingFor = query.trim() || config.categories.find((c) => c.id === category)?.label || "businesses";
     const searchingLabel = search.isPending ? `Searching ${providerInfo?.name ?? "the map"} for ${lookingFor.toLowerCase()}…` : null;
     const shownArea = area ?? searched;
-    const searchArea: LeadArea | null = area ?? (view ? { kind: "bbox", bounds: view.bounds } : null);
+    const mapOn = prefs.mode !== "list";
+    // A drawn area wins; then the chosen locations; then, with the map open, what it shows.
+    const searchAreas: { label: string; area: LeadArea }[] = area
+        ? [{ label: location.trim(), area }]
+        : places.length
+          ? places.map((p) => ({ label: p.label, area: placeArea(p) }))
+          : mapOn && view
+            ? [{ label: location.trim(), area: { kind: "bbox", bounds: view.bounds } }]
+            : [];
+    const oversized = provider === "osm" ? searchAreas.find((a) => areaKm2(a.area.bounds) > OSM_MAX_KM2) : undefined;
     const blockedReason = !query.trim() && !category
-        ? "Pick a category or type what to look for."
+        ? "Pick a type of company or type what to look for."
         : !providerInfo?.available
           ? `Connect ${providerInfo?.name ?? "this source"} under Integrations to search with it.`
-          : searchArea && provider === "osm" && areaKm2(searchArea.bounds) > OSM_MAX_KM2
-            ? "Zoom in or draw a smaller area. OpenStreetMap searches up to 2,500 km² at a time."
-            : !searchArea
-              ? "Move the map to where you want to search."
+          : oversized
+            ? `${oversized.label || "This area"} is larger than OpenStreetMap searches at once (2,500 km²). Add its cities or towns instead, or pick another source.`
+            : !searchAreas.length
+              ? mapOn
+                  ? "Add a location, or move the map to where you want to search."
+                  : "Add a city, town or region to search."
               : null;
 
     const runSearch = async () => {
-        if (blockedReason || !searchArea || search.isPending) return;
-        try {
-            const res = await search.mutateAsync({
-                provider,
-                query: query.trim(),
-                category,
-                location_label: location.trim(),
-                area: searchArea,
-                language: navigator.language.slice(0, 2),
-            });
-            setSearchId(res.search.id);
-            setSearched(res.search.area);
-            setSideOpen(false);
-            if (res.leads.length) {
-                flyTo({ bounds: boundsOf(res.leads.map((l) => ({ lat: l.latitude, lng: l.longitude }))) });
+        if (blockedReason || !searchAreas.length || search.isPending) return;
+        const found: string[] = [];
+        let charged = 0;
+        let lastId: string | null = null;
+        for (const target of searchAreas) {
+            try {
+                const res = await search.mutateAsync({
+                    provider,
+                    query: query.trim(),
+                    category,
+                    location_label: target.label,
+                    area: target.area,
+                    language: navigator.language.slice(0, 2),
+                });
+                lastId = res.search.id;
+                charged += res.charged_usd;
+                found.push(...res.leads.map((l) => l.id));
+                if (searchAreas.length === 1) setSearched(res.search.area);
+            } catch (e) {
+                toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
             }
-            const charged = res.charged_usd > 0 ? ` · ${fmtUsdCost(res.charged_usd)}` : "";
-            if (res.found === 0) toast(`Nothing found in this area${res.outside_area ? `; ${res.outside_area} results fell just outside it` : ""}`);
-            else toast.success(`Found ${res.found.toLocaleString()} business${res.found === 1 ? "" : "es"}${charged}`);
-        } catch (e) {
-            toast.error(buildError(e as AppError));
+        }
+        if (!lastId) return;
+        // One place opens that search; several show every lead, newest first.
+        if (searchAreas.length === 1) setSearchId(lastId);
+        else {
+            setSearchId(null);
+            setSort("recent");
+        }
+        setSideOpen(false);
+        const cost = charged > 0 ? ` · ${fmtUsdCost(charged)}` : "";
+        const where = searchAreas.length > 1 ? ` in ${searchAreas.length} places` : "";
+        if (!found.length) {
+            toast(`Nothing found${where}`);
+            return;
+        }
+        toast.success(`Found ${found.length.toLocaleString()} business${found.length === 1 ? "" : "es"}${where}${cost}`);
+        if (prefs.autoFind !== false) {
+            try {
+                await enrich.mutateAsync({ lead_ids: found.slice(0, 5000), people: true, verify: true, web_search: prefs.webSearch !== false });
+            } catch (e) {
+                toast.error(buildError(e as AppError));
+            }
         }
     };
 
@@ -316,6 +365,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     // Until the flight lands, a search covers where the map is going, not where it was.
     const onPlace = (r: GeocodeResult) => {
         setArea(null);
+        setPlaces((cur) => (cur.some((p) => p.label === r.label) ? cur : [...cur, r]));
+        setLocation("");
         const bounds = r.bounds;
         if (bounds) {
             setView((v) => ({ center: r.center, zoom: v?.zoom ?? 14, bounds }));
@@ -469,6 +520,10 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             searching={search.isPending}
                             onSearch={runSearch}
                             blockedReason={blockedReason}
+                            places={places}
+                            onRemovePlace={(label) => setPlaces((cur) => cur.filter((p) => p.label !== label))}
+                            mapShown={mapOn}
+                            targets={<TargetPanel autoFind={prefs.autoFind !== false} onAutoFind={(on) => patchPrefs({ autoFind: on })} />}
                         />
                 </motion.section>
                 <motion.section
@@ -545,7 +600,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             type="button"
                             aria-label={label}
                             aria-pressed={prefs.mode === key}
-                            onClick={() => patchPrefs({ mode: key })}
+                            onClick={() => patchPrefs({ mode: key, mapChosen: key !== "list" })}
                             className={cn("h-6 px-2 rounded inline-flex items-center gap-1 text-[11.5px]", prefs.mode === key ? "bg-slate-100 text-slate-900 font-medium" : "text-slate-500 hover:text-slate-900")}
                         >
                             <Icon className="size-3.5" />

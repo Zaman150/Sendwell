@@ -234,8 +234,13 @@ func (f *addressFinder) findAll(ctx context.Context, people []models.LeadPerson)
 	for i := range order {
 		order[i] = i
 	}
+	targets := f.s.decisionMakers(ctx, f.orgID)
 	sort.SliceStable(order, func(a, b int) bool {
-		return seniorityRank(people[order[a]].Seniority) < seniorityRank(people[order[b]].Seniority)
+		pa, pb := people[order[a]], people[order[b]]
+		if ma, mb := matchesTarget(pa, targets), matchesTarget(pb, targets); ma != mb {
+			return ma
+		}
+		return seniorityRank(pa.Seniority) < seniorityRank(pb.Seniority)
 	})
 	for n, i := range order {
 		if n >= f.s.peopleLimit(ctx, f.orgID) || ctx.Err() != nil {

@@ -201,3 +201,33 @@ func init() {
 		personColumns = append(personColumns, personCol{models.ContactImportTargetCustom, f.key, func(_ *models.LeadPerson, l *models.Lead) string { return value(l) }})
 	}
 }
+
+// decisionMakers is the workspace's target roles and title words, if any.
+func (s *Service) decisionMakers(ctx context.Context, orgID uuid.UUID) []string {
+	if s == nil || s.DecisionMakers == nil {
+		return nil
+	}
+	return s.DecisionMakers(ctx, orgID)
+}
+
+// matchesTarget reports whether a person fits one of the target roles
+// (owner, executive, manager) or has one of the target words in their title.
+func matchesTarget(p models.LeadPerson, targets []string) bool {
+	title := strings.ToLower(p.Title)
+	for _, t := range targets {
+		t = strings.ToLower(strings.TrimSpace(t))
+		switch t {
+		case "":
+			continue
+		case string(models.LeadSeniorityOwner), string(models.LeadSeniorityExecutive), string(models.LeadSeniorityManager):
+			if string(p.Seniority) == t {
+				return true
+			}
+		default:
+			if title != "" && strings.Contains(title, t) {
+				return true
+			}
+		}
+	}
+	return false
+}

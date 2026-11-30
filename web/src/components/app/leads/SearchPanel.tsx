@@ -45,6 +45,10 @@ export default function SearchPanel({
     searching,
     onSearch,
     blockedReason,
+    places = [],
+    onRemovePlace,
+    mapShown = true,
+    targets,
 }: {
     config: LeadFinderConfig;
     query: string;
@@ -65,6 +69,13 @@ export default function SearchPanel({
     searching: boolean;
     onSearch: () => void;
     blockedReason: string | null;
+    // Sendwell: the locations to search, each by its own outline; no map needed.
+    places?: GeocodeResult[];
+    onRemovePlace?: (label: string) => void;
+    // Drawing an area is offered only while the map is on screen.
+    mapShown?: boolean;
+    // Sendwell: who to find at each company, shown before the source.
+    targets?: React.ReactNode;
 }) {
     const current = config.providers.find((p) => p.id === provider);
     const picked = config.categories.find((c) => c.id === category);
@@ -73,7 +84,7 @@ export default function SearchPanel({
     return (
         <div className="space-y-3.5">
             <div>
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">What</div>
+                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Type of company</div>
                 <div className="relative">
                     <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
                     <input
@@ -105,43 +116,57 @@ export default function SearchPanel({
             </div>
 
             <div>
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Where</div>
+                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Location</div>
                 <LocationSearch value={location} onChange={onLocation} near={near} onPick={onPlace} />
-                <div className="mt-2 flex items-center gap-1.5">
-                    <span className="relative min-w-0 flex-1 overflow-hidden text-[11.5px]">
-                        <AnimatePresence mode="wait" initial={false}>
-                            <motion.span
-                                key={area ? describeArea(area) : "view"}
-                                initial={{ opacity: 0, y: 4 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -4 }}
-                                transition={{ duration: 0.14 }}
-                                className={cn("block truncate", area ? "font-medium text-sky-700" : "text-slate-500")}
-                            >
-                                {area ? describeArea(area) : "The visible map, or draw an area"}
-                            </motion.span>
+                {places.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                        {places.map((p) => (
+                            <span key={p.label} className="h-6 max-w-full pl-2 pr-1 rounded-full border border-sky-300 bg-sky-50 text-[11.5px] text-sky-700 inline-flex items-center gap-1">
+                                <span className="truncate">{p.label}</span>
+                                <button
+                                    type="button"
+                                    aria-label={`Remove ${p.label}`}
+                                    onClick={() => onRemovePlace?.(p.label)}
+                                    className="size-4 shrink-0 rounded-full hover:bg-sky-100 inline-flex items-center justify-center"
+                                >
+                                    <XIcon className="size-3" />
+                                </button>
+                            </span>
+                        ))}
+                    </div>
+                )}
+                {mapShown ? (
+                    <div className="mt-2 flex items-center gap-1.5">
+                        <span className="relative min-w-0 flex-1 overflow-hidden text-[11.5px]">
+                            <span className={cn("block truncate", area ? "font-medium text-sky-700" : "text-slate-500")}>
+                                {area ? describeArea(area) : places.length ? "Or draw an area on the map" : "The visible map, or draw an area"}
+                            </span>
+                        </span>
+                        <ToolButton label="Draw a rectangle" onClick={() => onTool("rect")}>
+                            <SquareIcon className="size-3.5" />
+                        </ToolButton>
+                        <ToolButton label="Draw a circle" onClick={() => onTool("circle")}>
+                            <CircleIcon className="size-3.5" />
+                        </ToolButton>
+                        <ToolButton label="Draw a shape" onClick={() => onTool("polygon")}>
+                            <PentagonIcon className="size-3.5" />
+                        </ToolButton>
+                        <AnimatePresence initial={false}>
+                            {area && (
+                                <motion.span key="clear" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: 0.14 }}>
+                                    <ToolButton label="Stop using the drawn area" onClick={onClearArea}>
+                                        <XIcon className="size-3.5" />
+                                    </ToolButton>
+                                </motion.span>
+                            )}
                         </AnimatePresence>
-                    </span>
-                    <ToolButton label="Draw a rectangle" onClick={() => onTool("rect")}>
-                        <SquareIcon className="size-3.5" />
-                    </ToolButton>
-                    <ToolButton label="Draw a circle" onClick={() => onTool("circle")}>
-                        <CircleIcon className="size-3.5" />
-                    </ToolButton>
-                    <ToolButton label="Draw a shape" onClick={() => onTool("polygon")}>
-                        <PentagonIcon className="size-3.5" />
-                    </ToolButton>
-                    <AnimatePresence initial={false}>
-                        {area && (
-                            <motion.span key="clear" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ duration: 0.14 }}>
-                                <ToolButton label="Use the visible map instead" onClick={onClearArea}>
-                                    <XIcon className="size-3.5" />
-                                </ToolButton>
-                            </motion.span>
-                        )}
-                    </AnimatePresence>
-                </div>
+                    </div>
+                ) : (
+                    !places.length && <p className="mt-1.5 text-[11px] text-slate-400">Add one or more cities, towns or regions.</p>
+                )}
             </div>
+
+            {targets}
 
             <div>
                 <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Source</div>
@@ -234,7 +259,7 @@ export default function SearchPanel({
                             className="relative inline-flex items-center gap-1.5"
                         >
                             {searching ? <Loader2Icon className="size-3.5 animate-spin" /> : <SearchIcon className="size-3.5" />}
-                            {searching ? "Searching…" : area ? "Search this area" : "Search the visible map"}
+                            {searching ? "Searching…" : area ? "Find leads in this area" : places.length > 1 ? `Find leads in ${places.length} places` : places.length ? "Find leads" : "Find leads on the map"}
                         </motion.span>
                     </AnimatePresence>
                 </motion.button>

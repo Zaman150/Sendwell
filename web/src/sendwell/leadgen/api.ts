@@ -11,6 +11,8 @@ export interface ICPProfile {
     disqualifiers: string[];
     signals: string[];
     people_per_company: number;
+    // Found first: owner, executive, manager, or words in a title ("marketing").
+    decision_makers?: string[];
     banned_phrases: string[];
     max_words: number;
     max_links: number;

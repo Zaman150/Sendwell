@@ -47,7 +47,7 @@ type Service struct {
 // Defaults is a profile nothing was saved for.
 func Defaults() models.ICPProfile {
 	return models.ICPProfile{PeoplePerCompany: 2, MaxWords: 160, MaxLinks: 2,
-		Industries: []string{}, Regions: []string{}, Disqualifiers: []string{}, Signals: []string{}, BannedPhrases: []string{}}
+		Industries: []string{}, Regions: []string{}, Disqualifiers: []string{}, Signals: []string{}, BannedPhrases: []string{}, DecisionMakers: []string{}}
 }
 
 // Get returns the workspace's profile, or the defaults.
@@ -127,6 +127,7 @@ func Validate(in models.ICPProfile) (models.ICPProfile, *errx.Error) {
 	p.Regions = cleanList(in.Regions, 30, 80)
 	p.Disqualifiers = cleanList(in.Disqualifiers, 30, 120)
 	p.BannedPhrases = cleanList(in.BannedPhrases, 100, 120)
+	p.DecisionMakers = cleanList(in.DecisionMakers, 12, 40)
 	var signals []string
 	for _, k := range cleanList(in.Signals, len(buyingsignals.Catalog), 40) {
 		if buyingsignals.Known(k) {
