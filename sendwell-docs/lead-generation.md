@@ -37,6 +37,33 @@ The recon the brief asked for, against the upstream code:
 | Provenance | Partial: contact source "lead_finder" | Source page, date found, generic or personal, confidence and signals on every contact |
 | Output | Exists: CSV, XLSX, JSON export | Sequencer preset, push to Supabase |
 
+## The leads table
+
+Lead finder > List (and the lower half of Split) is a spreadsheet in the style
+of Clay: one row per company, data columns, and enrichment columns that fill
+cell by cell.
+
+- **Enrichment columns.** Website read, Buying signals, Tech stack, Fit score,
+  Decision makers, Work email and Email verification. Each header shows how many
+  of the loaded rows it has filled.
+- **Cells.** An empty cell has **Run**; a running one shows a spinner; a filled
+  one shows the value. "No result" (or why: no website, the site blocks
+  readers, no email to check) means it ran and found nothing. **Failed, retry**
+  runs that row again.
+- **Columns.** A header's menu runs the column on its empty rows, on the first
+  10 rows (a cheap test before a full run), on the selected rows, or again on
+  failed rows; it also hides the column. **Columns** in the toolbar shows or
+  hides any column, remembered per browser.
+- **Add enrichment.** Lists every enrichment with its input, its sources and
+  its cost per row. Work email is a waterfall: the website, then the company's
+  address pattern, then web search, stopping at the first that answers.
+  Email verification runs the built-in check (syntax, disposable domains, MX,
+  SMTP mailbox probe, catch-all), with no paid service; on a server whose
+  outbound port 25 is blocked it can only answer "Unknown".
+
+Every run is a normal enrichment run, so it shows in the progress banner and
+costs what the toolbar's enrich action costs.
+
 ## Ideal customer
 
 Settings > Ideal customer. Type the profile, or enter your website and press

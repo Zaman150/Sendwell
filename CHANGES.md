@@ -4,6 +4,15 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 11: leads table
+
+- **Clay-style leads table.** The lead finder's list is a spreadsheet grid with
+  enrichment columns (website read, buying signals, tech stack, fit score,
+  decision makers, work email waterfall, email verification) that run per cell
+  or per column, an Add enrichment panel showing each column's inputs, sources
+  in order and cost, and per-browser column choice. Built on the existing
+  enrichment run API; no schema change.
+
 ## Phase 10: production deployment
 
 - **Deploy kit** (`deploy/sendwell/`). `build-images.sh` builds and pushes our

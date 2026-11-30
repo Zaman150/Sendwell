@@ -33,7 +33,7 @@ import LeadDrawer from "@/components/app/leads/LeadDrawer";
 import LeadMap, { type ColorBy, type FlyTarget, type MapControls, type MapLayerMode, type MapTool, type MapView } from "@/components/app/leads/LeadMap";
 import LeadSelectionBar from "@/components/app/leads/LeadSelectionBar";
 import PushSupabaseDialog from "@/sendwell/leadgen/PushSupabaseDialog";
-import LeadsTable from "@/components/app/leads/LeadsTable";
+import LeadGrid from "@/sendwell/leads/LeadGrid";
 import SavedSearches from "@/components/app/leads/SavedSearches";
 import SearchPanel from "@/components/app/leads/SearchPanel";
 import { areaKm2, boundsOf, inPolygon } from "@/components/app/leads/geo";
@@ -625,7 +625,12 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     )}
                     {showList && (
                         <div className="relative min-h-0 flex-1">
-                            <LeadsTable
+                            <LeadGrid
+                                config={config}
+                                webSearch={webSearch}
+                                onWebSearchChange={config.web_search.available ? (on) => patchPrefs({ webSearch: on }) : undefined}
+                                selection={selection}
+                                selectedCount={selectedCount}
                                 leads={leads}
                                 total={total}
                                 loading={list.isPending || (list.isError && list.isFetching && !leads.length)}
