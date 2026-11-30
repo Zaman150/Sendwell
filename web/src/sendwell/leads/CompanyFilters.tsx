@@ -228,6 +228,7 @@ export default function CompanyFilters() {
                                                 addTech();
                                             }
                                         }}
+                                        onBlur={addTech}
                                         maxLength={40}
                                         disabled={!profile}
                                         placeholder="e.g. Shopify, Klaviyo, WooCommerce"

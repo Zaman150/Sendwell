@@ -49,6 +49,8 @@ export default function SearchPanel({
     onRemovePlace,
     mapShown = true,
     targets,
+    nudge = null,
+    actionPinned = false,
 }: {
     config: LeadFinderConfig;
     query: string;
@@ -76,6 +78,10 @@ export default function SearchPanel({
     mapShown?: boolean;
     // Sendwell: who to find at each company, shown before the source.
     targets?: React.ReactNode;
+    // The field a search is waiting for, highlighted with blockedReason under it.
+    nudge?: SearchField | null;
+    // The search button is pinned below the panel (SearchAction) instead of inside it.
+    actionPinned?: boolean;
 }) {
     const current = config.providers.find((p) => p.id === provider);
     const picked = config.categories.find((c) => c.id === category);
@@ -88,17 +94,23 @@ export default function SearchPanel({
                 <div className="relative">
                     <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
                     <input
+                        id="lead-search-type"
+                        aria-invalid={nudge === "type" || undefined}
                         value={query}
                         onChange={(e) => onQuery(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && !blockedReason && !searching && onSearch()}
+                        onKeyDown={(e) => e.key === "Enter" && !searching && onSearch()}
                         maxLength={120}
                         placeholder={
                             provider === "jobs" ? "Job title or skill they hire for, e.g. marketing manager" : picked ? `${picked.label}, optionally named…` : "Business type or name, e.g. vegan bakery"
                         }
                         aria-label="What to look for"
-                        className="h-8 w-full rounded-md border border-slate-200 bg-white pl-7 pr-2 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                        className={cn(
+                            "h-8 w-full rounded-md border bg-white pl-7 pr-2 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100",
+                            nudge === "type" ? "border-amber-400 ring-2 ring-amber-100" : "border-slate-200",
+                        )}
                     />
                 </div>
+                <Nudge show={nudge === "type"} text={blockedReason} />
                 <div className="mt-2 flex flex-wrap gap-1">
                     <AnimatePresence initial={false} mode="popLayout">
                         {picked && !QUICK.includes(picked.id) && (
@@ -119,7 +131,8 @@ export default function SearchPanel({
 
             <div>
                 <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Location</div>
-                <LocationSearch value={location} onChange={onLocation} near={near} onPick={onPlace} />
+                <LocationSearch id="lead-search-location" invalid={nudge === "location"} value={location} onChange={onLocation} near={near} onPick={onPlace} />
+                <Nudge show={nudge === "location"} text={blockedReason} />
                 {places.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">
                         {places.map((p) => (
@@ -164,7 +177,8 @@ export default function SearchPanel({
                         </AnimatePresence>
                     </div>
                 ) : (
-                    !places.length && <p className="mt-1.5 text-[11px] text-slate-400">Add one or more cities, towns or regions.</p>
+                    !places.length &&
+                    nudge !== "location" && <p className="mt-1.5 text-[11px] text-slate-400">Add one or more cities, towns or regions, or type one and search.</p>
                 )}
             </div>
 
@@ -242,43 +256,94 @@ export default function SearchPanel({
                 </AnimatePresence>
             </div>
 
-            <div>
-                <motion.button
-                    type="button"
-                    disabled={searching || !!blockedReason}
-                    onClick={onSearch}
-                    whileTap={searching || blockedReason ? undefined : { scale: 0.98 }}
-                    className="relative h-8 w-full overflow-hidden rounded-md bg-sky-600 text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 hover:bg-sky-700 disabled:opacity-50 disabled:hover:bg-sky-600 transition-colors"
+            {!actionPinned && (
+                <SearchAction searching={searching} onSearch={onSearch} blockedReason={blockedReason} area={!!area} places={places.length} mapShown={mapShown} />
+            )}
+        </div>
+    );
+}
+
+export type SearchField = "type" | "location" | "source";
+
+// The reason a search cannot run yet, shown under the field it is about.
+function Nudge({ show, text }: { show: boolean; text: string | null }) {
+    return (
+        <AnimatePresence initial={false}>
+            {show && text && (
+                <motion.p
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.16 }}
+                    className="overflow-hidden pt-1.5 text-[11.5px] text-amber-700"
                 >
-                    {searching && <span className="absolute inset-y-0 w-1/3 bg-white/20 progress-sweep" aria-hidden />}
-                    <AnimatePresence mode="wait" initial={false}>
-                        <motion.span
-                            key={searching ? "busy" : area ? "area" : "view"}
-                            initial={{ opacity: 0, y: 5 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -5 }}
-                            transition={{ duration: 0.14 }}
-                            className="relative inline-flex items-center gap-1.5"
-                        >
-                            {searching ? <Loader2Icon className="size-3.5 animate-spin" /> : <SearchIcon className="size-3.5" />}
-                            {searching ? "Searching…" : area ? "Find leads in this area" : places.length > 1 ? `Find leads in ${places.length} places` : places.length ? "Find leads" : "Find leads on the map"}
-                        </motion.span>
-                    </AnimatePresence>
-                </motion.button>
-                <AnimatePresence initial={false}>
-                    {blockedReason && (
-                        <motion.p
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.18 }}
-                            className="overflow-hidden pt-1.5 text-[11px] text-amber-700"
-                        >
-                            {blockedReason}
-                        </motion.p>
-                    )}
+                    {text}
+                </motion.p>
+            )}
+        </AnimatePresence>
+    );
+}
+
+// The search button. Always pressable: when something is missing, pressing it
+// points at the field instead of doing nothing.
+export function SearchAction({
+    searching,
+    onSearch,
+    blockedReason,
+    area,
+    places,
+    mapShown,
+    summary,
+}: {
+    searching: boolean;
+    onSearch: () => void;
+    blockedReason: string | null;
+    area: boolean;
+    places: number;
+    mapShown: boolean;
+    // What the search will look for, shown under the button.
+    summary?: string;
+}) {
+    const label = searching
+        ? "Searching…"
+        : area
+          ? "Find leads in this area"
+          : places > 1
+            ? `Find leads in ${places} places`
+            : places || !mapShown
+              ? "Find leads"
+              : "Find leads on the map";
+    return (
+        <div>
+            <motion.button
+                type="button"
+                disabled={searching}
+                aria-disabled={!!blockedReason || undefined}
+                onClick={onSearch}
+                whileTap={searching ? undefined : { scale: 0.98 }}
+                className={cn(
+                    "relative h-9 w-full overflow-hidden rounded-md text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-70",
+                    blockedReason ? "bg-sky-600/60 hover:bg-sky-600/70" : "bg-sky-600 hover:bg-sky-700",
+                )}
+            >
+                {searching && <span className="absolute inset-y-0 w-1/3 bg-white/20 progress-sweep" aria-hidden />}
+                <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                        key={label}
+                        initial={{ opacity: 0, y: 5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -5 }}
+                        transition={{ duration: 0.14 }}
+                        className="relative inline-flex items-center gap-1.5"
+                    >
+                        {searching ? <Loader2Icon className="size-3.5 animate-spin" /> : <SearchIcon className="size-3.5" />}
+                        {label}
+                    </motion.span>
                 </AnimatePresence>
-            </div>
+            </motion.button>
+            <p className={cn("pt-1.5 text-[11px] leading-snug truncate", blockedReason ? "text-amber-700" : "text-slate-400")} title={blockedReason ?? summary}>
+                {blockedReason ?? summary ?? "\u00a0"}
+            </p>
         </div>
     );
 }

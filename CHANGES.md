@@ -4,6 +4,15 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 15: search panel
+
+- **Find leads** is pinned below the search panel with a one-line summary of
+  the search, and points at the missing field (outlined, scrolled to, focused)
+  instead of sitting disabled. Its label no longer mentions the map when the map
+  is hidden.
+- A typed place is looked up on search without picking a suggestion; typed title
+  words and technologies are kept when their field loses focus.
+
 ## Phase 14: hiring companies, AI columns and QA fixes
 
 - **Hiring companies** as a lead source through a jobspy-api container

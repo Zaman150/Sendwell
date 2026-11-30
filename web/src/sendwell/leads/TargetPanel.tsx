@@ -114,6 +114,7 @@ export default function TargetPanel({ autoFind, onAutoFind }: { autoFind: boolea
                                 addWord();
                             }
                         }}
+                        onBlur={addWord}
                         maxLength={40}
                         disabled={!profile}
                         placeholder="Title word, e.g. marketing or inkoop"
@@ -158,6 +159,7 @@ export default function TargetPanel({ autoFind, onAutoFind }: { autoFind: boolea
                                 addExcluded();
                             }
                         }}
+                        onBlur={addExcluded}
                         maxLength={40}
                         disabled={!profile}
                         placeholder="e.g. intern, assistant, stagiair"

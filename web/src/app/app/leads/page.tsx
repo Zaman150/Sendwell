@@ -37,7 +37,8 @@ import LeadGrid from "@/sendwell/leads/LeadGrid";
 import TargetPanel from "@/sendwell/leads/TargetPanel";
 import CompanyFilters from "@/sendwell/leads/CompanyFilters";
 import SavedSearches from "@/components/app/leads/SavedSearches";
-import SearchPanel from "@/components/app/leads/SearchPanel";
+import SearchPanel, { SearchAction, type SearchField } from "@/components/app/leads/SearchPanel";
+import { geocodeLocation } from "@/lib/api/client/app/leads/leads";
 import { areaKm2, boundsOf, inPolygon } from "@/components/app/leads/geo";
 import { useConfirm } from "@/hooks/context/confirm";
 import { useSocialStatus } from "@/lib/api/hooks/app/social/useSocial";
@@ -289,24 +290,59 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             ? [{ label: location.trim(), area: { kind: "bbox", bounds: view.bounds } }]
             : [];
     const oversized = provider === "osm" ? searchAreas.find((a) => areaKm2(a.area.bounds) > OSM_MAX_KM2) : undefined;
-    const blockedReason = !query.trim() && !category
-        ? "Pick a type of company or type what to look for."
+    // A typed place nobody picked from the list is looked up when the search runs.
+    const typedPlace = !searchAreas.length && location.trim().length >= 2;
+    const blocked: { field: SearchField; reason: string } | null = !query.trim() && !category
+        ? { field: "type", reason: provider === "jobs" ? "Type a job title they hire for." : "Pick a type of company or type what to look for." }
         : !providerInfo?.available
-          ? `Connect ${providerInfo?.name ?? "this source"} under Integrations to search with it.`
+          ? { field: "source", reason: providerInfo?.needs_key ? `Connect ${providerInfo?.name ?? "this source"} under Integrations to search with it.` : `${providerInfo?.name ?? "This source"} is not set up on this instance.` }
           : oversized
-            ? `${oversized.label || "This area"} is larger than OpenStreetMap searches at once (2,500 km²). Add its cities or towns instead, or pick another source.`
-            : !searchAreas.length
-              ? mapOn
-                  ? "Add a location, or move the map to where you want to search."
-                  : "Add a city, town or region to search."
+            ? { field: "location", reason: `${oversized.label || "This area"} is larger than OpenStreetMap searches at once (2,500 km²). Add its cities or towns instead, or pick another source.` }
+            : !searchAreas.length && !typedPlace
+              ? { field: "location", reason: mapOn ? "Add a city, town or region, or move the map to where you want to search." : "Add a city, town or region to search." }
               : null;
+    const blockedReason = blocked?.reason ?? null;
+    // What pressing search will do, in one line under the button.
+    const where = area ? "the drawn area" : places.length ? places.map((p) => p.label.split(",")[0]).join(", ") : typedPlace ? location.trim() : mapOn ? "the map view" : "";
+    const searchSummary = [query.trim() || config.categories.find((c) => c.id === category)?.label, where && `in ${where}`, prefs.autoFind !== false && "then find and verify people"]
+        .filter(Boolean)
+        .join(" · ");
+    // The field a pressed search pointed at; cleared once it is filled in.
+    const [nudge, setNudge] = useState<SearchField | null>(null);
+    useEffect(() => {
+        if (nudge && blocked?.field !== nudge) setNudge(null);
+    }, [nudge, blocked?.field]);
 
     const runSearch = async () => {
-        if (blockedReason || !searchAreas.length || search.isPending) return;
+        if (search.isPending) return;
+        if (blocked) {
+            setNudge(blocked.field);
+            setSideOpen(true);
+            const el = document.getElementById(blocked.field === "type" ? "lead-search-type" : blocked.field === "location" ? "lead-search-location" : "");
+            el?.scrollIntoView({ block: "center", behavior: "smooth" });
+            el?.focus({ preventScroll: true });
+            return;
+        }
+        let targets = searchAreas;
+        if (!targets.length && typedPlace) {
+            try {
+                const [hit] = await geocodeLocation(location.trim(), view?.center);
+                if (!hit) {
+                    toast.error(`No place called "${location.trim()}" was found. Pick one from the list.`);
+                    setNudge("location");
+                    return;
+                }
+                onPlace(hit);
+                targets = [{ label: hit.label, area: placeArea(hit) }];
+            } catch (e) {
+                toast.error(buildError(e as AppError));
+                return;
+            }
+        }
         const found: string[] = [];
         let charged = 0;
         let lastId: string | null = null;
-        for (const target of searchAreas) {
+        for (const target of targets) {
             try {
                 const res = await search.mutateAsync({
                     provider,
@@ -319,21 +355,21 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                 lastId = res.search.id;
                 charged += res.charged_usd;
                 found.push(...res.leads.map((l) => l.id));
-                if (searchAreas.length === 1) setSearched(res.search.area);
+                if (targets.length === 1) setSearched(res.search.area);
             } catch (e) {
                 toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
             }
         }
         if (!lastId) return;
         // One place opens that search; several show every lead, newest first.
-        if (searchAreas.length === 1) setSearchId(lastId);
+        if (targets.length === 1) setSearchId(lastId);
         else {
             setSearchId(null);
             setSort("recent");
         }
         setSideOpen(false);
         const cost = charged > 0 ? ` · ${fmtUsdCost(charged)}` : "";
-        const where = searchAreas.length > 1 ? ` in ${searchAreas.length} places` : "";
+        const where = targets.length > 1 ? ` in ${targets.length} places` : "";
         if (!found.length) {
             toast(`Nothing found${where}`);
             return;
@@ -537,6 +573,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             places={places}
                             onRemovePlace={(label) => setPlaces((cur) => cur.filter((p) => p.label !== label))}
                             mapShown={mapOn}
+                            nudge={nudge}
+                            actionPinned
                             targets={
                                 <>
                                     <CompanyFilters />
@@ -561,6 +599,17 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                         onDelete={(id) => id === searchId && clearSearch()}
                     />
                 </motion.section>
+            </div>
+            <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2.5 pb-2">
+                <SearchAction
+                    searching={search.isPending}
+                    onSearch={runSearch}
+                    blockedReason={nudge ? null : blockedReason}
+                    area={!!area}
+                    places={places.length || (typedPlace ? 1 : 0)}
+                    mapShown={mapOn}
+                    summary={searchSummary}
+                />
             </div>
         </div>
     );

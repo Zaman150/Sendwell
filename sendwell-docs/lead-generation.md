@@ -58,6 +58,13 @@ The lead finder's left side is the search:
 The map is optional: the page opens on the table, and Map or Split shows it,
 where you can also draw an area to search.
 
+**Find leads** is pinned below the search panel, so it is always in view, with
+a line saying what it will search ("Real estate agents · in Amsterdam · then
+find and verify people"). It never sits disabled: when something is missing it
+scrolls to that field, outlines it and says what to add. A place typed but not
+picked from the suggestions is looked up when the search runs, and a title word
+or technology typed without pressing Enter is kept when the field loses focus.
+
 ## Company filters
 
 Clay filters a database it already holds. Sendwell finds companies on maps and
