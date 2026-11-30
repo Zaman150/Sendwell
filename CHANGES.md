@@ -4,6 +4,24 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 13: more lead sources
+
+- **Phone check.** Every lead number is parsed offline (libphonenumber, MIT):
+  valid, international format, country and line type, so mobiles are known.
+  New Phone check column; `phone_e164` and `phone_type` contact fields.
+- **Facebook pages and Instagram business profiles** through Meta's official
+  APIs (`META_PAGES_TOKEN`; `INSTAGRAM_ACCESS_TOKEN` and
+  `INSTAGRAM_BUSINESS_ACCOUNT_ID`): email, phone, website, category and
+  followers; a bio email is picked up; a missing website is taken from the
+  page. New Social profiles column.
+- **theHarvester** as an optional container in the email waterfall
+  (`LEAD_FINDER_HARVESTER_URL`), keyless passive sources only.
+- **Microsoft 365 OneDrive check** for worked-out addresses on catch-all M365
+  domains, opt-in (`LEAD_FINDER_M365_CHECK=on`).
+- **People on LinkedIn** in the lead drawer opens the LinkedIn finder on the
+  company.
+- Contacts also get `company_size` and `company_type`.
+
 ## Phase 12: company filters
 
 - **Clay-style company filters.** The lead finder's search has Company filters:

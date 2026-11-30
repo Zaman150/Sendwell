@@ -156,6 +156,12 @@ type LeadSite struct {
 	// FitScore is 0 to 100 against the workspace's ideal customer profile.
 	FitScore        *int   `json:"fit_score,omitempty"`
 	FitDisqualifier string `json:"fit_disqualifier,omitempty"`
+	// PhoneCheck is the main number parsed offline: valid, E.164, country, line type.
+	PhoneCheck *LeadPhoneCheck `json:"phone_check,omitempty"`
+	// Facebook and Instagram are the company's public business profiles, when
+	// the official APIs are configured.
+	Facebook  *LeadSocialProfile `json:"facebook,omitempty"`
+	Instagram *LeadSocialProfile `json:"instagram,omitempty"`
 	// Firmographics are the company facts the ideal customer profile filters on.
 	Firmographics *LeadFirmographics `json:"firmographics,omitempty"`
 	// EmailPattern is how the domain builds a person's address ("first.last"),
@@ -195,6 +201,31 @@ type LeadFirmographics struct {
 	// ICPMatch is how the company compares to the profile's company filters.
 	ICPMatch  LeadICPMatch `json:"icp_match,omitempty"`
 	ICPMisses []string     `json:"icp_misses,omitempty"`
+}
+
+// LeadPhoneCheck is a phone number parsed offline.
+type LeadPhoneCheck struct {
+	Number  string `json:"number"`
+	Valid   bool   `json:"valid"`
+	E164    string `json:"e164,omitempty"`
+	Country string `json:"country,omitempty"`
+	// LineType is mobile, fixed, fixed_or_mobile, voip, toll_free, premium, business or unknown.
+	LineType string `json:"line_type,omitempty"`
+}
+
+// LeadSocialProfile is what a business's public Facebook page or Instagram
+// business profile says about it.
+type LeadSocialProfile struct {
+	URL       string     `json:"url,omitempty"`
+	Name      string     `json:"name,omitempty"`
+	Category  string     `json:"category,omitempty"`
+	About     string     `json:"about,omitempty"`
+	Email     string     `json:"email,omitempty"`
+	Phone     string     `json:"phone,omitempty"`
+	Website   string     `json:"website,omitempty"`
+	Followers int        `json:"followers,omitempty"`
+	Posts     int        `json:"posts,omitempty"`
+	CheckedAt *time.Time `json:"checked_at,omitempty"`
 }
 
 // LeadICPMatch is a company against the profile's company filters.

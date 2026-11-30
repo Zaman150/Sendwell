@@ -38,7 +38,8 @@ import { ScoreBar } from "./badges";
 import { WebSearchOption, type WebSearchChoice } from "./LeadSelectionBar";
 import { unreadDetail, unreadReason } from "./unread";
 import { STATUS_LABEL, emailVerdict } from "./verdict";
-import { COMPANY_TYPE_LABEL, FIRMO_SOURCE_LABEL, rangeText } from "@/sendwell/leads/enrichments";
+import ChannelMark from "@/components/app/social/ChannelMark";
+import { COMPANY_TYPE_LABEL, FIRMO_SOURCE_LABEL, LINE_TYPE_LABEL, rangeText } from "@/sendwell/leads/enrichments";
 
 type Tab = "overview" | "people" | "website" | "notes";
 
@@ -66,6 +67,7 @@ export default function LeadDrawer({
     webSearch,
     onClose,
     onAddToContacts,
+    onFindOnLinkedIn,
 }: {
     id: string | null;
     config: LeadFinderConfig;
@@ -73,6 +75,8 @@ export default function LeadDrawer({
     webSearch?: WebSearchChoice;
     onClose: () => void;
     onAddToContacts: (id: string) => void;
+    // Opens the LinkedIn finder on this company's people; unset when LinkedIn search is off.
+    onFindOnLinkedIn?: (company: string) => void;
 }) {
     const lead = useLead(id);
     const [tab, setTab] = useState<Tab>("overview");
@@ -109,7 +113,7 @@ export default function LeadDrawer({
                             )}
                         </div>
                     ) : (
-                        <Body lead={lead.data} config={config} webSearch={webSearch} tab={tab} onTab={setTab} onClose={onClose} onAddToContacts={onAddToContacts} />
+                        <Body lead={lead.data} config={config} webSearch={webSearch} tab={tab} onTab={setTab} onClose={onClose} onAddToContacts={onAddToContacts} onFindOnLinkedIn={onFindOnLinkedIn} />
                     )}
                 </motion.aside>
             )}
@@ -125,6 +129,7 @@ function Body({
     onTab,
     onClose,
     onAddToContacts,
+    onFindOnLinkedIn,
 }: {
     lead: Lead;
     config: LeadFinderConfig;
@@ -133,6 +138,7 @@ function Body({
     onTab: (t: Tab) => void;
     onClose: () => void;
     onAddToContacts: (id: string) => void;
+    onFindOnLinkedIn?: (company: string) => void;
 }) {
     const update = useUpdateLead();
     const enrich = useEnrichLeads();
@@ -208,6 +214,17 @@ function Body({
                         {lead.enrichment_status === "queued" ? (lead.website ? "Reading website…" : "Looking for a website…") : lead.enriched_at ? "Read again" : "Find people and emails"}
                     </button>
                     {webSearch && <WebSearchOption choice={webSearch} side="bottom" />}
+                    {onFindOnLinkedIn && (
+                        <button
+                            type="button"
+                            onClick={() => onFindOnLinkedIn(lead.name)}
+                            title="Search LinkedIn for people at this company"
+                            className="h-7 px-2.5 rounded-md border border-slate-200 bg-white text-slate-700 text-[12px] font-medium inline-flex items-center gap-1.5 hover:border-slate-300 hover:text-slate-900"
+                        >
+                            <ChannelMark channel="linkedin" className="size-3.5" />
+                            People on LinkedIn
+                        </button>
+                    )}
                     {lead.contact_id ? (
                         <Link
                             to="/app/contacts"
@@ -456,6 +473,9 @@ function Overview({ lead, provider, onPeople }: { lead: Lead; provider: string; 
 
 function EmailSource({ email, provider }: { email: LeadEmail; provider: string }) {
     if (email.source === "website") return <span>From the website</span>;
+    if (email.source === "facebook") return <span>From the Facebook page</span>;
+    if (email.source === "instagram") return <span>From the Instagram bio</span>;
+    if (email.source === "harvester") return <span>From theHarvester</span>;
     if (email.source !== "search") return <span>From {provider}</span>;
     if (!email.url) return <span>Web search</span>;
     return (
@@ -654,6 +674,9 @@ function BuyingSignals({ site: s }: { site: Lead["site"] }) {
         s.legal_form ? `${s.legal_form}${s.kvk_number ? ` (KvK ${s.kvk_number})` : ""}` : "",
         s.tech && s.tech.length > 0 ? s.tech.slice(0, 6).join(", ") : "",
         ...firmoFacts(s.firmographics),
+        s.phone_check ? (s.phone_check.valid ? `${s.phone_check.e164} (${LINE_TYPE_LABEL[s.phone_check.line_type ?? "unknown"]})` : "phone number not valid") : "",
+        s.facebook ? `Facebook: ${s.facebook.followers ?? 0} followers${s.facebook.category ? `, ${s.facebook.category}` : ""}` : "",
+        s.instagram ? `Instagram: ${s.instagram.followers ?? 0} followers, ${s.instagram.posts ?? 0} posts` : "",
     ].filter(Boolean);
     if (s.fit_score == null && !s.buying_signals?.length && facts.length === 0 && !s.no_acquisition_url) return null;
     return (

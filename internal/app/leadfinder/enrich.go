@@ -226,6 +226,8 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		return s.search(sctx, run.OrganizationID, tools.searches, query, idem+key)
 	}
 	found := l.Site.FoundWebsite
+	// The business's Facebook page and Instagram profile may name a website, phone or address.
+	socialEmails := s.applySocialProfiles(lctx, l)
 	if l.Website == "" {
 		var searched []string
 		if len(tools.searches) > 0 && strings.TrimSpace(l.Name) != "" {
@@ -236,7 +238,8 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	}
 	if l.Website == "" {
 		l.EnrichmentStatus = models.LeadEnrichmentNoWebsite
-		s.finishEmails(lctx, run, l, nil)
+		applyPhoneCheck(l)
+		s.finishEmails(lctx, run, l, socialEmails)
 		return outcomeNoWebsite, 0, 0, save()
 	}
 	key := "lead_enrich:" + run.ID.String() + ":" + l.ID.String()
@@ -266,6 +269,10 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	if len(tools.searches) > 0 && len(res.Emails) == 0 && len(l.Emails) == 0 && domain != "" {
 		res.Emails = searchedEmails(search(`"@`+domain+`"`, ":emails"), domain)
 	}
+	// Then theHarvester's passive sources, when its container is configured.
+	if s.Harvester != nil && len(res.Emails) == 0 && len(l.Emails) == 0 && domain != "" {
+		res.Emails = s.Harvester.Emails(lctx, domain)
+	}
 	// What earlier runs learned about the domain's addresses outlives this read.
 	prev := l.Site
 	l.Site = res.Site
@@ -273,6 +280,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		l.Site.EmailPattern = prev.EmailPattern
 	}
 	l.Site.AcceptsAll = prev.AcceptsAll
+	l.Site.Facebook, l.Site.Instagram = prev.Facebook, prev.Instagram
 	l.Site.FoundWebsite = found
 	s.applyBuyingSignals(lctx, tools.crawler, l, res)
 	outcome := outcomeRead
@@ -301,7 +309,8 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	if l.Phone == "" && len(res.Site.Phones) > 0 {
 		l.Phone = res.Site.Phones[0]
 	}
-	s.finishEmails(lctx, run, l, res.Emails)
+	applyPhoneCheck(l)
+	s.finishEmails(lctx, run, l, append(res.Emails, socialEmails...))
 	people := 0
 	// A company the profile's company filters rule out costs no people search.
 	outside := l.Site.Firmographics != nil && l.Site.Firmographics.ICPMatch == models.LeadICPOutside

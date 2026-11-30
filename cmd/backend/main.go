@@ -2805,6 +2805,13 @@ func main() {
 				},
 				// Free and keyless; LEAD_FINDER_WIKIDATA=off turns it off.
 				Wikidata: leadfinder.NewWikidata(strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_WIKIDATA")), "off"), ""),
+				// Off unless set: Meta's official APIs for public business profiles.
+				Facebook:  leadfinder.NewFacebookPages(os.Getenv("META_PAGES_TOKEN")),
+				Instagram: leadfinder.NewInstagramBusiness(os.Getenv("INSTAGRAM_ACCESS_TOKEN"), os.Getenv("INSTAGRAM_BUSINESS_ACCOUNT_ID")),
+				// Off unless a theHarvester container is configured.
+				Harvester: leadfinder.NewHarvester(os.Getenv("LEAD_FINDER_HARVESTER_URL"), os.Getenv("LEAD_FINDER_HARVESTER_API_KEY")),
+				// Opt-in: confirms addresses on Microsoft 365 domains through OneDrive.
+				M365: leadfinder.NewM365Check(strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_M365_CHECK")), "on")),
 				// Off unless KVK_API_KEY is set (a paid KvK API).
 				KvK: leadfinder.NewKvK(os.Getenv("KVK_API_KEY")),
 				// Off unless META_AD_LIBRARY_TOKEN is set; official API only.

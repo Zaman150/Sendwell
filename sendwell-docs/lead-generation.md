@@ -93,7 +93,7 @@ of Clay: one row per company, data columns, and enrichment columns that fill
 cell by cell.
 
 - **Enrichment columns.** Website read, ICP match, Company size, Annual
-  revenue, Company type, Founded, Buying signals, Tech stack, Fit score,
+  revenue, Company type, Founded, Phone check, Social profiles, Buying signals, Tech stack, Fit score,
   Decision makers, Work email and Email verification. The company columns fill
   from the same website read. Each header shows how many
   of the loaded rows it has filled.
@@ -175,10 +175,11 @@ the first search starts it and **Load more** fetches the results once it is
 done. Web search results have no map position, so they are placed at the
 centre of the area you searched.
 
-**Not built: Common Crawl CDX.** The CDX index can list URLs under a domain
-pattern but cannot search by keyword, so finding, say, Dutch bakeries means
+**Not built: Common Crawl CDX as a search.** The CDX index lists captures in
+URL order and cannot search by keyword, so finding, say, Dutch bakeries means
 scanning every .nl capture, far too slow for a search. The Google Maps sidecar
-and web search cover the same need.
+and web search cover the same need. Common Crawl is still used per domain:
+theHarvester's `commoncrawl` source reads it when that container is set up.
 
 ## Decision makers and verification
 
@@ -198,10 +199,75 @@ officers are not available through the KvK APIs and are not fetched.
 
 ## Facebook and Instagram
 
-Off by default. With `META_AD_LIBRARY_TOKEN`, Sendwell asks Meta's official Ad
-Library API whether a company has ads live, at most one request a second. It
-never visits personal profiles or groups. Reading public business pages through
-the Graph API needs an approved Meta app, so it is not built.
+Everything here goes through Meta's official APIs, is off until configured, and
+asks at most once a second. It reads business pages and business profiles only:
+never personal profiles, group members or private data.
+
+- **Ads running.** With `META_AD_LIBRARY_TOKEN`, the Ad Library API says whether
+  a company has ads live.
+- **Facebook page.** With `META_PAGES_TOKEN` (a token from a Meta app with Page
+  Public Metadata Access), the company's public page gives its email, phone,
+  website, category and followers. A listing with no website but a Facebook
+  page gets its website from there, and the site is then read as usual.
+- **Instagram business profile.** With `INSTAGRAM_ACCESS_TOKEN` and
+  `INSTAGRAM_BUSINESS_ACCOUNT_ID` (your own Instagram business account),
+  Business Discovery returns the profile's bio, website, followers and post
+  count. An email in the bio is picked up. Personal accounts are not visible to
+  Business Discovery and are skipped.
+
+Pages and profiles are found from the links on the company's website or
+listing; Sendwell does not search Facebook or Instagram by name. The **Social
+profiles** column and the lead drawer show what was read, and addresses found
+there are labelled "Facebook" or "Instagram".
+
+Not built, on purpose: scraping Facebook or Instagram pages without an API (both
+forbid it in robots.txt and their terms), exporting group members, and Sherlock
+or Maigret username searches, which find individuals' personal accounts rather
+than businesses.
+
+## Phone check
+
+Every number a lead has is parsed offline with libphonenumber, the same rules
+PhoneInfoga's local scan uses, with no network call: valid or not, the number in
+international format (+31612345678), its country, and its line type (mobile,
+landline, VoIP, toll-free, premium). Mobile numbers are the ones WhatsApp can
+reach. The **Phone check** column shows it, and contacts get `phone_e164` and
+`phone_type` custom fields.
+
+## Email sources, in order
+
+The **Work email** waterfall tries, stopping at the first that answers:
+
+1. Addresses published on the website.
+2. The Facebook page and the Instagram bio, when configured.
+3. Each decision maker's address from the domain's pattern, checked by SMTP.
+4. Web search for "@domain" (SearXNG or the configured search).
+5. theHarvester, when `LEAD_FINDER_HARVESTER_URL` points at a theHarvester
+   container. Only its passive sources that need no key are used, and only
+   addresses under the company's own domain are kept.
+6. On Microsoft 365 domains, where the mail server accepts any address so SMTP
+   cannot tell, the OneDrive check (`LEAD_FINDER_M365_CHECK=on`, off by
+   default). A worked-out address whose OneDrive exists is marked verified. It
+   asks Microsoft's public SharePoint host, the way email-sleuth does; leave it
+   off if you would rather not.
+
+### Running theHarvester
+
+theHarvester is GPL-2.0, so it runs as its own unmodified container that
+Sendwell calls over HTTP. It publishes no prebuilt image: clone
+[laramies/theHarvester](https://github.com/laramies/theHarvester), create its
+API key file, and `docker compose up --build -d` as its README describes. Put
+the container on Sendwell's Docker network (or reach it on the host), then set
+`LEAD_FINDER_HARVESTER_URL` (its internal port is 8000) and
+`LEAD_FINDER_HARVESTER_API_KEY`. A run takes up to a minute, so it only runs for
+companies where nothing earlier found an address.
+
+## LinkedIn people at a company
+
+The lead drawer's **People on LinkedIn** opens the LinkedIn finder searching for
+that company's name, with your connected LinkedIn account and the filters
+LinkedIn offers (title, seniority, function). This is what StaffSpy does, through
+the account you connected rather than a scraper.
 
 ## Outbox and the pre-send check
 
@@ -253,3 +319,7 @@ email and the contact's audit trail read these.
 | `META_AD_LIBRARY_TOKEN` | Turns on the ads-running signal |
 | `KVK_API_KEY` | Turns on the KvK legal form, head count and start date |
 | `LEAD_FINDER_WIKIDATA` | `off` stops company facts being looked up on Wikidata |
+| `META_PAGES_TOKEN` | Turns on Facebook page reading (Graph API, Page Public Metadata Access) |
+| `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_BUSINESS_ACCOUNT_ID` | Turn on Instagram business profile reading (Business Discovery) |
+| `LEAD_FINDER_HARVESTER_URL`, `LEAD_FINDER_HARVESTER_API_KEY` | Turn on theHarvester in the email waterfall |
+| `LEAD_FINDER_M365_CHECK` | `on` turns on the Microsoft 365 OneDrive address check |

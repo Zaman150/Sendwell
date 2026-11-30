@@ -193,8 +193,8 @@ var (
 		{regexp.MustCompile(`\b(?:N\.V\.|PLC|plc|S\.A\.)(?:\W|$)`), models.CompanyTypePublic},
 		{regexp.MustCompile(`\b(?:B\.V\.|BV|GmbH|Ltd\.?|Limited|LLC|S\.r\.l\.|SARL|BVBA|Pty Ltd)(?:\W|$)`), models.CompanyTypePrivate},
 	}
-	// Words just before a head count that mean it is about someone else's company.
-	employeesNotOurs = []string{"with ", "met ", "mit ", "for ", "voor ", "für ", "tot ", "up to ", "bis ", "-", "–"}
+	// Just before a head count: it is about someone else's company ("companies with 50 employees", "10-500").
+	employeesNotOurs = regexp.MustCompile(`(?i)(?:(?:compan(?:y|ies)|bedrijven|bedrijf|organisaties|organi[sz]ations?|business(?:es)?|firms?|klanten|clients|customers|unternehmen|firmen|smes?|mkb'?s?)\s+(?:with|met|mit|van|of|tot|up to|bis)|\bfor|\bvoor|\bfür|\bup to|\btot|\bbis|[-–])\s*$`)
 )
 
 // Legal forms as the KvK names them.
@@ -255,8 +255,7 @@ func siteFirmographics(home string, pages []ReadPage, people int, year int) mode
 		text := p.Title + " " + p.Text
 		if f.EmployeesSource == "" {
 			for _, loc := range employeesText.FindAllStringSubmatchIndex(text, -1) {
-				before := strings.ToLower(text[max(loc[0]-12, 0):loc[0]])
-				if slices.ContainsFunc(employeesNotOurs, func(w string) bool { return strings.HasSuffix(strings.TrimRight(before, " "), strings.TrimSpace(w)) }) {
+				if employeesNotOurs.MatchString(text[max(loc[0]-40, 0):loc[0]]) {
 					continue
 				}
 				n := parseCount(text[loc[4]:loc[5]])

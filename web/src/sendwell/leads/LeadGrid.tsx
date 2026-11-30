@@ -33,6 +33,8 @@ import EnrichmentPanel from "./EnrichmentPanel";
 import {
     COMPANY_TYPE_LABEL,
     ENRICHMENTS,
+    LINE_TYPE_LABEL,
+    compactNumber,
     ENRICHMENT_BY_ID,
     FIRMO_SOURCE_LABEL,
     cellState,
@@ -73,6 +75,8 @@ const ENRICH_WIDTH: Record<EnrichmentId, number> = {
     revenue: 160,
     ctype: 150,
     founded: 110,
+    phone: 190,
+    social: 210,
     people: 200,
     email: 250,
     verify: 190,
@@ -629,6 +633,10 @@ function noneText(id: EnrichmentId, lead: Lead): string {
         case "ctype":
         case "founded":
             return "Not found";
+        case "phone":
+            return "No number";
+        case "social":
+            return Object.keys(lead.socials ?? {}).some((k) => k === "facebook" || k === "instagram") ? "Not read" : "No profiles";
         case "people":
             return lead.site.firmographics?.icp_match === "outside" ? "Outside your ICP" : "No one named";
         case "email":
@@ -717,6 +725,18 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
             const f = lead.site.firmographics!;
             return <Fact value={String(f.founded)} source={f.founded_source} />;
         }
+        case "phone": {
+            const p = lead.site.phone_check!;
+            if (!p.valid) return <span className="inline-flex h-5 items-center rounded bg-rose-50 px-1.5 text-[10.5px] font-medium text-rose-700">Not a valid number</span>;
+            return <Fact value={`${p.e164 ?? p.number} ${p.country ?? ""}`.trim()} source={LINE_TYPE_LABEL[p.line_type ?? "unknown"]} />;
+        }
+        case "social": {
+            const parts = [
+                lead.site.facebook && `Facebook ${compactNumber(lead.site.facebook.followers ?? 0)}`,
+                lead.site.instagram && `Instagram ${compactNumber(lead.site.instagram.followers ?? 0)}`,
+            ].filter(Boolean) as string[];
+            return <Chips items={parts} />;
+        }
         case "people":
             return (
                 <span className="truncate text-slate-700">
@@ -730,7 +750,8 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
             );
         case "email": {
             const e = primaryEmail(lead);
-            const via = e?.source === "search" ? "web search" : e?.source === "website" ? "website" : e?.source ? "listing" : undefined;
+            const VIA: Record<string, string> = { search: "web search", website: "website", facebook: "Facebook", instagram: "Instagram", harvester: "theHarvester" };
+            const via = e?.source ? (VIA[e.source] ?? "listing") : undefined;
             return (
                 <span className="inline-flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-slate-800">{lead.email}</span>

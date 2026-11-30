@@ -24,8 +24,9 @@ export type LeadArea =
 
 export interface LeadEmail {
     email: string;
-    // "website" when read off the site, "search" when a web search showed it on a page about the business, else the provider.
-    source: "website" | "search" | (string & {});
+    // "website" when read off the site, "search" when a web search showed it, "facebook" or "instagram" from a business profile,
+    // "harvester" from theHarvester's public sources, else the provider.
+    source: "website" | "search" | "facebook" | "instagram" | "harvester" | (string & {});
     url?: string;
     domain_match: boolean;
     status?: "valid" | "risky" | "invalid" | "unknown" | "suppressed" | "";
@@ -70,6 +71,32 @@ export interface LeadSite {
     fit_score?: number;
     fit_disqualifier?: string;
     firmographics?: LeadFirmographics;
+    // The main number parsed offline.
+    phone_check?: LeadPhoneCheck;
+    // Public business profiles, when Meta's APIs are configured.
+    facebook?: LeadSocialProfile;
+    instagram?: LeadSocialProfile;
+}
+
+export interface LeadPhoneCheck {
+    number: string;
+    valid: boolean;
+    e164?: string;
+    country?: string;
+    line_type?: "mobile" | "fixed" | "fixed_or_mobile" | "voip" | "toll_free" | "premium" | "business" | "unknown";
+}
+
+export interface LeadSocialProfile {
+    url?: string;
+    name?: string;
+    category?: string;
+    about?: string;
+    email?: string;
+    phone?: string;
+    website?: string;
+    followers?: number;
+    posts?: number;
+    checked_at?: string;
 }
 
 // Where a company fact came from: the KvK, Wikidata, the site, people named on it, or an estimate from head count.

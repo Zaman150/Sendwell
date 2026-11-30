@@ -135,6 +135,8 @@ function loadPrefs(): Prefs {
 
 export default function LeadFinderPage() {
     const [source, setSourceState] = useState<FinderSourceKind>(readSource);
+    // A company to search LinkedIn for, when opened from a lead.
+    const [seed, setSeed] = useState<string | undefined>();
     const linkedin = useSocialStatus();
     const setSource = useCallback((s: FinderSourceKind) => {
         setSourceState(s);
@@ -153,14 +155,25 @@ export default function LeadFinderPage() {
                     </div>
                 }
             >
-                <LinkedInFinder onExit={() => setSource("places")} />
+                <LinkedInFinder key={seed} seed={seed} onExit={() => setSource("places")} />
             </Suspense>
         );
     }
-    return <PlacesFinder onLinkedIn={linkedin.data?.available ? () => setSource("linkedin") : undefined} />;
+    return (
+        <PlacesFinder
+            onLinkedIn={
+                linkedin.data?.available
+                    ? (company?: string) => {
+                          setSeed(company);
+                          setSource("linkedin");
+                      }
+                    : undefined
+            }
+        />
+    );
 }
 
-function PlacesFinder({ onLinkedIn }: { onLinkedIn?: () => void }) {
+function PlacesFinder({ onLinkedIn }: { onLinkedIn?: (company?: string) => void }) {
     const config = useLeadFinderConfig();
     if (!config.data) {
         return (
@@ -176,7 +189,7 @@ function PlacesFinder({ onLinkedIn }: { onLinkedIn?: () => void }) {
     return <Finder config={config.data} onLinkedIn={onLinkedIn} />;
 }
 
-function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?: () => void }) {
+function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?: (company?: string) => void }) {
     const resolvedTheme = useAppStore((s) => s.resolvedTheme);
     const confirm = useConfirm();
     const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
@@ -508,7 +521,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             near={view && view.zoom >= 9 ? view.center : null}
                             provider={provider}
                             onProvider={pickProvider}
-                            onLinkedIn={onLinkedIn}
+                            onLinkedIn={onLinkedIn ? () => onLinkedIn() : undefined}
                             area={area}
                             onClearArea={() => {
                                 setArea(null);
@@ -727,6 +740,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                         webSearch={webSearchChoice}
                         onClose={() => setActiveId(null)}
                         onAddToContacts={(id) => setDialog({ kind: "contacts", selection: { lead_ids: [id] }, count: 1 })}
+                        onFindOnLinkedIn={onLinkedIn ? (company) => onLinkedIn(company) : undefined}
                     />
                 </div>
             </div>

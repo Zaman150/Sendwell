@@ -125,7 +125,7 @@ function useWidth(el: HTMLElement | null): number {
 const flatHits = (pages: SearchPage[] | undefined): FinderHit[] => pages?.flatMap((p) => p.data) ?? [];
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-export default function LinkedInFinder({ onExit }: { onExit: () => void }) {
+export default function LinkedInFinder({ onExit, seed }: { onExit: () => void; seed?: string }) {
     const status = useSocialStatus();
     const accounts = useSocialAccounts();
     const header = <FinderHeader onExit={onExit} />;
@@ -172,7 +172,7 @@ export default function LinkedInFinder({ onExit }: { onExit: () => void }) {
             </Shell>
         );
     }
-    return <FinderBody onExit={onExit} />;
+    return <FinderBody onExit={onExit} seed={seed} />;
 }
 
 function Shell({ header, children }: { header: ReactNode; children: ReactNode }) {
@@ -226,14 +226,18 @@ function FinderHeader({ onExit, actions }: { onExit: () => void; actions?: React
     );
 }
 
-function FinderBody({ onExit }: { onExit: () => void }) {
+function FinderBody({ onExit, seed }: { onExit: () => void; seed?: string }) {
     const qc = useQueryClient();
     const canWrite = usePermission("MANAGE_CONTACTS");
     const catalogs = useFinderCatalog();
     const rawAccounts = useSocialAccounts();
     const accounts = useMemo(() => toFinderAccounts(rawAccounts.data?.data), [rawAccounts.data]);
     const [prefs] = useState(readPrefs);
-    const [state, dispatch] = useReducer(finderReducer, undefined, () => initialState(accounts?.some((a) => a.sources.includes("sales_navigator_leads")) ? "sales_navigator_leads" : "classic_people"));
+    const [state, dispatch] = useReducer(finderReducer, undefined, () => ({
+        ...initialState(accounts?.some((a) => a.sources.includes("sales_navigator_leads")) ? "sales_navigator_leads" : "classic_people"),
+        // Opened from a lead: that company's people.
+        keywords: seed ?? "",
+    }));
     // A specific account id, AUTO_ACCOUNT, or "" before one resolves.
     const [accountId, setAccountId] = useState(prefs.accountId ?? "");
     const [selection, setSelection] = useState<Set<string>>(() => new Set());

@@ -2,7 +2,7 @@
 // feeds it, the waterfall of sources it tries in order, and how a cell is run.
 import type { Lead, LeadEmail, LeadEnrichRequest } from "@/lib/api/models/app/leads/Lead";
 
-export type EnrichmentId = "site" | "signals" | "tech" | "fit" | "icp" | "size" | "revenue" | "ctype" | "founded" | "people" | "email" | "verify";
+export type EnrichmentId = "site" | "signals" | "tech" | "fit" | "icp" | "size" | "revenue" | "ctype" | "founded" | "phone" | "social" | "people" | "email" | "verify";
 
 export interface Enrichment {
     id: EnrichmentId;
@@ -89,6 +89,22 @@ export const ENRICHMENTS: Enrichment[] = [
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
+        id: "phone",
+        label: "Phone check",
+        summary: "Whether the main number is valid, in international format, its country and whether it is a mobile (WhatsApp) or fixed line.",
+        needs: "A phone number",
+        steps: ["Offline number rules (libphonenumber), no network call"],
+        run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
+    },
+    {
+        id: "social",
+        label: "Social profiles",
+        summary: "The company's Facebook page and Instagram business profile: followers, category and any email, phone or website they publish.",
+        needs: "A Facebook or Instagram link, and Meta's APIs set up",
+        steps: ["Facebook Graph API (page public metadata)", "Instagram Business Discovery", "Email in the Instagram bio"],
+        run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
+    },
+    {
         id: "people",
         label: "Decision makers",
         summary: "Owners and managers named on the site, up to your people-per-company limit.",
@@ -101,7 +117,14 @@ export const ENRICHMENTS: Enrichment[] = [
         label: "Work email",
         summary: "The best address to write to, tried source by source until one answers.",
         needs: "Website read",
-        steps: ["Published on the website", "The company's address pattern applied to each person", "Web search (SearXNG or the configured search)"],
+        steps: [
+            "Published on the website",
+            "Facebook page or Instagram bio",
+            "The company's address pattern applied to each person",
+            "Web search (SearXNG or the configured search)",
+            "theHarvester's public sources, when its container is set up",
+            "Microsoft 365 OneDrive check for catch-all domains, when switched on",
+        ],
         run: (webSearch) => ({ people: true, verify: false, web_search: webSearch }),
     },
     {
@@ -158,6 +181,10 @@ export function cellState(id: EnrichmentId, l: Lead): CellState {
             return l.site.firmographics?.company_type ? "done" : "none";
         case "founded":
             return l.site.firmographics?.founded ? "done" : "none";
+        case "phone":
+            return l.site.phone_check ? "done" : "none";
+        case "social":
+            return l.site.facebook || l.site.instagram ? "done" : "none";
         case "people":
             return l.people_count > 0 ? "done" : "none";
         case "email":
@@ -193,6 +220,17 @@ const SIGNAL_LABEL: Record<string, string> = {
 export function signalLabel(s: string): string {
     return SIGNAL_LABEL[s] ?? s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
+
+export const LINE_TYPE_LABEL: Record<string, string> = {
+    mobile: "Mobile",
+    fixed: "Landline",
+    fixed_or_mobile: "Landline or mobile",
+    voip: "VoIP",
+    toll_free: "Toll-free",
+    premium: "Premium rate",
+    business: "Business number",
+    unknown: "Unknown type",
+};
 
 export const COMPANY_TYPE_LABEL: Record<string, string> = {
     private: "Privately held",

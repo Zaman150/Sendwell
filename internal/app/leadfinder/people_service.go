@@ -196,6 +196,11 @@ func (f *addressFinder) find(ctx context.Context, p *models.LeadPerson) bool {
 		return true
 	}
 	if f.acceptsAll || f.blind || !f.verify {
+		// SMTP cannot tell on this domain; a Microsoft 365 OneDrive can.
+		if c, ok := f.s.M365.Confirm(ctx, f.domain, list); ok {
+			p.Email, p.EmailSource, p.EmailStatus, p.EmailConfidence = c, models.LeadEmailPattern, string(emailverify.StatusValid), confPatternValid
+			return true
+		}
 		return guessed(list[0])
 	}
 	for _, c := range list {
@@ -217,6 +222,10 @@ func (f *addressFinder) find(ctx context.Context, p *models.LeadPerson) bool {
 			p.Email, p.EmailSource, p.EmailStatus, p.EmailConfidence = "", models.LeadEmailNone, "", 0
 			return false
 		case f.acceptsAll || f.blind:
+			if c, ok := f.s.M365.Confirm(ctx, f.domain, list); ok {
+				p.Email, p.EmailSource, p.EmailStatus, p.EmailConfidence = c, models.LeadEmailPattern, string(emailverify.StatusValid), confPatternValid
+				return true
+			}
 			return guessed(list[0])
 		}
 		// Rejected: the next shape may be the one.

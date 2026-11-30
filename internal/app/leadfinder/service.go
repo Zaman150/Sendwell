@@ -102,6 +102,14 @@ type Deps struct {
 	CompanyFilter CompanyFilterSource
 	// Wikidata reads company facts by website. Optional.
 	Wikidata *Wikidata
+	// Facebook and Instagram read public business profiles through Meta's
+	// official APIs. Optional; off unless configured.
+	Facebook  *FacebookPages
+	Instagram *InstagramBusiness
+	// Harvester is a theHarvester container for addresses under a domain. Optional.
+	Harvester *Harvester
+	// M365 confirms addresses on Microsoft 365 domains through OneDrive. Optional, opt-in.
+	M365 *M365Check
 }
 
 // Service finds, enriches, exports and imports leads.

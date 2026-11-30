@@ -195,6 +195,30 @@ func init() {
 	}{
 		{"legal_form", func(l *models.Lead) string { return l.Site.LegalForm }},
 		{"kvk_number", func(l *models.Lead) string { return l.Site.KvKNumber }},
+		{"phone_e164", func(l *models.Lead) string {
+			if l.Site.PhoneCheck == nil || !l.Site.PhoneCheck.Valid {
+				return ""
+			}
+			return l.Site.PhoneCheck.E164
+		}},
+		{"phone_type", func(l *models.Lead) string {
+			if l.Site.PhoneCheck == nil || !l.Site.PhoneCheck.Valid {
+				return ""
+			}
+			return l.Site.PhoneCheck.LineType
+		}},
+		{"company_size", func(l *models.Lead) string {
+			if f := l.Site.Firmographics; f != nil && f.EmployeesSource != "" {
+				return rangeLabel(int64(f.EmployeesMin), int64(f.EmployeesMax), "")
+			}
+			return ""
+		}},
+		{"company_type", func(l *models.Lead) string {
+			if f := l.Site.Firmographics; f != nil {
+				return f.CompanyType
+			}
+			return ""
+		}},
 	} {
 		value := f.value
 		leadColumns = append(leadColumns, leadCol{models.ContactImportTargetCustom, f.key, value})
