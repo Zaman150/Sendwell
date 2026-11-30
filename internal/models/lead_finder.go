@@ -31,7 +31,18 @@ const LeadProviderSearXNG LeadProvider = "searxng"
 // LeadProviderJobs is companies that are hiring, through a JobSpy container.
 const LeadProviderJobs LeadProvider = "jobs"
 
-var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper, LeadProviderGMapsSidecar, LeadProviderSearXNG, LeadProviderJobs}
+// Sources that search without a location (Sendwell).
+const (
+	// LeadProviderDirectory is the company directory imported on this instance.
+	LeadProviderDirectory LeadProvider = "directory"
+	// LeadProviderGLEIF is the Global LEI index of legal entities.
+	LeadProviderGLEIF LeadProvider = "gleif"
+	// LeadProviderWikidata is companies on Wikidata by industry.
+	LeadProviderWikidata LeadProvider = "wikidata"
+)
+
+var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper, LeadProviderGMapsSidecar, LeadProviderSearXNG, LeadProviderJobs,
+	LeadProviderDirectory, LeadProviderGLEIF, LeadProviderWikidata}
 
 // Valid reports whether the value is one the database accepts.
 func (p LeadProvider) Valid() bool {
@@ -387,15 +398,17 @@ type LeadSearch struct {
 	Query           string       `json:"query"`
 	Category        string       `json:"category"`
 	LocationLabel   string       `json:"location_label"`
-	Area            LeadArea     `json:"area"`
-	Saved           bool         `json:"saved"`
-	ResultCount     int          `json:"result_count"`
-	PagesFetched    int          `json:"pages_fetched"`
-	HasMore         bool         `json:"has_more"`
-	NextCursor      string       `json:"-"`
-	LastRunAt       time.Time    `json:"last_run_at"`
-	CreatedAt       time.Time    `json:"created_at"`
-	UpdatedAt       time.Time    `json:"updated_at"`
+	// Country is an ISO code a location-free search is limited to; empty is everywhere.
+	Country      string    `json:"country"`
+	Area         LeadArea  `json:"area"`
+	Saved        bool      `json:"saved"`
+	ResultCount  int       `json:"result_count"`
+	PagesFetched int       `json:"pages_fetched"`
+	HasMore      bool      `json:"has_more"`
+	NextCursor   string    `json:"-"`
+	LastRunAt    time.Time `json:"last_run_at"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 // LeadEnrichmentRun is one background pass reading leads' websites.

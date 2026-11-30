@@ -30,6 +30,8 @@ files and its Dockerfiles; this table covers what Sendwell changed.
 | Rspamd | Apache-2.0 | Optional sidecar | OK |
 | SearXNG | AGPL-3.0 | Optional sidecar, unmodified, over HTTP | OK under the rule |
 | jobspy-api (`rainmanjam/jobspy-api`, wrapping JobSpy) | MIT | Optional container, over HTTP | OK |
+| People Data Labs free company dataset | PDL's terms ("may be used for any purpose"; Kaggle mirrors list CC0) | Optional data an operator downloads and loads with `warmblyctl companies import`; not shipped | Check PDL's current terms before loading |
+| GLEIF LEI data | CC0 | Queried over GLEIF's public API, no key | OK |
 | theHarvester | GPL-2.0 | Optional container you build from its repo, unmodified, over HTTP | OK under the rule |
 | gosom/google-maps-scraper | MIT | Optional sidecar | Licence OK; scraping Google Maps may break Google's terms |
 | n8n | Sustainable Use License | Not shipped; the flows are examples you import | Not a dependency |

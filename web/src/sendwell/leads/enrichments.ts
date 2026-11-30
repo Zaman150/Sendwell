@@ -248,6 +248,7 @@ export const FIRMO_SOURCE_LABEL: Record<string, string> = {
     website: "website",
     team_page: "named on site",
     estimate: "estimate",
+    dataset: "company database",
 };
 
 // compactNumber writes 1200 as 1.2K and 3500000 as 3.5M.

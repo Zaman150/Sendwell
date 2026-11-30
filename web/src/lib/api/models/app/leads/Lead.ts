@@ -1,6 +1,6 @@
 // The lead finder: businesses found on a map, enriched from their websites.
 
-export type LeadProvider = "osm" | "google_places" | "foursquare" | "outscraper" | "gmaps_sidecar" | "searxng" | "jobs";
+export type LeadProvider = "osm" | "google_places" | "foursquare" | "outscraper" | "gmaps_sidecar" | "searxng" | "jobs" | "directory" | "gleif" | "wikidata";
 export type LeadStatus = "new" | "saved" | "contacted" | "dismissed";
 export type LeadEnrichmentStatus = "none" | "queued" | "done" | "no_website" | "failed";
 export type LeadSort = "recent" | "score" | "rating" | "reviews" | "name";
@@ -231,6 +231,8 @@ export interface LeadSearch {
     query: string;
     category: string;
     location_label: string;
+    // ISO code a search without a location was limited to; empty is everywhere.
+    country?: string;
     area: LeadArea;
     saved: boolean;
     result_count: number;
@@ -291,6 +293,13 @@ export interface LeadProviderInfo {
     cost_usd: number;
     fields: string[];
     integration?: string;
+    // Searches without a place: by words and an optional country.
+    location_free?: boolean;
+}
+
+export interface LeadCountry {
+    code: string;
+    name: string;
 }
 
 export interface LeadCategory {
@@ -318,6 +327,8 @@ export interface LeadFinderConfig {
     map: { style_light: string; style_dark: string };
     web_reader: LeadWebFallback;
     web_search: LeadWebFallback;
+    // What a search without a location can be limited to.
+    countries?: LeadCountry[];
 }
 
 // One way past a site that turns the finder away.
@@ -343,6 +354,8 @@ export interface LeadSearchRequest {
     query?: string;
     category?: string;
     location_label?: string;
+    // Searches without a location: one country, or everywhere when empty.
+    country?: string;
     area?: LeadArea;
     save?: boolean;
     name?: string;

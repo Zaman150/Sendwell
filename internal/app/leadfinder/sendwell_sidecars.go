@@ -236,6 +236,12 @@ func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 		page, _ = strconv.Atoi(q.Cursor)
 		page = max(page, 1)
 	}
+	// The place or country narrows the words, since a web search has no area.
+	if where := strings.TrimSpace(strings.Split(q.Location, ",")[0]); where != "" {
+		text += " " + where
+	} else if q.Country != "" {
+		text += " " + CountryName(q.Country)
+	}
 	v := url.Values{"q": {text}, "format": {"json"}, "pageno": {strconv.Itoa(page)}, "language": {firstNonEmpty(q.Language, "nl")}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.BaseURL+"/search?"+v.Encode(), nil)
 	if err != nil {
@@ -290,7 +296,12 @@ func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 }
 
 func isSidecar(id models.LeadProvider) bool {
-	return id == models.LeadProviderGMapsSidecar || id == models.LeadProviderSearXNG || id == models.LeadProviderJobs
+	switch id {
+	case models.LeadProviderGMapsSidecar, models.LeadProviderSearXNG, models.LeadProviderJobs,
+		models.LeadProviderDirectory, models.LeadProviderGLEIF, models.LeadProviderWikidata:
+		return true
+	}
+	return false
 }
 
 // sidecar is the configured sidecar provider for id, nil when it is not set up.
@@ -307,6 +318,18 @@ func (s *Service) sidecar(id models.LeadProvider) Provider {
 	case models.LeadProviderSearXNG:
 		if s.Config.SearXNGURL != "" {
 			return NewSearXNGSidecar(s.Config.SearXNGURL)
+		}
+	case models.LeadProviderDirectory:
+		if s.directoryReady() {
+			return DirectorySource{Dir: s.Directory}
+		}
+	case models.LeadProviderGLEIF:
+		if !s.GLEIFOff {
+			return GLEIFSource{Base: GLEIFBase, Client: providerHTTP}
+		}
+	case models.LeadProviderWikidata:
+		if s.Wikidata != nil {
+			return WikidataSource{W: s.Wikidata}
 		}
 	case models.LeadProviderJobs:
 		if s.Config.JobsURL != "" {

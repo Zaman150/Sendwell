@@ -1,27 +1,23 @@
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import {
     CheckIcon,
     ChevronDownIcon,
     CircleIcon,
-    DatabaseIcon,
     Loader2Icon,
-    LockIcon,
     PentagonIcon,
     SearchIcon,
     SquareIcon,
     XIcon,
 } from "lucide-react";
-import { PopoverMenu, PopoverMenuContent, PopoverMenuItem, PopoverMenuLabel, PopoverMenuSeparator, PopoverMenuTrigger } from "@/components/ui/popover-menu";
-import type { GeocodeResult, LatLng, LeadArea, LeadCategory, LeadFinderConfig, LeadProvider } from "@/lib/api/models/app/leads/Lead";
+import { PopoverMenu, PopoverMenuContent, PopoverMenuItem, PopoverMenuLabel, PopoverMenuTrigger } from "@/components/ui/popover-menu";
+import type { GeocodeResult, LatLng, LeadArea, LeadCategory, LeadCountry, LeadFinderConfig } from "@/lib/api/models/app/leads/Lead";
+import { Toggle } from "@/components/app/campaigns/preferences/components/CampaignPreferenceBoolBox";
 import { cn } from "@/lib/utils";
 import LocationSearch from "./LocationSearch";
-import SourceLogo from "./SourceLogo";
 import ChannelMark from "@/components/app/social/ChannelMark";
 import { describeArea } from "./geo";
 import type { MapTool } from "./LeadMap";
-import { fmtUsdCost } from "@/lib/money";
 
 // Shown as one-tap chips; the rest live in the full list.
 const QUICK = ["restaurant", "dentist", "gym", "hair_salon", "plumber", "real_estate", "lawyer", "cafe", "car_repair", "hotel"];
@@ -36,9 +32,12 @@ export default function SearchPanel({
     onLocation,
     onPlace,
     near,
-    provider,
-    onProvider,
     onLinkedIn,
+    countries = [],
+    country = "",
+    onCountry,
+    hiring = false,
+    onHiring,
     area,
     onClearArea,
     onTool,
@@ -61,8 +60,13 @@ export default function SearchPanel({
     onLocation: (v: string) => void;
     onPlace: (r: GeocodeResult) => void;
     near: LatLng | null;
-    provider: LeadProvider;
-    onProvider: (p: LeadProvider) => void;
+    // A search without a location can be limited to one country.
+    countries?: LeadCountry[];
+    country?: string;
+    onCountry?: (code: string) => void;
+    // Companies with open jobs instead of places; unset when the job search is not set up.
+    hiring?: boolean;
+    onHiring?: (on: boolean) => void;
     // Set when LinkedIn search is on: switches the page to the LinkedIn finder.
     onLinkedIn?: () => void;
     area: LeadArea | null;
@@ -83,14 +87,13 @@ export default function SearchPanel({
     // The search button is pinned below the panel (SearchAction) instead of inside it.
     actionPinned?: boolean;
 }) {
-    const current = config.providers.find((p) => p.id === provider);
     const picked = config.categories.find((c) => c.id === category);
     const quick = QUICK.map((id) => config.categories.find((c) => c.id === id)).filter(Boolean) as LeadCategory[];
 
     return (
         <div className="space-y-3.5">
             <div>
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">{provider === "jobs" ? "Hiring for" : "Type of company"}</div>
+                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">{hiring ? "Hiring for" : "Type of company"}</div>
                 <div className="relative">
                     <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
                     <input
@@ -101,7 +104,7 @@ export default function SearchPanel({
                         onKeyDown={(e) => e.key === "Enter" && !searching && onSearch()}
                         maxLength={120}
                         placeholder={
-                            provider === "jobs" ? "Job title or skill they hire for, e.g. marketing manager" : picked ? `${picked.label}, optionally named…` : "Business type or name, e.g. vegan bakery"
+                            hiring ? "Job title or skill they hire for, e.g. marketing manager" : picked ? `${picked.label}, optionally named…` : "Business type or name, e.g. vegan bakery"
                         }
                         aria-label="What to look for"
                         className={cn(
@@ -127,12 +130,27 @@ export default function SearchPanel({
                     ))}
                     <CategoryMenu categories={config.categories} value={category} onChange={onCategory} />
                 </div>
+                {onHiring && (
+                    <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-2.5 py-2">
+                        <span>
+                            <span className="block text-[12px] font-medium text-slate-800">Only companies that are hiring</span>
+                            <span className="block text-[11px] leading-snug text-slate-500">Finds companies with open jobs for what you type, from job boards.</span>
+                        </span>
+                        <Toggle value={hiring} onChange={onHiring} ariaLabel="Only companies that are hiring" />
+                    </div>
+                )}
             </div>
 
             <div>
                 <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Location</div>
                 <LocationSearch id="lead-search-location" invalid={nudge === "location"} value={location} onChange={onLocation} near={near} onPick={onPlace} />
                 <Nudge show={nudge === "location"} text={blockedReason} />
+                {!places.length && !area && countries.length > 0 && onCountry && (
+                    <div className="mt-2 flex items-center gap-2">
+                        <span className="shrink-0 text-[11.5px] text-slate-500">No place? Search</span>
+                        <CountryMenu countries={countries} value={country} onChange={onCountry} />
+                    </div>
+                )}
                 {places.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">
                         {places.map((p) => (
@@ -178,83 +196,24 @@ export default function SearchPanel({
                     </div>
                 ) : (
                     !places.length &&
-                    nudge !== "location" && <p className="mt-1.5 text-[11px] text-slate-400">Add one or more cities, towns or regions, or type one and search.</p>
+                    nudge !== "location" && (
+                        <p className="mt-1.5 text-[11px] text-slate-400">Optional. Add cities, towns or regions to search local businesses, or leave it empty to search companies anywhere.</p>
+                    )
                 )}
             </div>
 
             {targets}
 
-            <div>
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Source</div>
-                <PopoverMenu>
-                    <PopoverMenuTrigger asChild>
-                        <button
-                            type="button"
-                            className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-left inline-flex items-center gap-2 text-[12.5px] text-slate-800 hover:border-slate-300"
-                        >
-                            {current ? <SourceLogo provider={current.id} name={current.name} /> : <DatabaseIcon className="size-3.5 text-slate-400" />}
-                            <span className="truncate">{current?.name ?? "Pick a source"}</span>
-                            {current && current.key_source !== "none" && (
-                                <span className="rounded bg-slate-100 px-1 text-[10px] text-slate-500">{current.key_source === "workspace" ? "your key" : "included"}</span>
-                            )}
-                            <ChevronDownIcon className="ml-auto size-3.5 text-slate-400" />
-                        </button>
-                    </PopoverMenuTrigger>
-                    <PopoverMenuContent minWidth={300} matchTriggerWidth>
-                        <PopoverMenuLabel>Where businesses come from</PopoverMenuLabel>
-                        {config.providers.map((p) => (
-                            <PopoverMenuItem
-                                key={p.id}
-                                disabled={!p.available}
-                                selected={p.id === provider}
-                                onSelect={() => onProvider(p.id)}
-                                icon={<SourceLogo provider={p.id} name={p.name} size={7} />}
-                                trailing={p.id === provider ? <CheckIcon className="size-3.5 text-sky-600" /> : !p.available ? <LockIcon className="size-3 text-slate-400" /> : undefined}
-                                description={
-                                    !p.available
-                                        ? "Connect a key under Integrations"
-                                        : p.cost_usd > 0
-                                          ? `${fmtUsdCost(p.cost_usd)} a page of ${p.page_size}`
-                                          : p.key_source === "workspace"
-                                            ? "Billed to your own account"
-                                            : "Free, no key needed"
-                                }
-                            >
-                                {p.name}
-                            </PopoverMenuItem>
-                        ))}
-                        {onLinkedIn && (
-                            <>
-                                <PopoverMenuSeparator />
-                                <PopoverMenuLabel>People</PopoverMenuLabel>
-                                <PopoverMenuItem icon={<ChannelMark channel="linkedin" className="size-3.5" />} onSelect={onLinkedIn} description="Search LinkedIn, Sales Navigator or Recruiter with a connected account">
-                                    LinkedIn
-                                </PopoverMenuItem>
-                            </>
-                        )}
-                        <PopoverMenuSeparator />
-                        <div className="px-2.5 py-1.5">
-                            <Link to="/app/integrations/$" params={{ _splat: "category/data" }} className="text-[11.5px] text-sky-700 hover:underline">
-                                Connect Google Places, Foursquare or Outscraper
-                            </Link>
-                        </div>
-                    </PopoverMenuContent>
-                </PopoverMenu>
-                <AnimatePresence mode="wait" initial={false}>
-                    {current && (
-                        <motion.p
-                            key={current.id}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.14 }}
-                            className="mt-1.5 text-[11px] leading-relaxed text-slate-400"
-                        >
-                            {current.description}
-                        </motion.p>
-                    )}
-                </AnimatePresence>
-            </div>
+            {onLinkedIn && (
+                <button
+                    type="button"
+                    onClick={onLinkedIn}
+                    className="w-full rounded-lg border border-dashed border-slate-200 px-2.5 py-2 text-left inline-flex items-center gap-2 text-[12px] text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                >
+                    <ChannelMark channel="linkedin" className="size-3.5" />
+                    Search people on LinkedIn instead
+                </button>
+            )}
 
             {!actionPinned && (
                 <SearchAction searching={searching} onSearch={onSearch} blockedReason={blockedReason} area={!!area} places={places.length} mapShown={mapShown} />
@@ -345,6 +304,49 @@ export function SearchAction({
                 {blockedReason ?? summary ?? "\u00a0"}
             </p>
         </div>
+    );
+}
+
+function CountryMenu({ countries, value, onChange }: { countries: LeadCountry[]; value: string; onChange: (code: string) => void }) {
+    const [q, setQ] = useState("");
+    const current = countries.find((c) => c.code === value);
+    const list = countries.filter((c) => !q || c.name.toLowerCase().includes(q.trim().toLowerCase()));
+    return (
+        <PopoverMenu onOpenChange={(o) => !o && setQ("")}>
+            <PopoverMenuTrigger asChild>
+                <button
+                    type="button"
+                    className="h-7 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 text-left inline-flex items-center gap-1.5 text-[12px] text-slate-800 hover:border-slate-300"
+                >
+                    <span className="truncate">{current ? current.name : "Every country"}</span>
+                    <ChevronDownIcon className="ml-auto size-3.5 shrink-0 text-slate-400" />
+                </button>
+            </PopoverMenuTrigger>
+            <PopoverMenuContent minWidth={240} role="dialog" aria-label="Country">
+                <div className="p-1.5 border-b border-slate-100">
+                    <input
+                        autoFocus
+                        value={q}
+                        onChange={(e) => setQ(e.target.value)}
+                        placeholder="Search countries…"
+                        className="h-7 w-full rounded border border-slate-200 px-2 text-[12px] outline-none focus:border-sky-400"
+                    />
+                </div>
+                <div className="max-h-[280px] overflow-y-auto py-1">
+                    {!q && (
+                        <PopoverMenuItem onSelect={() => onChange("")} trailing={!value ? <CheckIcon className="size-3.5 text-sky-600" /> : undefined}>
+                            Every country
+                        </PopoverMenuItem>
+                    )}
+                    {list.map((c) => (
+                        <PopoverMenuItem key={c.code} onSelect={() => onChange(c.code)} trailing={c.code === value ? <CheckIcon className="size-3.5 text-sky-600" /> : undefined}>
+                            {c.name}
+                        </PopoverMenuItem>
+                    ))}
+                    {list.length === 0 && <div className="px-3 py-4 text-center text-[11.5px] text-slate-400">No country matches</div>}
+                </div>
+            </PopoverMenuContent>
+        </PopoverMenu>
     );
 }
 

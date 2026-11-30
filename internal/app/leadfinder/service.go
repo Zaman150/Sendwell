@@ -117,6 +117,10 @@ type Deps struct {
 	Harvester *Harvester
 	// M365 confirms addresses on Microsoft 365 domains through OneDrive. Optional, opt-in.
 	M365 *M365Check
+	// Directory is the company directory imported on this instance. Optional.
+	Directory CompanyDirectory
+	// GLEIFOff turns the GLEIF source off.
+	GLEIFOff bool
 	// AI answers the workspace's AI columns. Optional; AI columns are off without it.
 	AI        generation.Provider
 	AICredits AICredits
@@ -131,6 +135,7 @@ type Service struct {
 	osm      Provider
 	// newProvider builds a keyed provider; tests replace it.
 	newProvider func(id models.LeadProvider, key string) Provider
+	dirAvail    directoryAvailability
 }
 
 // NewService builds the lead finder.
@@ -297,6 +302,8 @@ type FinderConfig struct {
 	WebReader WebFallback `json:"web_reader"`
 	// WebSearch is how a missing site, or a blocked site's addresses, are searched for.
 	WebSearch WebFallback `json:"web_search"`
+	// Countries are what a search without a location can be limited to.
+	Countries []Country `json:"countries"`
 }
 
 // WebFallback is one way past a site that turns the finder away.
@@ -336,6 +343,7 @@ func (s *Service) FinderConfig(ctx context.Context, orgID uuid.UUID) *FinderConf
 		info := providerMeta[id]
 		info.ID = id
 		info.KeySource = "none"
+		info.LocationFree = locationFree(id)
 		if isSidecar(id) {
 			info.Available = s.sidecar(id) != nil
 		} else if id == models.LeadProviderOSM {
@@ -354,6 +362,7 @@ func (s *Service) FinderConfig(ctx context.Context, orgID uuid.UUID) *FinderConf
 		out.Providers = append(out.Providers, info)
 	}
 	out.DefaultProvider = string(defaultProvider(out.Providers))
+	out.Countries = Countries()
 	out.WebReader, out.WebSearch = s.fallbacks(ctx, orgID)
 	out.Map = MapConfig{StyleLight: s.Config.MapStyleLight, StyleDark: s.Config.MapStyleDark}
 	if out.Map.StyleLight == "" {
@@ -397,10 +406,12 @@ type SearchRequest struct {
 	Query         string              `json:"query"`
 	Category      string              `json:"category"`
 	LocationLabel string              `json:"location_label"`
-	Area          models.LeadArea     `json:"area"`
-	Save          bool                `json:"save"`
-	Name          string              `json:"name"`
-	Language      string              `json:"language"`
+	// Country limits a location-free search to one country (ISO code or name).
+	Country  string          `json:"country"`
+	Area     models.LeadArea `json:"area"`
+	Save     bool            `json:"save"`
+	Name     string          `json:"name"`
+	Language string          `json:"language"`
 }
 
 // SearchResult is one page of a search.
@@ -461,6 +472,7 @@ func (s *Service) Search(ctx context.Context, orgID, userID uuid.UUID, req Searc
 	page, err := provider.Search(pctx, Query{
 		Text: search.Query, Category: category, Area: search.Area, Cursor: search.NextCursor,
 		Limit: providerMeta[search.Provider].PageSize, Language: req.Language, Location: search.LocationLabel,
+		Country: search.Country, Companies: s.companyFilter(ctx, orgID),
 	})
 	refund := func() {
 		if chargeKey == "" {
@@ -532,13 +544,27 @@ func (s *Service) newSearch(orgID, userID uuid.UUID, req SearchRequest) (*models
 	if req.Query == "" && req.Category == "" {
 		return nil, errx.NewWithIdentifier(errx.BadRequest, "lead_search_empty", "Pick a category or type what to look for")
 	}
+	country := ""
+	if c := strings.TrimSpace(req.Country); c != "" {
+		if country = CountryCode(c); country == "" {
+			return nil, errx.NewWithIdentifier(errx.BadRequest, "lead_search_country", "unknown country")
+		}
+	}
+	// A source that needs no place searches the whole world, or one country.
+	if locationFree(req.Provider) && req.Area.Kind == "" && req.Area.Bounds == (models.LeadBounds{}) {
+		req.Area = WorldArea
+	}
 	area, err := NormalizeArea(req.Area)
 	if err != nil {
 		return nil, errx.NewWithIdentifier(errx.BadRequest, "lead_search_area", err.Error())
 	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
-		name = searchName(req.Query, req.Category, req.LocationLabel)
+		where := req.LocationLabel
+		if where == "" && country != "" {
+			where = CountryName(country)
+		}
+		name = searchName(req.Query, req.Category, where)
 	}
 	uid := userID
 	return &models.LeadSearch{
@@ -550,6 +576,7 @@ func (s *Service) newSearch(orgID, userID uuid.UUID, req SearchRequest) (*models
 		Query:           req.Query,
 		Category:        req.Category,
 		LocationLabel:   truncate(strings.TrimSpace(req.LocationLabel), 200),
+		Country:         country,
 		Area:            area,
 		Saved:           req.Save,
 	}, nil

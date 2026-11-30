@@ -50,6 +50,8 @@ for. Prefer parsing that over reasoning from the prose.
 | See what the database is busy with: connections by service, costliest queries, largest tables | `warmblyctl db load [--limit N] [--json]` |
 | Move secrets onto a new primary key | `warmblyctl keys reseal` (dry run), then `keys reseal --apply` |
 | Mint replacement keys and tokens | `warmblyctl keys generate [NAME...]` |
+| Load the company directory lead searches without a location read (an open dataset such as People Data Labs' free company dataset; CSV, pipe-separated or JSON lines, optionally .gz) | `warmblyctl companies import --file /data/blobs/companies.csv.gz [--country NL] [--source pdl]` |
+| See what the company directory holds | `warmblyctl companies status` |
 
 ## Mechanics that bite
 

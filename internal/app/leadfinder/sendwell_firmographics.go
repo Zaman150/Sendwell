@@ -26,6 +26,7 @@ const (
 	firmoWebsite  = "website"
 	firmoTeamPage = "team_page"
 	firmoEstimate = "estimate"
+	firmoDataset  = "dataset"
 )
 
 // CompanyFilterSource is the workspace's company filters and the title words
@@ -359,6 +360,9 @@ func (s *Service) applyFirmographics(ctx context.Context, l *models.Lead, res *C
 		}
 		mergeFirmographics(f, k)
 	}
+	if d, ok := s.directoryFacts(ctx, l); ok {
+		mergeFirmographics(f, d)
+	}
 	if s.Wikidata != nil && l.Domain != "" {
 		if w, ok := s.Wikidata.Company(ctx, l.Domain); ok {
 			mergeFirmographics(f, w)
@@ -498,6 +502,15 @@ func excludedTitle(p models.LeadPerson, words []string) bool {
 		}
 	}
 	return false
+}
+
+// companyFilter is the workspace's company filters, for sources that filter by them.
+func (s *Service) companyFilter(ctx context.Context, orgID uuid.UUID) models.ICPCompanyFilter {
+	if s == nil || s.CompanyFilter == nil {
+		return models.ICPCompanyFilter{}
+	}
+	f, _ := s.CompanyFilter(ctx, orgID)
+	return f
 }
 
 // excludeTitles is the workspace's ruled-out title words, if any.

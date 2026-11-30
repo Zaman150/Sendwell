@@ -11,6 +11,9 @@ const GLYPH: Record<LeadProvider, string> = {
     gmaps_sidecar: "google_places",
     searxng: "searxng",
     jobs: "jobs",
+    directory: "directory",
+    gleif: "gleif",
+    wikidata: "wikidata",
 };
 
 export default function SourceLogo({ provider, name, size = 5 }: { provider: LeadProvider; name: string; size?: GlyphSize }) {

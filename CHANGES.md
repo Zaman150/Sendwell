@@ -4,6 +4,20 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 16: search without a location
+
+- **No source picker.** The lead finder chooses the source: the best map source
+  for places, the company directory (else Wikidata and GLEIF) without a place,
+  job boards with **Only companies that are hiring**.
+- **Location is optional.** A search without one looks for companies by words
+  and an optional country, with the company filters (head count, founding
+  years) applied in the search. Sources: `directory`, an open company dataset
+  loaded with `warmblyctl companies import` (People Data Labs' free dataset by
+  default) into the instance-wide `company_directory` table; `gleif`; and
+  `wikidata`. Web search and hiring companies also work without a place.
+  Migration `000435` (`lead_searches.country`, the provider checks, the table).
+- **Search people on LinkedIn instead** is a link at the end of the panel.
+
 ## Phase 15: search panel
 
 - **Find leads** is pinned below the search panel with a one-line summary of

@@ -204,13 +204,12 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const [query, setQuery] = useState("");
     const [category, setCategory] = useState("");
     const [location, setLocation] = useState("");
-    const [provider, setProvider] = useState<LeadProvider>(() =>
-        prefs.provider && config.providers.some((p) => p.id === prefs.provider && p.available) ? prefs.provider : config.default_provider,
-    );
-    const pickProvider = (p: LeadProvider) => {
-        setProvider(p);
-        patchPrefs({ provider: p });
-    };
+    // The finder picks its sources: the best map source for places, a company
+    // database for a search with no place, job boards for hiring companies.
+    const available = (id: LeadProvider) => config.providers.some((p) => p.id === id && p.available);
+    const canHire = available("jobs");
+    const [hiring, setHiring] = useState(false);
+    const [country, setCountry] = useState("");
     const [area, setArea] = useState<LeadArea | null>(null);
     // The locations to search, each by its own outline.
     const [places, setPlaces] = useState<GeocodeResult[]>([]);
@@ -276,9 +275,13 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const updateMany = useUpdateLeads();
     const remove = useDeleteLeads();
 
-    const providerInfo = config.providers.find((p) => p.id === provider);
     const lookingFor = query.trim() || config.categories.find((c) => c.id === category)?.label || "businesses";
-    const searchingLabel = search.isPending ? `Searching ${providerInfo?.name ?? "the map"} for ${lookingFor.toLowerCase()}…` : null;
+    const searchingLabel = search.isPending ? `Searching for ${lookingFor.toLowerCase()}…` : null;
+    const mapProvider: LeadProvider = config.default_provider;
+    // Without a place: the imported company database, else Wikidata and the company registers.
+    const placelessProviders: LeadProvider[] = available("directory")
+        ? ["directory"]
+        : (["wikidata", "gleif"] as LeadProvider[]).filter(available).concat(available("wikidata") || available("gleif") ? [] : (["searxng"] as LeadProvider[]).filter(available));
     const shownArea = area ?? searched;
     const mapOn = prefs.mode !== "list";
     // A drawn area wins; then the chosen locations; then, with the map open, what it shows.
@@ -289,22 +292,35 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
           : mapOn && view
             ? [{ label: location.trim(), area: { kind: "bbox", bounds: view.bounds } }]
             : [];
-    const oversized = provider === "osm" ? searchAreas.find((a) => areaKm2(a.area.bounds) > OSM_MAX_KM2) : undefined;
+    const usesJobs = hiring && canHire;
+    const oversized = !usesJobs && mapProvider === "osm" ? searchAreas.find((a) => areaKm2(a.area.bounds) > OSM_MAX_KM2) : undefined;
     // A typed place nobody picked from the list is looked up when the search runs.
     const typedPlace = !searchAreas.length && location.trim().length >= 2;
+    const placeless = !searchAreas.length && !typedPlace;
     const blocked: { field: SearchField; reason: string } | null = !query.trim() && !category
-        ? { field: "type", reason: provider === "jobs" ? "Type a job title they hire for." : "Pick a type of company or type what to look for." }
-        : !providerInfo?.available
-          ? { field: "source", reason: providerInfo?.needs_key ? `Connect ${providerInfo?.name ?? "this source"} under Integrations to search with it.` : `${providerInfo?.name ?? "This source"} is not set up on this instance.` }
-          : oversized
-            ? { field: "location", reason: `${oversized.label || "This area"} is larger than OpenStreetMap searches at once (2,500 km²). Add its cities or towns instead, or pick another source.` }
-            : !searchAreas.length && !typedPlace
-              ? { field: "location", reason: mapOn ? "Add a city, town or region, or move the map to where you want to search." : "Add a city, town or region to search." }
-              : null;
+        ? { field: "type", reason: usesJobs ? "Type a job title they hire for." : "Pick a type of company or type what to look for." }
+        : oversized
+          ? { field: "location", reason: `${oversized.label || "This area"} is too large to search at once (2,500 km²). Add its cities or towns instead.` }
+          : placeless && !usesJobs && !placelessProviders.length
+            ? { field: "location", reason: "Add a city, town or region to search." }
+            : null;
     const blockedReason = blocked?.reason ?? null;
     // What pressing search will do, in one line under the button.
-    const where = area ? "the drawn area" : places.length ? places.map((p) => p.label.split(",")[0]).join(", ") : typedPlace ? location.trim() : mapOn ? "the map view" : "";
-    const searchSummary = [query.trim() || config.categories.find((c) => c.id === category)?.label, where && `in ${where}`, prefs.autoFind !== false && "then find and verify people"]
+    const countryName = config.countries?.find((c) => c.code === country)?.name;
+    const where = area
+        ? "the drawn area"
+        : places.length
+          ? places.map((p) => p.label.split(",")[0]).join(", ")
+          : typedPlace
+            ? location.trim()
+            : mapOn && view && !placelessProviders.length
+              ? "the map view"
+              : (countryName ?? "every country");
+    const searchSummary = [
+        usesJobs ? `hiring ${query.trim() || "anyone"}` : query.trim() || config.categories.find((c) => c.id === category)?.label,
+        where && `in ${where}`,
+        prefs.autoFind !== false && "then find and verify people",
+    ]
         .filter(Boolean)
         .join(" · ");
     // The field a pressed search pointed at; cleared once it is filled in.
@@ -323,7 +339,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             el?.focus({ preventScroll: true });
             return;
         }
-        let targets = searchAreas;
+        let targets: { label: string; area?: LeadArea }[] = placeless && placelessProviders.length ? [] : searchAreas;
         if (!targets.length && typedPlace) {
             try {
                 const [hit] = await geocodeLocation(location.trim(), view?.center);
@@ -339,30 +355,45 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                 return;
             }
         }
+        // Each place with its source; no place searches companies anywhere, or in one country.
+        const runs: { provider: LeadProvider; label: string; area?: LeadArea; country?: string }[] = usesJobs
+            ? targets.length
+                ? targets.map((t) => ({ provider: "jobs" as LeadProvider, label: t.label, area: t.area }))
+                : [{ provider: "jobs", label: "", country }]
+            : targets.length
+              ? targets.map((t) => ({ provider: mapProvider, label: t.label, area: t.area }))
+              : placelessProviders.map((p) => ({ provider: p, label: "", country }));
         const found: string[] = [];
         let charged = 0;
         let lastId: string | null = null;
-        for (const target of targets) {
+        let firstError = "";
+        for (const target of runs) {
             try {
                 const res = await search.mutateAsync({
-                    provider,
+                    provider: target.provider,
                     query: query.trim(),
                     category,
                     location_label: target.label,
                     area: target.area,
+                    country: target.country || undefined,
                     language: navigator.language.slice(0, 2),
                 });
                 lastId = res.search.id;
                 charged += res.charged_usd;
                 found.push(...res.leads.map((l) => l.id));
-                if (targets.length === 1) setSearched(res.search.area);
+                if (runs.length === 1 && target.area) setSearched(res.search.area);
             } catch (e) {
-                toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
+                // One source of several failing is not worth a toast when another answered.
+                if (runs.length === 1 || target.label) toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
+                else firstError ||= buildError(e as AppError);
             }
         }
-        if (!lastId) return;
+        if (!lastId) {
+            if (firstError) toast.error(firstError);
+            return;
+        }
         // One place opens that search; several show every lead, newest first.
-        if (targets.length === 1) setSearchId(lastId);
+        if (runs.length === 1) setSearchId(lastId);
         else {
             setSearchId(null);
             setSort("recent");
@@ -401,7 +432,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         setQuery(s.query);
         setCategory(s.category);
         setLocation(s.location_label);
-        if (config.providers.find((p) => p.id === s.provider)?.available) setProvider(s.provider);
+        setHiring(s.provider === "jobs");
+        setCountry(s.country ?? "");
         flyTo({ bounds: s.area.bounds });
         setSideOpen(false);
     };
@@ -555,8 +587,11 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             onLocation={setLocation}
                             onPlace={onPlace}
                             near={view && view.zoom >= 9 ? view.center : null}
-                            provider={provider}
-                            onProvider={pickProvider}
+                            countries={config.countries}
+                            country={country}
+                            onCountry={setCountry}
+                            hiring={usesJobs}
+                            onHiring={canHire ? setHiring : undefined}
                             onLinkedIn={onLinkedIn ? () => onLinkedIn() : undefined}
                             area={area}
                             onClearArea={() => {
@@ -607,7 +642,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     blockedReason={nudge ? null : blockedReason}
                     area={!!area}
                     places={places.length || (typedPlace ? 1 : 0)}
-                    mapShown={mapOn}
+                    mapShown={mapOn && !(placeless && (placelessProviders.length > 0 || usesJobs))}
                     summary={searchSummary}
                 />
             </div>

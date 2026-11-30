@@ -71,10 +71,14 @@ func (j *JobsSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 			v.Add("site_name", s)
 		}
 	}
-	if loc := strings.TrimSpace(q.Location); loc != "" {
+	loc := strings.TrimSpace(q.Location)
+	if loc == "" && q.Country != "" {
+		loc = CountryName(q.Country)
+	}
+	if loc != "" {
 		v.Set("location", loc)
 	}
-	if c := indeedCountry(q.Location); c != "" {
+	if c := indeedCountry(loc); c != "" {
 		v.Set("country_indeed", c)
 	}
 	if j.HoursOld > 0 {

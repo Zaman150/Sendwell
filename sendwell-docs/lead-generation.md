@@ -58,6 +58,47 @@ The lead finder's left side is the search:
 The map is optional: the page opens on the table, and Map or Split shows it,
 where you can also draw an area to search.
 
+**No source picker.** The finder chooses: with places, the best map source the
+workspace has (Google Places, Outscraper or Foursquare when connected, else
+OpenStreetMap); with no place, the company directory, else Wikidata and GLEIF
+together; with **Only companies that are hiring** on, the job boards.
+
+### Searching without a location
+
+Location is optional, the way it is in Clay. Leave it empty and optionally pick
+a country under **No place? Search**, and the finder searches companies by the
+words typed (an industry, a kind of business, a word in the name), with the
+company filters applied inside the search:
+
+| Source | What it holds | Needs |
+|---|---|---|
+| Company directory | The open company dataset you load: name, website, industry, size range, founding year, city, country, LinkedIn page. Searched in your own database, so it is fast and free | `warmblyctl companies import` (below) |
+| Wikidata | Companies by industry with websites, head counts and founding years; strongest on larger companies | Nothing (`LEAD_FINDER_WIKIDATA=off` turns it off) |
+| GLEIF | The global register of legal entities: registered name, address, legal form and registration year, by a word in the name | Nothing (`LEAD_FINDER_GLEIF=off` turns it off) |
+| Web search, Hiring companies | Also search without a place: by country, or everywhere | Their containers |
+
+These leads have no map position. Reading their websites fills in the rest as
+usual, and a lead from the directory keeps the directory's head count and
+founding year as company facts (source "company database").
+
+### Loading the company directory
+
+People Data Labs publishes a free company dataset (millions of companies, CSV
+or JSON, refreshed quarterly; its documentation says it may be used for any
+purpose). Download it from peopledatalabs.com (it asks for an email), put the
+file where the backend container can read it, and load it:
+
+```bash
+docker compose -p warmbly exec backend warmblyctl companies import --file /data/blobs/free_company_dataset.csv.gz
+```
+
+`--country NL` loads one country only, which keeps the table small. Any other
+dataset with a `name` column works too (`website` or `domain`, `industry`,
+`size` such as `11-50` or `10001+`, `founded`, `locality`, `region`, `country`,
+`linkedin_url`); give it its own `--source`. Importing again updates rows in
+place. `warmblyctl companies status` shows what is loaded. The directory is
+instance data shared by every workspace and is included in backups.
+
 **Find leads** is pinned below the search panel, so it is always in view, with
 a line saying what it will search ("Real estate agents · in Amsterdam · then
 find and verify people"). It never sits disabled: when something is missing it

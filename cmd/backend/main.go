@@ -2818,6 +2818,9 @@ func main() {
 					}
 					return p.AIColumns
 				},
+				// Searches without a location: the imported company directory, GLEIF and Wikidata.
+				Directory: repository.NewCompanyDirectoryRepository(primaryDB.Pool),
+				GLEIFOff:  strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_GLEIF")), "off"),
 				// Off unless set: Meta's official APIs for public business profiles.
 				Facebook:  leadfinder.NewFacebookPages(os.Getenv("META_PAGES_TOKEN")),
 				Instagram: leadfinder.NewInstagramBusiness(os.Getenv("INSTAGRAM_ACCESS_TOKEN"), os.Getenv("INSTAGRAM_BUSINESS_ACCOUNT_ID")),

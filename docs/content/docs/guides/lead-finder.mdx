@@ -41,9 +41,15 @@ Only businesses inside the area you searched are kept. When a source has more re
 
 With a LinkedIn [social account](/guides/social/) connected, or a GraphKit workspace linked, the lead finder also searches people on LinkedIn, Sales Navigator and Recruiter instead of businesses on a map. Each result shows the contact it matches, its campaigns and whether you have messaged them, and results can be added to segments, categories and campaigns. Adding them can look up each person's work email with the same person email search, charged only for an address that verifies. Lead search runs on LinkedIn only; Instagram, WhatsApp, Telegram and Facebook accounts are not used for it. See [search LinkedIn for leads](/guides/social/#search-linkedin-for-leads).
 
+## Search without a location
+
+Location is optional. Leave it empty to search companies anywhere, or pick one country under **No place? Search**: the finder then looks for companies by what you typed (an industry, a kind of business or a word in the name) instead of on a map, and applies your company filters (size and founding year) to the search itself. It searches the company database your instance has loaded (an open dataset of millions of companies with their websites, industries, sizes and founding years), or, when none is loaded, Wikidata and the public register of legal entities. These companies have no map position, so they show in the table and not on the map.
+
+**Only companies that are hiring**, when your instance runs the job search, finds companies with open jobs for what you type instead, in your places or anywhere.
+
 ## Sources
 
-Where businesses come from is picked under **Source**, and the finder remembers your pick in this browser until that source is no longer connected. Every source returns the business's name, address, category and position; what else it returns differs.
+The finder picks where businesses come from by itself: the best map source your workspace has for a search with places, the company database for one without. Every map source returns the business's name, address, category and position; what else it returns differs.
 
 | Source | What it adds | Cost |
 |---|---|---|

@@ -644,6 +644,7 @@ The [lead finder](/guides/lead-finder/) endpoints answer with their own codes.
 | `lead_search_area` | 400 | The search `area` is not a usable rectangle, circle (50 m to 50 km) or shape (3 to 200 points), or it is larger than the source searches at once |
 | `lead_search_exhausted` | 400 | `POST /leads/search` asked for the next page of a search that has no more results |
 | `lead_provider_not_connected` | 400 | The chosen source needs an API key and neither the workspace nor the instance has one (connect it under Integrations), or it is a source the operator runs as a container (`gmaps_sidecar`, `searxng`, `jobs`) and this instance does not |
+| `lead_search_country` | 400 | `POST /leads/search` named a `country` that is not a known ISO code or country name |
 | `invalid_lead_ids` | 400 | `POST /leads/ai-column` named no leads or more than 25 |
 | `ai_column_not_found` | 404 | `POST /leads/ai-column` named a `column_id` the workspace does not have |
 | `ai_not_configured` | 400 | `POST /leads/ai-column` on an instance with no AI provider |

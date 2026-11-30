@@ -30,6 +30,8 @@ An [install from `install.sh`](/development/install/) points all six under one d
 
 Only the first two carry anything you cannot rebuild. The other four are state a fresh container reconstructs, which is why a backup does not include them.
 
+The company directory, the open company dataset an operator loads with `warmblyctl companies import` so the lead finder can search companies without a location, sits in Postgres with everything else. It is instance reference data shared by every workspace, not workspace data: a backup includes it, a [workspace export](/guides/workspace-export-import/) does not, and the leads a workspace found in it travel like any other leads. Importing the dataset again updates it in place.
+
 The [portal service](/development/configuration/#portal-service), which serves client connect pages and shared reports, has no variable here because it stores nothing: no volume, no database and no file. Every link and report is read from the backend when it is opened. It keeps whether a host is a portal domain for a minute, a report's answer for a minute and per-visitor request counts for a minute, all in its own memory, and a restart clears them. Nothing about it needs backing up or moving.
 
 ### Encryption
