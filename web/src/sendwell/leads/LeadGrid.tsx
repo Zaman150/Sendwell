@@ -666,7 +666,7 @@ function EnrichmentCell({ id, lead, onRun }: { id: EnrichmentId; lead: Lead; onR
                     e.stopPropagation();
                     onRun();
                 }}
-                className="h-6 px-1.5 rounded text-[11.5px] text-slate-400 inline-flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:bg-sky-50 hover:text-sky-700"
+                className="h-6 px-1.5 rounded text-[11.5px] text-slate-300 inline-flex items-center gap-1 group-hover:text-slate-500 hover:bg-sky-50 hover:!text-sky-700"
             >
                 <PlayIcon className="size-3" />
                 Run
@@ -928,7 +928,7 @@ function AICell({ lead, column, running, onRun }: { lead: Lead; column: ICPAICol
                     e.stopPropagation();
                     onRun();
                 }}
-                className="h-6 px-1.5 rounded text-[11.5px] text-slate-400 inline-flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:bg-violet-50 hover:text-violet-700"
+                className="h-6 px-1.5 rounded text-[11.5px] text-slate-300 inline-flex items-center gap-1 group-hover:text-slate-500 hover:bg-violet-50 hover:!text-violet-700"
             >
                 <PlayIcon className="size-3" />
                 Run

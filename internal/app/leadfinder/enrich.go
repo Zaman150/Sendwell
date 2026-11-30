@@ -250,8 +250,11 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 			l.Phone = phoneFromResults(siteHits, l)
 		}
 		applyPhoneCheck(l)
-		// Company facts from the registers and datasets need no website.
+		// Company facts from the registers, datasets and search results need no website.
 		s.applyFirmographics(lctx, l, &CrawlResult{}, nil)
+		if len(tools.searches) > 0 {
+			s.searchCompany(lctx, l, false, search, nil)
+		}
 		s.finishEmails(lctx, run, l, socialEmails)
 		return outcomeNoWebsite, 0, 0, save()
 	}
@@ -330,6 +333,10 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	applyPhoneCheck(l)
 	s.finishEmails(lctx, run, l, append(res.Emails, socialEmails...))
 	people := 0
+	// What the site left out, search results about the company may say.
+	if len(tools.searches) > 0 && res.Site.Reachable {
+		s.searchCompany(lctx, l, run.People && len(res.People) < s.peopleLimit(lctx, run.OrganizationID), search, &res.People)
+	}
 	// A company the profile's company filters rule out costs no people search.
 	outside := l.Site.Firmographics != nil && l.Site.Firmographics.ICPMatch == models.LeadICPOutside
 	if run.People && res.Site.Reachable && !outside {

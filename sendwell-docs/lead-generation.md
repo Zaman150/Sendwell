@@ -341,7 +341,19 @@ and kept only when the page names the business:
 3. Domains built from the name.
 
 The same search finds addresses at the domain ("@domain") and, for a lead with
-no number, a phone number in a result that names the business. Every phone
+no number, a phone number in a result that names the business. It also fills
+what the website left out:
+
+- **Decision makers**, the way CrossLinked (GPL-3.0; the technique, not its
+  code) does it: public LinkedIn profile results for the company
+  (`site:linkedin.com/in "Company"`), read from their titles ("Jan de Vries -
+  Eigenaar - Kasteel Oudaen"), with no LinkedIn login, plus results that put a
+  role next to a name ("eigenaar Henk van den Berg"). Their addresses are then
+  worked out from the domain's pattern like any other person's.
+- **Company size, founded and type** from results that name the company: its
+  LinkedIn page ("11-50 employees"), "opgericht in 2009", and registers that
+  give the legal form ("Besloten Vennootschap", "Eenmanszaak"). Revenue is then
+  estimated from the size. These show "web search" as their source. Every phone
 number is checked offline as soon as the lead has one, so the Phone check
 column fills without a website read. `LEAD_FINDER_KEYLESS=off` turns these
 lookups off.
