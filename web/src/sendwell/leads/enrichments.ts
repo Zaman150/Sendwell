@@ -21,7 +21,14 @@ export const ENRICHMENTS: Enrichment[] = [
         label: "Website read",
         summary: "Finds the company's website when the listing has none and reads its pages.",
         needs: "Company name or website",
-        steps: ["Website from the listing", "Name search for a missing website", "Site reader for sites that block bots (Crawl4AI or Jina)"],
+        steps: [
+            "Website from the listing",
+            "The company's name: Clearbit autocomplete and Wikidata",
+            "Web search: the configured search, else built-in DuckDuckGo and Mojeek",
+            "Domains built from the name",
+            "Each candidate read and kept only when it names the business",
+            "Site reader for sites that block bots (Crawl4AI or Jina)",
+        ],
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
@@ -93,7 +100,7 @@ export const ENRICHMENTS: Enrichment[] = [
         label: "Phone check",
         summary: "Whether the main number is valid, in international format, its country and whether it is a mobile (WhatsApp) or fixed line.",
         needs: "A phone number",
-        steps: ["Offline number rules (libphonenumber), no network call"],
+        steps: ["The listing's number, checked as soon as the lead is found", "Numbers on the website", "The Facebook page", "Search results about the business", "Offline number rules (libphonenumber), no network call"],
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
@@ -121,7 +128,7 @@ export const ENRICHMENTS: Enrichment[] = [
             "Published on the website",
             "Facebook page or Instagram bio",
             "The company's address pattern applied to each person",
-            "Web search (SearXNG or the configured search)",
+            "Web search (the configured search, else built-in DuckDuckGo and Mojeek)",
             "theHarvester's public sources, when its container is set up",
             "Microsoft 365 OneDrive check for catch-all domains, when switched on",
         ],
@@ -148,6 +155,12 @@ export function primaryEmail(l: Lead): LeadEmail | undefined {
 }
 
 export function cellState(id: EnrichmentId, l: Lead): CellState {
+    // A phone is checked as soon as the lead has one; it never needs the website.
+    if (id === "phone") {
+        if (l.site.phone_check) return "done";
+        if (l.enrichment_status === "queued") return "running";
+        return l.enrichment_status === "none" ? "empty" : "none";
+    }
     if (l.enrichment_status === "queued") return "running";
     if (id === "verify") {
         if (!l.email) return l.enrichment_status === "none" ? "empty" : "blocked";
@@ -181,8 +194,6 @@ export function cellState(id: EnrichmentId, l: Lead): CellState {
             return l.site.firmographics?.company_type ? "done" : "none";
         case "founded":
             return l.site.firmographics?.founded ? "done" : "none";
-        case "phone":
-            return l.site.phone_check ? "done" : "none";
         case "social":
             return l.site.facebook || l.site.instagram ? "done" : "none";
         case "people":

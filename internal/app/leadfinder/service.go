@@ -117,6 +117,9 @@ type Deps struct {
 	Harvester *Harvester
 	// M365 confirms addresses on Microsoft 365 domains through OneDrive. Optional, opt-in.
 	M365 *M365Check
+	// Keyless finds websites and searches the web without any key or service
+	// (Clearbit's autocomplete, Wikidata, DuckDuckGo and Mojeek). Optional.
+	Keyless *KeylessSearch
 	// Directory is the company directory imported on this instance. Optional.
 	Directory CompanyDirectory
 	// GLEIFOff turns the GLEIF source off.

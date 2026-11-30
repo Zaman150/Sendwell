@@ -226,19 +226,32 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		return s.search(sctx, run.OrganizationID, tools.searches, query, idem+key)
 	}
 	found := l.Site.FoundWebsite
+	// What a search for the business showed, for a phone number when nothing else has one.
+	var siteHits []generation.SearchResult
 	// The business's Facebook page and Instagram profile may name a website, phone or address.
 	socialEmails := s.applySocialProfiles(lctx, l)
 	if l.Website == "" {
-		var searched []string
+		// Domains the name points to (autocomplete, Wikidata) go before web search hits.
+		searched := s.nameDomains(lctx, l)
 		if len(tools.searches) > 0 && strings.TrimSpace(l.Name) != "" {
-			searched = searchedHosts(search(siteQuery(l), ":site"))
+			siteHits = search(siteQuery(l), ":site")
+			for _, h := range searchedHosts(siteHits) {
+				if !containsStr(searched, h) {
+					searched = append(searched, h)
+				}
+			}
 		}
 		l.Website, l.Domain = tools.crawler.FindWebsite(lctx, l, searched)
 		found = l.Website != ""
 	}
 	if l.Website == "" {
 		l.EnrichmentStatus = models.LeadEnrichmentNoWebsite
+		if l.Phone == "" {
+			l.Phone = phoneFromResults(siteHits, l)
+		}
 		applyPhoneCheck(l)
+		// Company facts from the registers and datasets need no website.
+		s.applyFirmographics(lctx, l, &CrawlResult{}, nil)
 		s.finishEmails(lctx, run, l, socialEmails)
 		return outcomeNoWebsite, 0, 0, save()
 	}
@@ -310,6 +323,9 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	}
 	if l.Phone == "" && len(res.Site.Phones) > 0 {
 		l.Phone = res.Site.Phones[0]
+	}
+	if l.Phone == "" {
+		l.Phone = phoneFromResults(siteHits, l)
 	}
 	applyPhoneCheck(l)
 	s.finishEmails(lctx, run, l, append(res.Emails, socialEmails...))

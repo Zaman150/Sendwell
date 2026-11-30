@@ -2818,6 +2818,8 @@ func main() {
 					}
 					return p.AIColumns
 				},
+				// Built in and keyless: website lookup by name and web search; LEAD_FINDER_KEYLESS=off turns it off.
+				Keyless: leadfinder.NewKeylessSearch(strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_KEYLESS")), "off")),
 				// Searches without a location: the imported company directory, GLEIF and Wikidata.
 				Directory: repository.NewCompanyDirectoryRepository(primaryDB.Pool),
 				GLEIFOff:  strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_GLEIF")), "off"),
