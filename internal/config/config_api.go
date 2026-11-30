@@ -48,6 +48,14 @@ func (c *Config) LoadApiConfig(ctx context.Context) (*ApiConfig, error) {
 		}
 	}
 
+	// The admin panel's own origin is always allowed, so it can be added
+	// without restating the whole CORS list.
+	if admin := strings.TrimRight(strings.TrimSpace(os.Getenv("ADMIN_URL")), "/"); admin != "" {
+		if origin := originFromURI(admin); origin != "" {
+			allowedOrigins = appendOrigin(allowedOrigins, origin)
+		}
+	}
+
 	// GIN_MODE from env, or derive from APP_ENV
 	ginMode := os.Getenv("GIN_MODE")
 	if ginMode == "" {

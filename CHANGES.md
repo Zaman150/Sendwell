@@ -6,6 +6,8 @@ git.
 
 ## Phase 21: load the company database from the admin panel
 
+- `ADMIN_URL` is always an allowed CORS origin, so the admin panel can be added
+  to a deployment without restating `CORS_ALLOW_ORIGINS`.
 - `admin/railway.Dockerfile`, the admin panel image without BuildKit secret
   mounts so Railway's builder can build it, checked by `check-dockerfiles`.
 
