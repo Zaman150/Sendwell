@@ -194,8 +194,6 @@ export function cellState(id: EnrichmentId, l: Lead): CellState {
             return l.site.firmographics?.company_type ? "done" : "none";
         case "founded":
             return l.site.firmographics?.founded ? "done" : "none";
-        case "phone":
-            return l.site.phone_check ? "done" : "none";
         case "social":
             return l.site.facebook || l.site.instagram ? "done" : "none";
         case "people":
