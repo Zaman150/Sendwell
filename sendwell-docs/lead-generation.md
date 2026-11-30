@@ -37,6 +37,22 @@ The recon the brief asked for, against the upstream code:
 | Provenance | Partial: contact source "lead_finder" | Source page, date found, generic or personal, confidence and signals on every contact |
 | Output | Exists: CSV, XLSX, JSON export | Sequencer preset, push to Supabase |
 
+## Searching
+
+The lead finder's left side is the search:
+
+- **Type of company.** A category, or words such as "vegan bakery".
+- **Location.** One or more cities, towns or regions, each searched within its
+  own outline. No map is needed. OpenStreetMap searches up to 2,500 km² at a
+  time, so for a large region add its cities instead.
+- **Decision makers.** Owners and founders, executives, managers, or title
+  words, plus how many people per company. Saved to the ideal customer profile.
+- **Find and verify them after the search** (on by default) reads each new
+  company's website, finds those people and checks their addresses.
+
+The map is optional: the page opens on the table, and Map or Split shows it,
+where you can also draw an area to search.
+
 ## The leads table
 
 Lead finder > List (and the lower half of Split) is a spreadsheet in the style
@@ -78,6 +94,9 @@ saved until you press Save.
 - **Buying signals that count.** Pick the signals that matter to you.
 - **People per company.** How many decision makers per company get an address
   worked out. Default 2, up to 10.
+- **Decision makers to find first.** Roles (owner, executive, manager) or
+  words in a title ("marketing", "inkoop"). People who match are worked out
+  first; others fill any places left. Also set from the lead finder.
 - **Copy limits.** Most words (default 160), most links (default 2) and
   banned phrases, used by the pre-send check.
 

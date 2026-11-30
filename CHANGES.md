@@ -12,6 +12,11 @@ git.
   or per column, an Add enrichment panel showing each column's inputs, sources
   in order and cost, and per-browser column choice. Built on the existing
   enrichment run API; no schema change.
+- **Search from filters, map optional.** Type of company, one or more
+  locations searched by their own outlines, decision makers by role or title
+  word (`workspace_icp.decision_makers`, migration `000431`; matching people are
+  worked out first), people per company, and find-and-verify after the search.
+  The page opens on the table until the map is picked.
 
 ## Phase 10: production deployment
 
