@@ -3,6 +3,7 @@ package leadfinder
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -195,6 +196,11 @@ func (f *addressFinder) find(ctx context.Context, p *models.LeadPerson) bool {
 		return true
 	}
 	if f.acceptsAll || f.blind || !f.verify {
+		// SMTP cannot tell on this domain; a Microsoft 365 OneDrive can.
+		if c, ok := f.s.M365.Confirm(ctx, f.domain, list); ok {
+			p.Email, p.EmailSource, p.EmailStatus, p.EmailConfidence = c, models.LeadEmailPattern, string(emailverify.StatusValid), confPatternValid
+			return true
+		}
 		return guessed(list[0])
 	}
 	for _, c := range list {
@@ -216,6 +222,10 @@ func (f *addressFinder) find(ctx context.Context, p *models.LeadPerson) bool {
 			p.Email, p.EmailSource, p.EmailStatus, p.EmailConfidence = "", models.LeadEmailNone, "", 0
 			return false
 		case f.acceptsAll || f.blind:
+			if c, ok := f.s.M365.Confirm(ctx, f.domain, list); ok {
+				p.Email, p.EmailSource, p.EmailStatus, p.EmailConfidence = c, models.LeadEmailPattern, string(emailverify.StatusValid), confPatternValid
+				return true
+			}
 			return guessed(list[0])
 		}
 		// Rejected: the next shape may be the one.
@@ -235,6 +245,9 @@ func (f *addressFinder) findAll(ctx context.Context, people []models.LeadPerson)
 		order[i] = i
 	}
 	targets := f.s.decisionMakers(ctx, f.orgID)
+	if excluded := f.s.excludeTitles(ctx, f.orgID); len(excluded) > 0 {
+		order = slices.DeleteFunc(order, func(i int) bool { return excludedTitle(people[i], excluded) })
+	}
 	sort.SliceStable(order, func(a, b int) bool {
 		pa, pb := people[order[a]], people[order[b]]
 		if ma, mb := matchesTarget(pa, targets), matchesTarget(pb, targets); ma != mb {

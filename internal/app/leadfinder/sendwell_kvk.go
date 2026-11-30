@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -68,12 +69,29 @@ func (k *KvK) get(ctx context.Context, path string, q url.Values, into any) bool
 	return json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(into) == nil
 }
 
+// KvKProfile is what the Handelsregister says about a company.
+type KvKProfile struct {
+	Number    string
+	LegalForm string
+	// Employees is the registered head count; 0 when not given.
+	Employees int
+	// Founded is the year the company started; 0 when not given.
+	Founded int
+}
+
 // LegalForm finds a company by name and city and returns its KvK number and
 // legal form ("Eenmanszaak", "Besloten Vennootschap"). ok is false when it
 // could not tell.
 func (k *KvK) LegalForm(ctx context.Context, name, city string) (kvkNumber, form string, ok bool) {
+	p, ok := k.Lookup(ctx, name, city)
+	return p.Number, p.LegalForm, ok && p.LegalForm != ""
+}
+
+// Lookup finds a company by name and city and reads its basisprofiel. ok is
+// false when no registration matched.
+func (k *KvK) Lookup(ctx context.Context, name, city string) (KvKProfile, bool) {
 	if k == nil || strings.TrimSpace(name) == "" {
-		return "", "", false
+		return KvKProfile{}, false
 	}
 	q := url.Values{"naam": {name}, "resultatenPerPagina": {"5"}}
 	if city != "" {
@@ -86,7 +104,7 @@ func (k *KvK) LegalForm(ctx context.Context, name, city string) (kvkNumber, form
 		} `json:"resultaten"`
 	}
 	if !k.get(ctx, "/v2/zoeken", q, &found) || len(found.Resultaten) == 0 {
-		return "", "", false
+		return KvKProfile{}, false
 	}
 	want := normName(name)
 	nr := ""
@@ -97,9 +115,13 @@ func (k *KvK) LegalForm(ctx context.Context, name, city string) (kvkNumber, form
 		}
 	}
 	if nr == "" {
-		return "", "", false
+		return KvKProfile{}, false
 	}
 	var profile struct {
+		TotaalWerkzamePersonen int `json:"totaalWerkzamePersonen"`
+		MaterieleRegistratie   struct {
+			DatumAanvang string `json:"datumAanvang"`
+		} `json:"materieleRegistratie"`
 		Embedded struct {
 			Eigenaar struct {
 				Rechtsvorm            string `json:"rechtsvorm"`
@@ -107,9 +129,16 @@ func (k *KvK) LegalForm(ctx context.Context, name, city string) (kvkNumber, form
 			} `json:"eigenaar"`
 		} `json:"_embedded"`
 	}
+	out := KvKProfile{Number: nr}
 	if !k.get(ctx, "/v1/basisprofielen/"+url.PathEscape(nr), nil, &profile) {
-		return nr, "", false
+		return out, true
 	}
-	form = firstNonEmpty(profile.Embedded.Eigenaar.Rechtsvorm, profile.Embedded.Eigenaar.UitgebreideRechtsvorm)
-	return nr, form, form != ""
+	out.LegalForm = firstNonEmpty(profile.Embedded.Eigenaar.Rechtsvorm, profile.Embedded.Eigenaar.UitgebreideRechtsvorm)
+	out.Employees = profile.TotaalWerkzamePersonen
+	if d := profile.MaterieleRegistratie.DatumAanvang; len(d) >= 4 {
+		if y, err := strconv.Atoi(d[:4]); err == nil && y > 1600 {
+			out.Founded = y
+		}
+	}
+	return out, true
 }

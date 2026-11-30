@@ -88,6 +88,8 @@ func dispatch(ctx context.Context, args []string) error {
 		return runFleet(ctx, args[1:])
 	case "inbox-tag":
 		return runInboxTag(ctx, args[1:])
+	case "companies":
+		return runCompanies(ctx, args[1:])
 	case "partner":
 		return runPartner(ctx, args[1:])
 	case "keys":
@@ -130,6 +132,8 @@ var commands = []command{
 	{"keys generate", "Print fresh values for the instance-wide keys and tokens", composeExec + "keys generate CREDENTIALS_ENCRYPTION_KEY"},
 	{"inbox-tag backfill", "Classify mail that arrived before automatic tagging was switched on", composeExec + "inbox-tag backfill --org you@example.com --days 30 --dry-run"},
 	{"inbox-tag follow-ups", "Recompute who owes whom a reply from stored mail and classifications", composeExec + "inbox-tag follow-ups --org you@example.com"},
+	{"companies import", "Load an open company dataset (CSV, pipe-separated or JSON lines, optionally .gz) into the company directory searches without a location read", composeExec + "companies import --file /data/blobs/free_company_dataset.csv.gz --country NL"},
+	{"companies status", "How many companies the company directory holds, by dataset", composeExec + "companies status"},
 	{"org list", "List the workspaces on this instance with their id, owner, and size", composeExec + "org list"},
 	{"org export", "Write a whole workspace to a portable archive file", composeExec + "org export --org you@example.com --out /tmp/workspace.warmbly.zip"},
 	{"org import", "Apply an archive to a workspace on this instance", composeExec + "org import --org you@example.com --file /tmp/workspace.warmbly.zip"},

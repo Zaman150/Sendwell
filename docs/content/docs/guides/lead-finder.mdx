@@ -29,7 +29,7 @@ Search the visible map, or draw the exact area first with the rectangle, circle 
 
 <Step>
 
-Press **Search this area**. Pins appear on the map and the businesses fill the list below it.
+Press **Find leads**, pinned at the bottom of the search panel. A place you typed but did not pick from the list is looked up when you press it. When something is missing, the button points at the field that needs it instead of doing nothing. Title words and technologies you typed count even if you did not press Enter. The businesses fill the table, and the map when it is open.
 
 </Step>
 
@@ -41,9 +41,15 @@ Only businesses inside the area you searched are kept. When a source has more re
 
 With a LinkedIn [social account](/guides/social/) connected, or a GraphKit workspace linked, the lead finder also searches people on LinkedIn, Sales Navigator and Recruiter instead of businesses on a map. Each result shows the contact it matches, its campaigns and whether you have messaged them, and results can be added to segments, categories and campaigns. Adding them can look up each person's work email with the same person email search, charged only for an address that verifies. Lead search runs on LinkedIn only; Instagram, WhatsApp, Telegram and Facebook accounts are not used for it. See [search LinkedIn for leads](/guides/social/#search-linkedin-for-leads).
 
+## Search without a location
+
+Location is optional. Leave it empty to search companies anywhere, or pick one country under **No place? Search**: the finder then looks for companies by what you typed (an industry, a kind of business or a word in the name) instead of on a map, and applies your company filters (size and founding year) to the search itself. It searches the company database your instance has loaded (an open dataset of millions of companies with their websites, industries, sizes and founding years), or, when none is loaded, Wikidata and the public register of legal entities. These companies have no map position, so they show in the table and not on the map.
+
+**Only companies that are hiring**, when your instance runs the job search, finds companies with open jobs for what you type instead, in your places or anywhere.
+
 ## Sources
 
-Where businesses come from is picked under **Source**, and the finder remembers your pick in this browser until that source is no longer connected. Every source returns the business's name, address, category and position; what else it returns differs.
+The finder picks where businesses come from by itself: the best map source your workspace has for a search with places, the company database for one without. Every map source returns the business's name, address, category and position; what else it returns differs.
 
 | Source | What it adds | Cost |
 |---|---|---|
@@ -55,6 +61,8 @@ Where businesses come from is picked under **Source**, and the finder remembers 
 Connect a key under **Integrations**, in the Data group. The key is checked with one small search before it is saved, encrypted with your workspace's key and never shown again. A Warmbly instance can also provide a source with its own key; searching through it then charges a price per page to your [balance](/guides/ai-credits/) ($0.04 at the default prices), refunded when the search fails. The source menu shows the price next to each source the instance pays for. Your own key always takes precedence over the instance's.
 
 OpenStreetMap searches up to 2,500 km² at a time and is served by shared public servers that are sometimes busy. When one is, the finder tries the next and tells you if all of them are.
+
+An operator can also run three free sources as containers beside the instance: **Google Maps** (a google-maps-scraper container), **Web search** (SearXNG) and **Hiring companies**, which searches LinkedIn, Indeed, Glassdoor and Google Jobs for open jobs matching a job title you type and lists each hiring company once, with what it is hiring for. Hiring companies have no map position and count as hiring in the buying signals. Scraping these sites may break their terms; whether to run them is the operator's decision.
 
 Each source has its own terms about storing and reusing its data. Google's, for example, limit how long Places content may be kept. Check the terms of the source you use before exporting from it.
 
@@ -137,6 +145,20 @@ Some mail servers accept any address (catch-all) and some hosted providers answe
 
 **Find someone's email** at the bottom of the **People** tab takes a first and last name (and a title, if you like) and works out that person's address the same way, right away. It is charged to your [balance](/guides/ai-credits/), $0.02 at the default prices, and refunded when no address turns up. You can also add someone whose address you know, edit anyone, ask the finder to look again, or remove them; a contact made from them stays. Nothing your team typed in is overwritten by a later website read.
 
+## Company filters
+
+Like the company filters of B2B databases, **Company filters** under the search narrow leads by employees, annual revenue, company type (privately held, public, partnership, self-employed, nonprofit, educational, government), founding year and technologies used. They are saved to your ideal customer profile (**Settings > Ideal customer**). Map sources do not list size or revenue, so the finder learns them when it reads each website: from the Dutch Chamber of Commerce when the instance has a KvK key, from Wikidata by the company's website, and from the site itself. Revenue nobody publishes is a wide estimate from the head count, marked as an estimate.
+
+Each company is then a **Match**, **Outside** (with the reason, such as "5 employees") or **Unknown** when a fact a filter uses was not found. Companies outside get no people search, so you do not pay to find people you will not write to, and are hidden until you turn off **Hide companies outside your ICP** in **Filters**. Unknown companies are kept unless you turn on **Only companies proven to match**, since most small businesses publish no size or revenue. Changing a filter checks every company already read again. **Never these titles** under the decision makers leaves people with those words in their title out.
+
+## The table and its columns
+
+The list is a table with a column per enrichment, filled cell by cell: website read, ICP match, company size, annual revenue, company type, founded, phone check (valid or not, international format and whether it is a mobile or landline), social profiles, buying signals, tech stack, fit score, decision makers, work email and email verification. Run a cell on its own, or a whole column on its empty rows, the first 10 rows or the selected rows from its header. **Add enrichment** shows what each column needs, where it looks and what it costs.
+
+**AI column** adds a column that answers a question you write about every company, such as "Do they sell to other businesses?", as short text, yes or no, or a number. The instance's AI reads each company's listing and website to answer, and answers "Unknown" when they do not say. A workspace can have up to 10. AI usage is charged to your [balance](/guides/ai-credits/) like other AI work, and costs nothing when the instance runs a local model.
+
+The Facebook page and Instagram business profile linked from a company's website are read when the instance has Meta's API access set up, adding followers and any email, phone or website they publish. **People on LinkedIn** in a lead's details opens the LinkedIn search for that company.
+
 ## Score
 
 Every lead has a score from 0 to 100 that rates how reachable it is: a website (15), an email (25), an email that checked as valid (15), a phone number (15), social profiles (10), its rating (up to 10) and its review count (up to 10). Sort by **Best leads first** to work the reachable ones first.
@@ -165,13 +187,13 @@ For the business, each contact gets:
 
 - the lead's primary email, the business name as the company, and its phone number
 - the verification result, when the address was checked
-- `website`, `business_category`, `address`, `city`, `state`, `postcode`, `country`, `rating`, `review_count`, `map_url`, `facebook_url`, `instagram_url`, `linkedin_url`, `website_platform` and `lead_score` as [custom fields](/guides/contacts-crm/), ready for [variables](/guides/ai-variables/) in your emails
+- `website`, `business_category`, `address`, `city`, `state`, `postcode`, `country`, `rating`, `review_count`, `map_url`, `facebook_url`, `instagram_url`, `linkedin_url`, `website_platform`, `lead_score`, `company_size`, `company_type`, `phone_e164` and `phone_type` as [custom fields](/guides/contacts-crm/), ready for [variables](/guides/ai-variables/) in your emails
 
 A lead without an email is left out, as is a suppressed address. **Only verified addresses** also leaves out every lead whose address did not check as valid. A contact who already exists is never duplicated: by default the lead fills in its empty details and nothing it has is erased, and **Leave as is** keeps it exactly as it was. Either way it gets the segments, labels and campaigns you picked. Leads that became contacts show a check in the list.
 
 ## Export
 
-**Export** downloads the selected leads, or every lead matching the filter, as CSV, Excel or JSON. Pick the columns: every field on this page is available, including every address found other than invalid or suppressed ones, the people found with their addresses unless suppressed, socials, the website's platform and signals, the score, status, tags and notes.
+**Export** downloads the selected leads, or every lead matching the filter, as CSV, Excel or JSON. Pick the columns: every field on this page is available, including every address found other than invalid or suppressed ones, the people found with their addresses unless suppressed, socials, the website's platform and signals, company size, annual revenue, company type, founding year, ICP match, the phone in international format and its type, the score, status, tags and notes.
 
 Choose **One row per person** to get a row for each person found instead, starting with their name, first and last name, title, seniority, address, its status and confidence, LinkedIn, phone and the page they were found on, followed by the business columns you picked. Businesses with nobody found are left out of that file.
 

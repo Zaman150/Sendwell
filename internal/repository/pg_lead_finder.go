@@ -359,6 +359,9 @@ func leadWhere(orgID uuid.UUID, f *models.LeadFilter) (string, []any) {
 	if f.ExcludeChain {
 		conds = append(conds, "l.chain = ''")
 	}
+	if f.HideOutsideICP {
+		conds = append(conds, "COALESCE(l.site->'firmographics'->>'icp_match', '') <> 'outside'")
+	}
 	if b := f.Bounds; b != nil {
 		conds = append(conds, "l.latitude BETWEEN "+arg(b.South)+" AND "+arg(b.North))
 		if b.West <= b.East {
@@ -414,7 +417,7 @@ func (r *leadFinderRepository) LeadPoints(ctx context.Context, orgID uuid.UUID, 
 	rows, err := r.db.Query(ctx, fmt.Sprintf(`
 		SELECT l.id, l.name, l.category, l.latitude, l.longitude, l.status, l.score, l.email <> '', l.website <> '',
 			l.phone <> '', l.rating, l.review_count, l.contact_id IS NOT NULL
-		FROM leads l WHERE %s ORDER BY l.score DESC, l.id LIMIT $%d`, where, len(args)), args...)
+		FROM leads l WHERE %s AND NOT (l.latitude = 0 AND l.longitude = 0) ORDER BY l.score DESC, l.id LIMIT $%d`, where, len(args)), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -620,13 +623,13 @@ func (r *leadFinderRepository) SuppressedEmails(ctx context.Context, orgID uuid.
 // --- searches ---------------------------------------------------------------
 
 const leadSearchColumns = `id, organization_id, created_by_user_id, name, provider, query, category, location_label,
-	area, saved, result_count, pages_fetched, next_cursor, last_run_at, created_at, updated_at`
+	country, area, saved, result_count, pages_fetched, next_cursor, last_run_at, created_at, updated_at`
 
 func scanLeadSearch(row pgx.Row) (models.LeadSearch, error) {
 	var s models.LeadSearch
 	var area []byte
 	err := row.Scan(&s.ID, &s.OrganizationID, &s.CreatedByUserID, &s.Name, &s.Provider, &s.Query, &s.Category,
-		&s.LocationLabel, &area, &s.Saved, &s.ResultCount, &s.PagesFetched, &s.NextCursor, &s.LastRunAt,
+		&s.LocationLabel, &s.Country, &area, &s.Saved, &s.ResultCount, &s.PagesFetched, &s.NextCursor, &s.LastRunAt,
 		&s.CreatedAt, &s.UpdatedAt)
 	if err != nil {
 		return s, err
@@ -638,11 +641,11 @@ func scanLeadSearch(row pgx.Row) (models.LeadSearch, error) {
 
 func (r *leadFinderRepository) CreateSearch(ctx context.Context, s *models.LeadSearch) error {
 	out, err := scanLeadSearch(r.db.QueryRow(ctx, `
-		INSERT INTO lead_searches (id, organization_id, created_by_user_id, name, provider, query, category, location_label, area, saved)
-		VALUES (COALESCE($10, gen_random_uuid()),$1,$2,$3,$4,$5,$6,$7,$8,$9)
+		INSERT INTO lead_searches (id, organization_id, created_by_user_id, name, provider, query, category, location_label, area, saved, country)
+		VALUES (COALESCE($10, gen_random_uuid()),$1,$2,$3,$4,$5,$6,$7,$8,$9,$11)
 		RETURNING `+leadSearchColumns,
 		s.OrganizationID, s.CreatedByUserID, s.Name, s.Provider, s.Query, s.Category, s.LocationLabel,
-		jsonOr(s.Area, "{}"), s.Saved, nullableID(s.ID)))
+		jsonOr(s.Area, "{}"), s.Saved, nullableID(s.ID), s.Country))
 	if err != nil {
 		return err
 	}

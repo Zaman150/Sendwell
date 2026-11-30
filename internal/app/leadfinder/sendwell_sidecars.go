@@ -47,10 +47,12 @@ type GMapsSidecar struct {
 	Client  *http.Client
 	// PollFor is how long one search call waits for the scrape to finish.
 	PollFor time.Duration
+	// Depth is how far a search scrolls; each step is about 20 more places.
+	Depth int
 }
 
 func NewGMapsSidecar(base string) *GMapsSidecar {
-	return &GMapsSidecar{BaseURL: strings.TrimRight(base, "/"), Client: providerHTTP, PollFor: 35 * time.Second}
+	return &GMapsSidecar{BaseURL: strings.TrimRight(base, "/"), Client: providerHTTP, PollFor: 35 * time.Second, Depth: 5}
 }
 
 func (g *GMapsSidecar) ID() models.LeadProvider { return models.LeadProviderGMapsSidecar }
@@ -72,7 +74,7 @@ func (g *GMapsSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 		body, _ := json.Marshal(map[string]any{
 			"name": "sendwell " + text, "keywords": []string{text}, "lang": firstNonEmpty(q.Language, "nl"),
 			"zoom": 14, "lat": strconv.FormatFloat(c.Lat, 'f', 6, 64), "lon": strconv.FormatFloat(c.Lng, 'f', 6, 64),
-			"radius": int(radius), "depth": 1, "email": false, "max_time": 300,
+			"radius": int(radius), "depth": max(g.Depth, 1), "email": false, "max_time": 300,
 		})
 		var created struct {
 			ID string `json:"id"`
@@ -234,6 +236,12 @@ func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 		page, _ = strconv.Atoi(q.Cursor)
 		page = max(page, 1)
 	}
+	// The place or country narrows the words, since a web search has no area.
+	if where := strings.TrimSpace(strings.Split(q.Location, ",")[0]); where != "" {
+		text += " " + where
+	} else if q.Country != "" {
+		text += " " + CountryName(q.Country)
+	}
 	v := url.Values{"q": {text}, "format": {"json"}, "pageno": {strconv.Itoa(page)}, "language": {firstNonEmpty(q.Language, "nl")}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.BaseURL+"/search?"+v.Encode(), nil)
 	if err != nil {
@@ -288,7 +296,12 @@ func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 }
 
 func isSidecar(id models.LeadProvider) bool {
-	return id == models.LeadProviderGMapsSidecar || id == models.LeadProviderSearXNG
+	switch id {
+	case models.LeadProviderGMapsSidecar, models.LeadProviderSearXNG, models.LeadProviderJobs,
+		models.LeadProviderDirectory, models.LeadProviderGLEIF, models.LeadProviderWikidata:
+		return true
+	}
+	return false
 }
 
 // sidecar is the configured sidecar provider for id, nil when it is not set up.
@@ -296,11 +309,31 @@ func (s *Service) sidecar(id models.LeadProvider) Provider {
 	switch id {
 	case models.LeadProviderGMapsSidecar:
 		if s.Config.GMapsSidecarURL != "" {
-			return NewGMapsSidecar(s.Config.GMapsSidecarURL)
+			g := NewGMapsSidecar(s.Config.GMapsSidecarURL)
+			if s.Config.GMapsDepth > 0 {
+				g.Depth = min(s.Config.GMapsDepth, 20)
+			}
+			return g
 		}
 	case models.LeadProviderSearXNG:
 		if s.Config.SearXNGURL != "" {
 			return NewSearXNGSidecar(s.Config.SearXNGURL)
+		}
+	case models.LeadProviderDirectory:
+		if s.directoryReady() {
+			return DirectorySource{Dir: s.Directory}
+		}
+	case models.LeadProviderGLEIF:
+		if !s.GLEIFOff {
+			return GLEIFSource{Base: GLEIFBase, Client: providerHTTP}
+		}
+	case models.LeadProviderWikidata:
+		if s.Wikidata != nil {
+			return WikidataSource{W: s.Wikidata}
+		}
+	case models.LeadProviderJobs:
+		if s.Config.JobsURL != "" {
+			return NewJobsSidecar(s.Config.JobsURL, s.Config.JobsAPIKey, s.Config.JobsSites, jobsHours(s.Config.JobsHoursOld))
 		}
 	}
 	return nil

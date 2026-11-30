@@ -12,11 +12,16 @@ export default function LocationSearch({
     onChange,
     near,
     onPick,
+    id,
+    invalid,
 }: {
     value: string;
     onChange: (v: string) => void;
     near: LatLng | null;
     onPick: (r: GeocodeResult) => void;
+    id?: string;
+    // Marks the field as the one a search is waiting for.
+    invalid?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const [results, setResults] = useState<GeocodeResult[]>([]);
@@ -84,9 +89,14 @@ export default function LocationSearch({
                             pick(results[active]);
                         }
                     }}
+                    id={id}
                     placeholder="City, neighborhood or address"
                     aria-label="Location"
-                    className="h-8 w-full rounded-md border border-slate-200 bg-white pl-7 pr-7 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                    aria-invalid={invalid || undefined}
+                    className={cn(
+                        "h-8 w-full rounded-md border bg-white pl-7 pr-7 text-[12.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100",
+                        invalid ? "border-amber-400 ring-2 ring-amber-100" : "border-slate-200",
+                    )}
                 />
                 {loading ? (
                     <Loader2Icon className="absolute right-2 top-1/2 -translate-y-1/2 size-3.5 animate-spin text-slate-400" />

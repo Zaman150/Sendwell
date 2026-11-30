@@ -1,6 +1,8 @@
 package leadfinder
 
 import (
+	"strconv"
+
 	"github.com/warmbly/warmbly/internal/models"
 )
 
@@ -20,6 +22,52 @@ func init() {
 		ExportColumn{"price_range", "Price range", func(l *models.Lead) string { return valueOf(signalFields, "price_range", l) }},
 		ExportColumn{"hiring", "Hiring", func(l *models.Lead) string { return valueOf(signalFields, "hiring", l) }},
 		ExportColumn{"legal_form", "Legal form", func(l *models.Lead) string { return l.Site.LegalForm }},
+		ExportColumn{"company_size", "Company size", func(l *models.Lead) string {
+			if f := l.Site.Firmographics; f != nil && f.EmployeesSource != "" {
+				return rangeLabel(int64(f.EmployeesMin), int64(f.EmployeesMax), "")
+			}
+			return ""
+		}},
+		ExportColumn{"annual_revenue", "Annual revenue (USD)", func(l *models.Lead) string {
+			if f := l.Site.Firmographics; f != nil && f.RevenueSource != "" {
+				v := rangeLabel(f.RevenueMin, f.RevenueMax, "$")
+				if f.RevenueSource == firmoEstimate {
+					v += " (estimate)"
+				}
+				return v
+			}
+			return ""
+		}},
+		ExportColumn{"company_type", "Company type", func(l *models.Lead) string {
+			if f := l.Site.Firmographics; f != nil {
+				return f.CompanyType
+			}
+			return ""
+		}},
+		ExportColumn{"founded", "Founded", func(l *models.Lead) string {
+			if f := l.Site.Firmographics; f != nil && f.Founded > 0 {
+				return strconv.Itoa(f.Founded)
+			}
+			return ""
+		}},
+		ExportColumn{"icp_match", "ICP match", func(l *models.Lead) string {
+			if f := l.Site.Firmographics; f != nil {
+				return string(f.ICPMatch)
+			}
+			return ""
+		}},
+		ExportColumn{"phone_e164", "Phone (international)", func(l *models.Lead) string {
+			if p := l.Site.PhoneCheck; p != nil && p.Valid {
+				return p.E164
+			}
+			return ""
+		}},
+		ExportColumn{"phone_type", "Phone type", func(l *models.Lead) string {
+			if p := l.Site.PhoneCheck; p != nil && p.Valid {
+				return p.LineType
+			}
+			return ""
+		}},
 		ExportColumn{"email_confidence", "Email confidence", func(l *models.Lead) string {
 			if l.Email == "" {
 				return ""

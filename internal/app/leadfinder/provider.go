@@ -21,6 +21,12 @@ type Query struct {
 	Cursor   string
 	Limit    int
 	Language string
+	// Location is the place label the search was made for, for sources that search by name.
+	Location string
+	// Country is the ISO code a location-free search is limited to; empty is everywhere.
+	Country string
+	// Companies is the workspace's company filters, for sources that filter by them.
+	Companies models.ICPCompanyFilter
 }
 
 // Page is one page of results and the cursor to the next, empty when done.
@@ -50,6 +56,8 @@ type ProviderInfo struct {
 	CostUSD     float64  `json:"cost_usd"`
 	Fields      []string `json:"fields"`
 	Integration string   `json:"integration,omitempty"`
+	// LocationFree is a source that searches without a place: by words and a country.
+	LocationFree bool `json:"location_free"`
 }
 
 // ErrProviderKey means the provider refused the API key.

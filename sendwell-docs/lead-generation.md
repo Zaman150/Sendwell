@@ -45,13 +45,94 @@ The lead finder's left side is the search:
 - **Location.** One or more cities, towns or regions, each searched within its
   own outline. No map is needed. OpenStreetMap searches up to 2,500 km² at a
   time, so for a large region add its cities instead.
+- **Company filters.** Clay's Find Companies filters: employees (1-10 up to
+  10K+), annual revenue (under $500K up to $1B+), company type, founded years
+  and technologies used. Pick neighbouring bands for a wider range. Saved to the
+  ideal customer profile. See [Company filters](#company-filters).
 - **Decision makers.** Owners and founders, executives, managers, or title
-  words, plus how many people per company. Saved to the ideal customer profile.
+  words, plus titles to leave out ("intern", "assistant") and how many people
+  per company. Saved to the ideal customer profile.
 - **Find and verify them after the search** (on by default) reads each new
   company's website, finds those people and checks their addresses.
 
 The map is optional: the page opens on the table, and Map or Split shows it,
 where you can also draw an area to search.
+
+**No source picker.** The finder chooses: with places, the best map source the
+workspace has (Google Places, Outscraper or Foursquare when connected, else
+OpenStreetMap); with no place, the company directory, else Wikidata and GLEIF
+together; with **Only companies that are hiring** on, the job boards.
+
+### Searching without a location
+
+Location is optional, the way it is in Clay. Leave it empty and optionally pick
+a country under **No place? Search**, and the finder searches companies by the
+words typed (an industry, a kind of business, a word in the name), with the
+company filters applied inside the search:
+
+| Source | What it holds | Needs |
+|---|---|---|
+| Company directory | The open company dataset you load: name, website, industry, size range, founding year, city, country, LinkedIn page. Searched in your own database, so it is fast and free | `warmblyctl companies import` (below) |
+| Wikidata | Companies by industry with websites, head counts and founding years; strongest on larger companies | Nothing (`LEAD_FINDER_WIKIDATA=off` turns it off) |
+| GLEIF | The global register of legal entities: registered name, address, legal form and registration year, by a word in the name | Nothing (`LEAD_FINDER_GLEIF=off` turns it off) |
+| Web search, Hiring companies | Also search without a place: by country, or everywhere | Their containers |
+
+These leads have no map position. Reading their websites fills in the rest as
+usual, and a lead from the directory keeps the directory's head count and
+founding year as company facts (source "company database").
+
+### Loading the company directory
+
+People Data Labs publishes a free company dataset (millions of companies, CSV
+or JSON, refreshed quarterly; its documentation says it may be used for any
+purpose). Download it from peopledatalabs.com (it asks for an email), put the
+file where the backend container can read it, and load it:
+
+```bash
+docker compose -p warmbly exec backend warmblyctl companies import --file /data/blobs/free_company_dataset.csv.gz
+```
+
+`--country NL` loads one country only, which keeps the table small. Any other
+dataset with a `name` column works too (`website` or `domain`, `industry`,
+`size` such as `11-50` or `10001+`, `founded`, `locality`, `region`, `country`,
+`linkedin_url`); give it its own `--source`. Importing again updates rows in
+place. `warmblyctl companies status` shows what is loaded. The directory is
+instance data shared by every workspace and is included in backups.
+
+**Find leads** is pinned below the search panel, so it is always in view, with
+a line saying what it will search ("Real estate agents · in Amsterdam · then
+find and verify people"). It never sits disabled: when something is missing it
+scrolls to that field, outlines it and says what to add. A place typed but not
+picked from the suggestions is looked up when the search runs, and a title word
+or technology typed without pressing Enter is kept when the field loses focus.
+
+## Company filters
+
+Clay filters a database it already holds. Sendwell finds companies on maps and
+the web, where size and revenue are not listed, so it learns them when it reads
+each site and then compares them with your filters:
+
+| Fact | Sources, in order |
+|---|---|
+| Employees | KvK registered head count (`KVK_API_KEY`), Wikidata, the site (schema.org, "25 medewerkers", "team of 12"), at least the people named on the site |
+| Annual revenue | Wikidata, otherwise an estimate of $60K to $250K a person from the head count |
+| Company type | KvK legal form, Wikidata (stock listing, nonprofit, school, government), legal-form words on the site (B.V., GmbH, Ltd, Stichting, VOF, eenmanszaak) |
+| Founded | KvK start date, Wikidata, the site ("opgericht in 1998", schema.org) |
+| Technologies | The tech stack read from the site |
+
+Each company is then **Match**, **Outside** (with why: "5 employees", "founded
+2021") or **Unknown** when a fact a filter uses was not found. Outside companies
+get no people search, which saves the cost of finding and verifying people
+nobody will write to, and are hidden from the table until "Hide companies
+outside your ICP" is turned off in Filters. Unknown companies are kept, because
+most small businesses publish no size or revenue; turn on "Only companies proven
+to match" to drop them too. Changing a filter re-checks every company already
+read; a company read before facts were collected needs its website read again.
+
+The revenue estimate is deliberately wide and says so in the grid. Wikidata
+mostly knows larger companies; for small Dutch businesses the KvK head count is
+the reliable source. Wikidata is asked with the company's domain only and can be
+turned off with `LEAD_FINDER_WIKIDATA=off`.
 
 ## The leads table
 
@@ -59,8 +140,10 @@ Lead finder > List (and the lower half of Split) is a spreadsheet in the style
 of Clay: one row per company, data columns, and enrichment columns that fill
 cell by cell.
 
-- **Enrichment columns.** Website read, Buying signals, Tech stack, Fit score,
-  Decision makers, Work email and Email verification. Each header shows how many
+- **Enrichment columns.** Website read, ICP match, Company size, Annual
+  revenue, Company type, Founded, Phone check, Social profiles, Buying signals, Tech stack, Fit score,
+  Decision makers, Work email and Email verification. The company columns fill
+  from the same website read. Each header shows how many
   of the loaded rows it has filled.
 - **Cells.** An empty cell has **Run**; a running one shows a spinner; a filled
   one shows the value. "No result" (or why: no website, the site blocks
@@ -133,17 +216,29 @@ fields (`buying_signals`, `fit_score`, `catalog_size`, `price_range`,
 | Google Places, Foursquare, Outscraper | Per page, shown before the search | A key |
 | Google Maps (sidecar) | Free | `LEAD_FINDER_GMAPS_SIDECAR_URL`, a [google-maps-scraper](https://github.com/gosom/google-maps-scraper) container in web mode |
 | Web search (SearXNG) | Free | `LEAD_FINDER_SEARXNG_URL`, a SearXNG container with the json format on |
+| Hiring companies | Free | `LEAD_FINDER_JOBS_URL`, a [jobspy-api](https://github.com/rainmanjam/jobspy-api) container (JobSpy behind a REST API) |
 
 The Google Maps sidecar scrapes Google Maps, which may break Google's terms of
-service; whether to run it is your decision. A scrape takes a minute or more:
+service; whether to run it is your decision. `LEAD_FINDER_GMAPS_DEPTH` (default
+5, about 100 places) sets how far each search scrolls.
+
+**Hiring companies.** Type a job title or skill ("marketing manager") and a
+place: the jobspy-api container searches LinkedIn, Indeed, Glassdoor and Google
+Jobs (`LEAD_FINDER_JOBS_SITES`) for postings from the last two weeks
+(`LEAD_FINDER_JOBS_HOURS_OLD`), and each company becomes one lead naming what it
+hires for, with its own website when a posting gives it, its LinkedIn page, its
+industry and any email in a posting. The country comes from the place you
+searched. These leads count as hiring in the buying signals. Job boards forbid
+scraping in their terms; whether to run it is your decision. A scrape takes a minute or more:
 the first search starts it and **Load more** fetches the results once it is
 done. Web search results have no map position, so they are placed at the
 centre of the area you searched.
 
-**Not built: Common Crawl CDX.** The CDX index can list URLs under a domain
-pattern but cannot search by keyword, so finding, say, Dutch bakeries means
+**Not built: Common Crawl CDX as a search.** The CDX index lists captures in
+URL order and cannot search by keyword, so finding, say, Dutch bakeries means
 scanning every .nl capture, far too slow for a search. The Google Maps sidecar
-and web search cover the same need.
+and web search cover the same need. Common Crawl is still used per domain:
+theHarvester's `commoncrawl` source reads it when that container is set up.
 
 ## Decision makers and verification
 
@@ -157,16 +252,114 @@ carries `email_confidence`:
 | guess | Worked out from the domain's pattern, not confirmed | No, until a check proves it |
 | invalid | Failed verification | No |
 
-With `KVK_API_KEY` set (a paid KvK API), Dutch companies get their legal form
-from the Handelsregister, so an eenmanszaak or VOF is never cold-emailed. Company
+With `KVK_API_KEY` set (a paid KvK API), Dutch companies get their legal form,
+registered head count and start date from the Handelsregister, so an eenmanszaak or VOF is never cold-emailed. Company
 officers are not available through the KvK APIs and are not fetched.
+
+## AI columns
+
+The in-app version of ScrapeGraphAI's "describe what you want" extraction, run
+by the instance's own AI provider (`AI_PROVIDER`; a local Ollama model is free).
+**AI column** in the leads table asks a question of every company, such as "Do
+they sell to other businesses?" or "How many locations do they have?", answered
+as short text, yes or no, or a number, from the company's listing and the text
+of its website. "Unknown" means the facts do not say. Up to 10 per workspace,
+saved on the ideal customer profile (`workspace_icp.ai_columns`, migration
+`000434`); answers are kept on each lead and survive a later website read.
+A column runs on the first 10 rows when added, and from its header on empty,
+selected, failed or all rows, 25 at a time. AI usage is billed like other AI
+work on a metered instance.
+
+Not built: a ScrapeGraphAI or Botasaurus container. ScrapeGraphAI's extraction
+is what AI columns do with the provider Sendwell already has; Botasaurus is a
+framework for writing scrapers, and the filters it is known for (minimum
+reviews, category, has website) are already in Filters. The omkarcloud Google
+Maps scraper now charges per search beyond 200 a month, so the free gosom
+sidecar stays the Google Maps source. linkedin-leads-discover needs a paid
+LinkdAPI key, so it is not built either.
 
 ## Facebook and Instagram
 
-Off by default. With `META_AD_LIBRARY_TOKEN`, Sendwell asks Meta's official Ad
-Library API whether a company has ads live, at most one request a second. It
-never visits personal profiles or groups. Reading public business pages through
-the Graph API needs an approved Meta app, so it is not built.
+Everything here goes through Meta's official APIs, is off until configured, and
+asks at most once a second. It reads business pages and business profiles only:
+never personal profiles, group members or private data.
+
+- **Ads running.** With `META_AD_LIBRARY_TOKEN`, the Ad Library API says whether
+  a company has ads live.
+- **Facebook page.** With `META_PAGES_TOKEN` (a token from a Meta app with Page
+  Public Metadata Access), the company's public page gives its email, phone,
+  website, category and followers. A listing with no website but a Facebook
+  page gets its website from there, and the site is then read as usual.
+- **Instagram business profile.** With `INSTAGRAM_ACCESS_TOKEN` and
+  `INSTAGRAM_BUSINESS_ACCOUNT_ID` (your own Instagram business account),
+  Business Discovery returns the profile's bio, website, followers and post
+  count. An email in the bio is picked up. Personal accounts are not visible to
+  Business Discovery and are skipped.
+
+Pages and profiles are found from the links on the company's website or
+listing; Sendwell does not search Facebook or Instagram by name. The **Social
+profiles** column and the lead drawer show what was read, and addresses found
+there are labelled "Facebook" or "Instagram".
+
+Not built, on purpose: scraping Facebook or Instagram pages without an API (both
+forbid it in robots.txt and their terms), exporting group members, and Sherlock
+or Maigret username searches, which find individuals' personal accounts rather
+than businesses.
+
+## Dutch websites
+
+The website reader follows Dutch about and team pages ("over ons", "ons team",
+"wie zijn wij", "medewerkers") as well as English, German, French, Italian and
+Spanish ones, and recognises Dutch titles: eigenaar, mede-eigenaar, oprichter,
+vennoot and directeur-eigenaar as owners, algemeen directeur and DGA as
+executives, bedrijfsleider, teamleider, afdelingshoofd and filiaalmanager as
+managers.
+
+## Phone check
+
+Every number a lead has is parsed offline with libphonenumber, the same rules
+PhoneInfoga's local scan uses, with no network call: valid or not, the number in
+international format (+31612345678), its country, and its line type (mobile,
+landline, VoIP, toll-free, premium). Mobile numbers are the ones WhatsApp can
+reach. The **Phone check** column shows it, and contacts get `phone_e164` and
+`phone_type` custom fields.
+
+## Email sources, in order
+
+The **Work email** waterfall tries, stopping at the first that answers:
+
+1. Addresses published on the website.
+2. The Facebook page and the Instagram bio, when configured.
+3. Each decision maker's address from the domain's pattern, checked by SMTP.
+4. Web search for "@domain" (SearXNG or the configured search).
+5. theHarvester, when `LEAD_FINDER_HARVESTER_URL` points at a theHarvester
+   container. Only its passive sources that need no key are used, and only
+   addresses under the company's own domain are kept.
+6. On Microsoft 365 domains, where the mail server accepts any address so SMTP
+   cannot tell, the OneDrive check (`LEAD_FINDER_M365_CHECK=on`, off by
+   default). A worked-out address whose OneDrive exists is marked verified. It
+   asks Microsoft's public SharePoint host, the way email-sleuth does; leave it
+   off if you would rather not.
+
+### Running theHarvester
+
+theHarvester is GPL-2.0, so it runs as its own unmodified container that
+Sendwell calls over HTTP. It publishes no prebuilt image: clone
+[laramies/theHarvester](https://github.com/laramies/theHarvester), create its
+API key file, and `docker compose up --build -d` as its README describes. Put
+the container on Sendwell's Docker network (or reach it on the host), then set
+`LEAD_FINDER_HARVESTER_URL` (its internal port is 8000) and
+`LEAD_FINDER_HARVESTER_API_KEY`. A run takes up to a minute, so it only runs for
+companies where nothing earlier found an address.
+
+## LinkedIn people at a company
+
+The lead drawer's **People on LinkedIn** opens the LinkedIn finder searching for
+that company's name, with your connected LinkedIn account and the filters
+LinkedIn offers (title, seniority, function, location). This is what StaffSpy
+does, through the account you connected rather than a scraper. **Paste a search
+URL** in the LinkedIn finder runs a Sales Navigator or Recruiter search exactly
+as you built it on LinkedIn, which is what ArthurVerrez's tools do.
 
 ## Outbox and the pre-send check
 
@@ -216,4 +409,9 @@ email and the contact's audit trail read these.
 | `LEAD_FINDER_GMAPS_SIDECAR_URL` | Turns on the Google Maps sidecar source |
 | `LEAD_FINDER_SEARXNG_URL` | Turns on the web search source |
 | `META_AD_LIBRARY_TOKEN` | Turns on the ads-running signal |
-| `KVK_API_KEY` | Turns on the KvK legal-form lookup |
+| `KVK_API_KEY` | Turns on the KvK legal form, head count and start date |
+| `LEAD_FINDER_WIKIDATA` | `off` stops company facts being looked up on Wikidata |
+| `META_PAGES_TOKEN` | Turns on Facebook page reading (Graph API, Page Public Metadata Access) |
+| `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_BUSINESS_ACCOUNT_ID` | Turn on Instagram business profile reading (Business Discovery) |
+| `LEAD_FINDER_HARVESTER_URL`, `LEAD_FINDER_HARVESTER_API_KEY` | Turn on theHarvester in the email waterfall |
+| `LEAD_FINDER_M365_CHECK` | `on` turns on the Microsoft 365 OneDrive address check |

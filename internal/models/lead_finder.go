@@ -28,7 +28,21 @@ const LeadProviderGMapsSidecar LeadProvider = "gmaps_sidecar"
 // LeadProviderSearXNG is web search through a SearXNG container.
 const LeadProviderSearXNG LeadProvider = "searxng"
 
-var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper, LeadProviderGMapsSidecar, LeadProviderSearXNG}
+// LeadProviderJobs is companies that are hiring, through a JobSpy container.
+const LeadProviderJobs LeadProvider = "jobs"
+
+// Sources that search without a location (Sendwell).
+const (
+	// LeadProviderDirectory is the company directory imported on this instance.
+	LeadProviderDirectory LeadProvider = "directory"
+	// LeadProviderGLEIF is the Global LEI index of legal entities.
+	LeadProviderGLEIF LeadProvider = "gleif"
+	// LeadProviderWikidata is companies on Wikidata by industry.
+	LeadProviderWikidata LeadProvider = "wikidata"
+)
+
+var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper, LeadProviderGMapsSidecar, LeadProviderSearXNG, LeadProviderJobs,
+	LeadProviderDirectory, LeadProviderGLEIF, LeadProviderWikidata}
 
 // Valid reports whether the value is one the database accepts.
 func (p LeadProvider) Valid() bool {
@@ -156,6 +170,16 @@ type LeadSite struct {
 	// FitScore is 0 to 100 against the workspace's ideal customer profile.
 	FitScore        *int   `json:"fit_score,omitempty"`
 	FitDisqualifier string `json:"fit_disqualifier,omitempty"`
+	// PhoneCheck is the main number parsed offline: valid, E.164, country, line type.
+	PhoneCheck *LeadPhoneCheck `json:"phone_check,omitempty"`
+	// Facebook and Instagram are the company's public business profiles, when
+	// the official APIs are configured.
+	Facebook  *LeadSocialProfile `json:"facebook,omitempty"`
+	Instagram *LeadSocialProfile `json:"instagram,omitempty"`
+	// AI holds the answers to the workspace's AI columns, by column id.
+	AI map[string]LeadAIAnswer `json:"ai,omitempty"`
+	// Firmographics are the company facts the ideal customer profile filters on.
+	Firmographics *LeadFirmographics `json:"firmographics,omitempty"`
 	// EmailPattern is how the domain builds a person's address ("first.last"),
 	// learned from addresses found or a verified guess.
 	EmailPattern string `json:"email_pattern,omitempty"`
@@ -175,6 +199,66 @@ type LeadSite struct {
 	Error     string         `json:"error,omitempty"`
 	CheckedAt *time.Time     `json:"checked_at,omitempty"`
 }
+
+// LeadFirmographics are what is known about a company's size, revenue, type
+// and age, each with where it came from. A zero is unknown; an EmployeesMax or
+// RevenueMax of zero with a minimum set is an open range ("50+").
+type LeadFirmographics struct {
+	EmployeesMin      int    `json:"employees_min,omitempty"`
+	EmployeesMax      int    `json:"employees_max,omitempty"`
+	EmployeesSource   string `json:"employees_source,omitempty"`
+	RevenueMin        int64  `json:"revenue_min,omitempty"`
+	RevenueMax        int64  `json:"revenue_max,omitempty"`
+	RevenueSource     string `json:"revenue_source,omitempty"`
+	Founded           int    `json:"founded,omitempty"`
+	FoundedSource     string `json:"founded_source,omitempty"`
+	CompanyType       string `json:"company_type,omitempty"`
+	CompanyTypeSource string `json:"company_type_source,omitempty"`
+	// ICPMatch is how the company compares to the profile's company filters.
+	ICPMatch  LeadICPMatch `json:"icp_match,omitempty"`
+	ICPMisses []string     `json:"icp_misses,omitempty"`
+}
+
+// LeadAIAnswer is one AI column's answer for a company.
+type LeadAIAnswer struct {
+	Value string     `json:"value"`
+	Error string     `json:"error,omitempty"`
+	At    *time.Time `json:"at,omitempty"`
+}
+
+// LeadPhoneCheck is a phone number parsed offline.
+type LeadPhoneCheck struct {
+	Number  string `json:"number"`
+	Valid   bool   `json:"valid"`
+	E164    string `json:"e164,omitempty"`
+	Country string `json:"country,omitempty"`
+	// LineType is mobile, fixed, fixed_or_mobile, voip, toll_free, premium, business or unknown.
+	LineType string `json:"line_type,omitempty"`
+}
+
+// LeadSocialProfile is what a business's public Facebook page or Instagram
+// business profile says about it.
+type LeadSocialProfile struct {
+	URL       string     `json:"url,omitempty"`
+	Name      string     `json:"name,omitempty"`
+	Category  string     `json:"category,omitempty"`
+	About     string     `json:"about,omitempty"`
+	Email     string     `json:"email,omitempty"`
+	Phone     string     `json:"phone,omitempty"`
+	Website   string     `json:"website,omitempty"`
+	Followers int        `json:"followers,omitempty"`
+	Posts     int        `json:"posts,omitempty"`
+	CheckedAt *time.Time `json:"checked_at,omitempty"`
+}
+
+// LeadICPMatch is a company against the profile's company filters.
+type LeadICPMatch string
+
+const (
+	LeadICPMatches LeadICPMatch = "match"
+	LeadICPOutside LeadICPMatch = "outside"
+	LeadICPUnknown LeadICPMatch = "unknown"
+)
 
 // LeadSiteUnread is why a lead's website could not be read.
 type LeadSiteUnread string
@@ -314,15 +398,17 @@ type LeadSearch struct {
 	Query           string       `json:"query"`
 	Category        string       `json:"category"`
 	LocationLabel   string       `json:"location_label"`
-	Area            LeadArea     `json:"area"`
-	Saved           bool         `json:"saved"`
-	ResultCount     int          `json:"result_count"`
-	PagesFetched    int          `json:"pages_fetched"`
-	HasMore         bool         `json:"has_more"`
-	NextCursor      string       `json:"-"`
-	LastRunAt       time.Time    `json:"last_run_at"`
-	CreatedAt       time.Time    `json:"created_at"`
-	UpdatedAt       time.Time    `json:"updated_at"`
+	// Country is an ISO code a location-free search is limited to; empty is everywhere.
+	Country      string    `json:"country"`
+	Area         LeadArea  `json:"area"`
+	Saved        bool      `json:"saved"`
+	ResultCount  int       `json:"result_count"`
+	PagesFetched int       `json:"pages_fetched"`
+	HasMore      bool      `json:"has_more"`
+	NextCursor   string    `json:"-"`
+	LastRunAt    time.Time `json:"last_run_at"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 // LeadEnrichmentRun is one background pass reading leads' websites.
@@ -393,6 +479,8 @@ type LeadFilter struct {
 	MinScore     *int                   `json:"min_score,omitempty"`
 	Bounds       *LeadBounds            `json:"bounds,omitempty"`
 	ExcludeChain bool                   `json:"exclude_chains,omitempty"`
+	// HideOutsideICP leaves out companies the profile's company filters rule out.
+	HideOutsideICP bool `json:"hide_outside_icp,omitempty"`
 }
 
 // LeadSelection names a set of leads: explicit ids, or every lead matching a

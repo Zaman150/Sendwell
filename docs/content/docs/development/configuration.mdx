@@ -903,6 +903,17 @@ The [lead finder](/guides/lead-finder/) works with nothing set: OpenStreetMap th
 | `LEAD_FINDER_GOOGLE_PLACES_API_KEY` | An instance-wide Google Maps Platform key with Places API (New). Every workspace without its own Google Places connection can then search Google, at one credit a page | unset |
 | `LEAD_FINDER_FOURSQUARE_API_KEY` | An instance-wide Foursquare service key, used the same way | unset |
 | `LEAD_FINDER_OUTSCRAPER_API_KEY` | An instance-wide Outscraper key, used the same way | unset |
+| `LEAD_FINDER_WIKIDATA` | Set to `off` to stop the lead finder asking Wikidata (free, no key) for a company's size, revenue, founding year and type by its website. Only the company's domain is sent | on |
+| `KVK_API_KEY` | A KvK API key. Dutch companies then get their legal form, registered head count and start date from the Handelsregister | unset |
+| `META_PAGES_TOKEN` | A Meta token from an app with Page Public Metadata Access. The lead finder then reads a company's public Facebook page (email, phone, website, category, followers) | unset |
+| `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_BUSINESS_ACCOUNT_ID` | A token and your own Instagram business account id. The lead finder then reads public Instagram business profiles through Business Discovery | unset |
+| `LEAD_FINDER_HARVESTER_URL`, `LEAD_FINDER_HARVESTER_API_KEY` | A theHarvester REST API and its key. The lead finder then asks its keyless passive sources for addresses under a company's domain when nothing earlier found one | unset |
+| `LEAD_FINDER_M365_CHECK` | Set to `on` to confirm worked-out addresses on Microsoft 365 domains by whether the person's OneDrive exists | off |
+| `LEAD_FINDER_GLEIF` | Set to `off` to stop the lead finder searching GLEIF's register of legal entities (free, no key) when a search has no location. Only the words searched for and the country are sent | on |
+| `LEAD_FINDER_GMAPS_DEPTH` | How far the Google Maps sidecar scrolls each search; each step is about 20 more places, up to 20 | 5 |
+| `LEAD_FINDER_JOBS_URL`, `LEAD_FINDER_JOBS_API_KEY` | A jobspy-api container and its key. Turns on the **Hiring companies** source | unset |
+| `LEAD_FINDER_JOBS_SITES` | The job boards it searches, separated by commas | `indeed,linkedin,glassdoor,google` |
+| `LEAD_FINDER_JOBS_HOURS_OLD` | How recent a posting must be, in hours; `0` is any age | `336` (two weeks) |
 
 A workspace's own key, connected under Integrations, always takes precedence over the instance's and costs no credits.
 

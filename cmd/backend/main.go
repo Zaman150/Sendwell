@@ -2793,6 +2793,43 @@ func main() {
 					}
 					return p.DecisionMakers
 				},
+				CompanyFilter: func(ctx context.Context, orgID uuid.UUID) (models.ICPCompanyFilter, []string) {
+					if icpService == nil {
+						return models.ICPCompanyFilter{}, nil
+					}
+					p, xerr := icpService.Get(ctx, orgID)
+					if xerr != nil {
+						return models.ICPCompanyFilter{}, nil
+					}
+					return p.Companies, p.ExcludeTitles
+				},
+				// Free and keyless; LEAD_FINDER_WIKIDATA=off turns it off.
+				Wikidata: leadfinder.NewWikidata(strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_WIKIDATA")), "off"), ""),
+				// AI columns use the instance's AI provider, billed like other AI work.
+				AI:        aiProvider,
+				AICredits: creditService,
+				AIColumns: func(ctx context.Context, orgID uuid.UUID) []models.ICPAIColumn {
+					if icpService == nil {
+						return nil
+					}
+					p, xerr := icpService.Get(ctx, orgID)
+					if xerr != nil {
+						return nil
+					}
+					return p.AIColumns
+				},
+				// Searches without a location: the imported company directory, GLEIF and Wikidata.
+				Directory: repository.NewCompanyDirectoryRepository(primaryDB.Pool),
+				GLEIFOff:  strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_GLEIF")), "off"),
+				// Off unless set: Meta's official APIs for public business profiles.
+				Facebook:  leadfinder.NewFacebookPages(os.Getenv("META_PAGES_TOKEN")),
+				Instagram: leadfinder.NewInstagramBusiness(os.Getenv("INSTAGRAM_ACCESS_TOKEN"), os.Getenv("INSTAGRAM_BUSINESS_ACCOUNT_ID")),
+				// Off unless a theHarvester container is configured.
+				Harvester: leadfinder.NewHarvester(os.Getenv("LEAD_FINDER_HARVESTER_URL"), os.Getenv("LEAD_FINDER_HARVESTER_API_KEY")),
+				// Opt-in: confirms addresses on Microsoft 365 domains through OneDrive.
+				M365: leadfinder.NewM365Check(strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_M365_CHECK")), "on")),
+				// Off unless KVK_API_KEY is set (a paid KvK API).
+				KvK: leadfinder.NewKvK(os.Getenv("KVK_API_KEY")),
 				// Off unless META_AD_LIBRARY_TOKEN is set; official API only.
 				Ads:          leadfinder.NewAdLibrary(os.Getenv("META_AD_LIBRARY_TOKEN")),
 				Repo:         repository.NewLeadFinderRepository(primaryDB.Pool),
@@ -2819,10 +2856,16 @@ func main() {
 					OutscraperKey:   cfg.GetSecretOptional(ctx, "LEAD_FINDER_OUTSCRAPER_API_KEY", "lead_finder/outscraper_api_key", ""),
 					GMapsSidecarURL: os.Getenv("LEAD_FINDER_GMAPS_SIDECAR_URL"),
 					SearXNGURL:      os.Getenv("LEAD_FINDER_SEARXNG_URL"),
+					GMapsDepth:      leadfinder.ParseDepth(os.Getenv("LEAD_FINDER_GMAPS_DEPTH")),
+					JobsURL:         os.Getenv("LEAD_FINDER_JOBS_URL"),
+					JobsAPIKey:      os.Getenv("LEAD_FINDER_JOBS_API_KEY"),
+					JobsSites:       os.Getenv("LEAD_FINDER_JOBS_SITES"),
+					JobsHoursOld:    os.Getenv("LEAD_FINDER_JOBS_HOURS_OLD"),
 				},
 			})
 			go jobrun.Loop(ctx, "lead_enrichment_runs", time.Minute, true, leadFinderServiceForHandler.RunPendingEnrichment)
-			icpService = &icp.Service{Store: repository.NewICPRepository(primaryDB.Pool), Notes: organizationService, Reader: leadFinderServiceForHandler, AI: aiProvider}
+			icpService = &icp.Service{Store: repository.NewICPRepository(primaryDB.Pool), Notes: organizationService, Reader: leadFinderServiceForHandler, AI: aiProvider,
+				Rematch: leadFinderServiceForHandler.RematchICP}
 			if socialServiceForHandler != nil {
 				// A LinkedIn import with find_emails looks addresses up through the lead finder.
 				socialServiceForHandler.WireFinder(leadFinderServiceForHandler)

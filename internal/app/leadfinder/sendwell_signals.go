@@ -123,11 +123,12 @@ func hiringPage(pages []ReadPage) bool {
 // lead after its site was read.
 func (s *Service) applyBuyingSignals(ctx context.Context, crawler *Crawler, l *models.Lead, res *CrawlResult) {
 	if !res.Site.Reachable {
+		s.applyFirmographics(ctx, l, res, nil)
 		return
 	}
 	l.Site.Tech = detectTech(res.HomeHTML)
 	f := buyingsignals.Facts{Platform: l.Site.Platform, SiteSignals: l.Site.Signals, CatalogSize: -1,
-		Hiring: hiringPage(res.Pages), ReviewCount: l.ReviewCount}
+		Hiring: hiringPage(res.Pages) || l.Provider == models.LeadProviderJobs, ReviewCount: l.ReviewCount}
 	f.Tech = l.Site.Tech
 	if strings.EqualFold(l.Site.Platform, "Shopify") {
 		size, prices := crawler.shopifyCatalog(ctx, firstNonEmpty(l.Site.FinalURL, l.Website))
@@ -146,9 +147,11 @@ func (s *Service) applyBuyingSignals(ctx context.Context, crawler *Crawler, l *m
 			l.Site.AdsRunning = &running
 		}
 	}
+	var kvk *KvKProfile
 	if s.KvK != nil && (l.Country == "" || strings.EqualFold(l.Country, "NL") || strings.HasSuffix(l.Domain, ".nl")) {
-		if nr, form, ok := s.KvK.LegalForm(ctx, l.Name, l.City); ok {
-			l.Site.KvKNumber, l.Site.LegalForm = nr, form
+		if p, ok := s.KvK.Lookup(ctx, l.Name, l.City); ok {
+			kvk = &p
+			l.Site.KvKNumber, l.Site.LegalForm = p.Number, p.LegalForm
 		}
 	}
 	l.Site.CatalogSize = f.CatalogSize
@@ -170,4 +173,5 @@ func (s *Service) applyBuyingSignals(ctx context.Context, crawler *Crawler, l *m
 			l.Site.FitDisqualifier = disq
 		}
 	}
+	s.applyFirmographics(ctx, l, res, kvk)
 }

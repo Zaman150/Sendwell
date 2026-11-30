@@ -4,6 +4,87 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 16: search without a location
+
+- **No source picker.** The lead finder chooses the source: the best map source
+  for places, the company directory (else Wikidata and GLEIF) without a place,
+  job boards with **Only companies that are hiring**.
+- **Location is optional.** A search without one looks for companies by words
+  and an optional country, with the company filters (head count, founding
+  years) applied in the search. Sources: `directory`, an open company dataset
+  loaded with `warmblyctl companies import` (People Data Labs' free dataset by
+  default) into the instance-wide `company_directory` table; `gleif`; and
+  `wikidata`. Web search and hiring companies also work without a place.
+  Migration `000435` (`lead_searches.country`, the provider checks, the table).
+- **Search people on LinkedIn instead** is a link at the end of the panel.
+
+## Phase 15: search panel
+
+- **Find leads** is pinned below the search panel with a one-line summary of
+  the search, and points at the missing field (outlined, scrolled to, focused)
+  instead of sitting disabled. Its label no longer mentions the map when the map
+  is hidden.
+- A typed place is looked up on search without picking a suggestion; typed title
+  words and technologies are kept when their field loses focus.
+
+## Phase 14: hiring companies, AI columns and QA fixes
+
+- **Hiring companies** as a lead source through a jobspy-api container
+  (`LEAD_FINDER_JOBS_URL`): companies with open jobs matching a title, one lead
+  per company, counted as hiring. `jobs` added to the provider checks
+  (migration `000433`).
+- **AI columns**: a question asked of every company from its website by the
+  instance's AI provider, answered as text, yes or no, or a number
+  (`workspace_icp.ai_columns`, migration `000434`; `POST /leads/ai-column`).
+- **Google Maps depth**: the sidecar scrolls further (`LEAD_FINDER_GMAPS_DEPTH`,
+  default 5, about 100 places, was about 20).
+- **Export** has company size, annual revenue, company type, founded, ICP match,
+  phone in international format and phone type.
+- QA fixes: Dutch about and team pages are read and Dutch titles (eigenaar,
+  oprichter, bedrijfsleider) recognised; company facts survive a website read
+  that fails; employee counts in page metadata are read; one hiring company is
+  one lead; a source the operator runs says so instead of pointing at
+  Integrations; the email check answers "Unknown" instead of "invalid" when the
+  server's own DNS is broken.
+
+## Phase 13: more lead sources
+
+- **Phone check.** Every lead number is parsed offline (libphonenumber, MIT):
+  valid, international format, country and line type, so mobiles are known.
+  New Phone check column; `phone_e164` and `phone_type` contact fields.
+- **Facebook pages and Instagram business profiles** through Meta's official
+  APIs (`META_PAGES_TOKEN`; `INSTAGRAM_ACCESS_TOKEN` and
+  `INSTAGRAM_BUSINESS_ACCOUNT_ID`): email, phone, website, category and
+  followers; a bio email is picked up; a missing website is taken from the
+  page. New Social profiles column.
+- **theHarvester** as an optional container in the email waterfall
+  (`LEAD_FINDER_HARVESTER_URL`), keyless passive sources only.
+- **Microsoft 365 OneDrive check** for worked-out addresses on catch-all M365
+  domains, opt-in (`LEAD_FINDER_M365_CHECK=on`).
+- **People on LinkedIn** in the lead drawer opens the LinkedIn finder on the
+  company.
+- Contacts also get `company_size` and `company_type`.
+
+## Phase 12: company filters
+
+- **Clay-style company filters.** The lead finder's search has Company filters:
+  employees and annual revenue in Clay's bands, company type (privately held,
+  public, partnership, self-employed, nonprofit, educational, government),
+  founded years, technologies used, and "only companies proven to match".
+  Saved to the ideal customer profile (`workspace_icp.company_filter`, migration
+  `000432`). A company outside them gets no people search and is hidden from the
+  table unless "Hide companies outside your ICP" is turned off.
+- **Firmographics enrichment.** Reading a site now records company size,
+  revenue, type and founding year with their source: the KvK (head count, start
+  date, legal form; `KVK_API_KEY`, now wired), Wikidata by website (free, no
+  key; `LEAD_FINDER_WIKIDATA=off` turns it off), then the site's own pages
+  (schema.org, "25 medewerkers", "opgericht in 1998", legal-form suffixes).
+  Revenue with no published figure is a wide estimate from head count, marked
+  as such. New grid columns: ICP match, Company size, Annual revenue, Company
+  type, Founded.
+- **Titles to leave out.** "Never these titles" (`workspace_icp.exclude_titles`)
+  drops matching people before addresses are worked out.
+
 ## Phase 11: leads table
 
 - **Clay-style leads table.** The lead finder's list is a spreadsheet grid with

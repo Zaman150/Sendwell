@@ -1,6 +1,6 @@
 // The lead finder: businesses found on a map, enriched from their websites.
 
-export type LeadProvider = "osm" | "google_places" | "foursquare" | "outscraper";
+export type LeadProvider = "osm" | "google_places" | "foursquare" | "outscraper" | "gmaps_sidecar" | "searxng" | "jobs" | "directory" | "gleif" | "wikidata";
 export type LeadStatus = "new" | "saved" | "contacted" | "dismissed";
 export type LeadEnrichmentStatus = "none" | "queued" | "done" | "no_website" | "failed";
 export type LeadSort = "recent" | "score" | "rating" | "reviews" | "name";
@@ -24,8 +24,9 @@ export type LeadArea =
 
 export interface LeadEmail {
     email: string;
-    // "website" when read off the site, "search" when a web search showed it on a page about the business, else the provider.
-    source: "website" | "search" | (string & {});
+    // "website" when read off the site, "search" when a web search showed it, "facebook" or "instagram" from a business profile,
+    // "harvester" from theHarvester's public sources, "job_post" from a job posting, else the provider.
+    source: "website" | "search" | "facebook" | "instagram" | "harvester" | "job_post" | (string & {});
     url?: string;
     domain_match: boolean;
     status?: "valid" | "risky" | "invalid" | "unknown" | "suppressed" | "";
@@ -69,6 +70,55 @@ export interface LeadSite {
     // 0 to 100 against the workspace's ideal customer profile.
     fit_score?: number;
     fit_disqualifier?: string;
+    firmographics?: LeadFirmographics;
+    // Answers to the workspace's AI columns, by column id.
+    ai?: Record<string, { value: string; error?: string; at?: string }>;
+    // The main number parsed offline.
+    phone_check?: LeadPhoneCheck;
+    // Public business profiles, when Meta's APIs are configured.
+    facebook?: LeadSocialProfile;
+    instagram?: LeadSocialProfile;
+}
+
+export interface LeadPhoneCheck {
+    number: string;
+    valid: boolean;
+    e164?: string;
+    country?: string;
+    line_type?: "mobile" | "fixed" | "fixed_or_mobile" | "voip" | "toll_free" | "premium" | "business" | "unknown";
+}
+
+export interface LeadSocialProfile {
+    url?: string;
+    name?: string;
+    category?: string;
+    about?: string;
+    email?: string;
+    phone?: string;
+    website?: string;
+    followers?: number;
+    posts?: number;
+    checked_at?: string;
+}
+
+// Where a company fact came from: the KvK, Wikidata, the site, people named on it, or an estimate from head count.
+export type FirmoSource = "kvk" | "wikidata" | "website" | "team_page" | "estimate" | (string & {});
+
+export interface LeadFirmographics {
+    employees_min?: number;
+    // 0 or missing with a minimum set is an open range ("50+").
+    employees_max?: number;
+    employees_source?: FirmoSource;
+    revenue_min?: number;
+    revenue_max?: number;
+    revenue_source?: FirmoSource;
+    founded?: number;
+    founded_source?: FirmoSource;
+    company_type?: string;
+    company_type_source?: FirmoSource;
+    // Against the profile's company filters; missing when none are set.
+    icp_match?: "match" | "outside" | "unknown";
+    icp_misses?: string[];
 }
 
 export type LeadSiteUnread = "blocked" | "robots" | "unreachable";
@@ -181,6 +231,8 @@ export interface LeadSearch {
     query: string;
     category: string;
     location_label: string;
+    // ISO code a search without a location was limited to; empty is everywhere.
+    country?: string;
     area: LeadArea;
     saved: boolean;
     result_count: number;
@@ -211,6 +263,7 @@ export interface LeadFilter {
     min_score?: number;
     bounds?: LeadBounds;
     exclude_chains?: boolean;
+    hide_outside_icp?: boolean;
 }
 
 export interface LeadSelection {
@@ -240,6 +293,13 @@ export interface LeadProviderInfo {
     cost_usd: number;
     fields: string[];
     integration?: string;
+    // Searches without a place: by words and an optional country.
+    location_free?: boolean;
+}
+
+export interface LeadCountry {
+    code: string;
+    name: string;
 }
 
 export interface LeadCategory {
@@ -267,6 +327,8 @@ export interface LeadFinderConfig {
     map: { style_light: string; style_dark: string };
     web_reader: LeadWebFallback;
     web_search: LeadWebFallback;
+    // What a search without a location can be limited to.
+    countries?: LeadCountry[];
 }
 
 // One way past a site that turns the finder away.
@@ -292,6 +354,8 @@ export interface LeadSearchRequest {
     query?: string;
     category?: string;
     location_label?: string;
+    // Searches without a location: one country, or everywhere when empty.
+    country?: string;
     area?: LeadArea;
     save?: boolean;
     name?: string;

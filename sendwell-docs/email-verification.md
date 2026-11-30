@@ -10,7 +10,10 @@ The built-in check runs on the backend, never on a worker:
 
 1. **Syntax.** An address that cannot be parsed is invalid.
 2. **Disposable domains.** Throwaway mail services are invalid.
-3. **Mail server (MX).** A domain with no mail server is invalid.
+3. **Mail server (MX).** A domain with no mail server is invalid. "No such
+   domain" is believed only when the server's DNS can find a known mail domain
+   (gmail.com); a server whose DNS is broken or filtered answers "Unknown"
+   instead, so good addresses are never thrown away for it.
 4. **Mailbox probe.** Sendwell connects to the domain's mail server on port 25
    and asks whether it would accept mail for the address, without sending any.
    A clear "no such mailbox" makes the address invalid.

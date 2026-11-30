@@ -243,7 +243,7 @@ func localPart(s string) string {
 
 // --- roles -----------------------------------------------------------------
 
-var roleWords = regexp.MustCompile(`(?i)\b(owner|co-?owner|founder|co-?founder|ceo|cfo|coo|cto|cmo|chief|president|vice[- ]president|vp|chair(?:man|woman|person)?|managing director|director|manager|head of|partner|principal|proprietor|executive|supervisor|coordinator|administrator|officer|dentist|orthodontist|hygienist|physician|surgeon|doctor|veterinarian|optometrist|pharmacist|nurse|therapist|chiropractor|attorney|lawyer|counsel|paralegal|accountant|bookkeeper|agent|broker|realtor|chef|sommelier|stylist|barber|trainer|coach|instructor|consultant|advisor|adviser|engineer|designer|architect|developer|editor|technician|specialist|practitioner|associate|receptionist|assistant|team lead|inhaber(?:in)?|geschäftsführer(?:in)?|gründer(?:in)?|leiter(?:in)?|propietari[oa]|gerente|fundador[a]?|soci[oa]|fondat(?:eur|rice|ore)|gérante?|directeur|directrice|titolare|dds|dmd|dvm|esq|cpa)\b`)
+var roleWords = regexp.MustCompile(`(?i)\b(owner|co-?owner|founder|co-?founder|ceo|cfo|coo|cto|cmo|chief|president|vice[- ]president|vp|chair(?:man|woman|person)?|managing director|director|manager|head of|partner|principal|proprietor|executive|supervisor|coordinator|administrator|officer|dentist|orthodontist|hygienist|physician|surgeon|doctor|veterinarian|optometrist|pharmacist|nurse|therapist|chiropractor|attorney|lawyer|counsel|paralegal|accountant|bookkeeper|agent|broker|realtor|chef|sommelier|stylist|barber|trainer|coach|instructor|consultant|advisor|adviser|engineer|designer|architect|developer|editor|technician|specialist|practitioner|associate|receptionist|assistant|team lead|inhaber(?:in)?|geschäftsführer(?:in)?|gründer(?:in)?|leiter(?:in)?|propietari[oa]|gerente|fundador[a]?|soci[oa]|fondat(?:eur|rice|ore)|gérante?|directeur|directrice|titolare|dds|dmd|dvm|esq|cpa|eigena(?:ar|resse)|mede-?eigenaar|oprichter|mede-?oprichter|oprichtster|vennoot|bedrijfsleider|teamleider|afdelingshoofd|hoofd|leidinggevende|filiaalmanager|accountmanager|adviseur|medewerker|verkoper|stagiair(?:e)?)\b`)
 
 // roleText reports whether a short piece of text reads as someone's job title.
 func roleText(s string) bool {
@@ -258,9 +258,9 @@ func looksLikeLink(s string) bool {
 }
 
 var (
-	ownerTitle     = regexp.MustCompile(`(?i)\b(owner|co-?owner|founder|co-?founder|proprietor|inhaber(?:in)?|propietari[oa]|titolare|titular|fondat(?:eur|rice|ore)|gérante?|gerant|managing partner|principal|gründer(?:in)?)\b`)
-	executiveTitle = regexp.MustCompile(`(?i)\b(ceo|cfo|coo|cto|cmo|cio|chief|president|vice[- ]president|vp|managing director|geschäftsführer(?:in)?|director general|chair(?:man|woman|person)?|partner|executive director)\b`)
-	managerTitle   = regexp.MustCompile(`(?i)\b(manager|director|head of|head|lead|supervisor|coordinator|gerente|leiter(?:in)?|leitung|praxismanager(?:in)?|directeur|directrice|responsabile|jefe|jefa)\b`)
+	ownerTitle     = regexp.MustCompile(`(?i)\b(owner|co-?owner|founder|co-?founder|proprietor|inhaber(?:in)?|propietari[oa]|titolare|titular|fondat(?:eur|rice|ore)|gérante?|gerant|managing partner|principal|gründer(?:in)?|eigena(?:ar|resse)|mede-?eigenaar|oprichter|mede-?oprichter|oprichtster|vennoot)\b`)
+	executiveTitle = regexp.MustCompile(`(?i)\b(ceo|cfo|coo|cto|cmo|cio|chief|president|vice[- ]president|vp|managing director|geschäftsführer(?:in)?|director general|chair(?:man|woman|person)?|partner|executive director|algemeen directeur|directeur-eigenaar|dga)\b`)
+	managerTitle   = regexp.MustCompile(`(?i)\b(manager|director|head of|head|lead|supervisor|coordinator|gerente|leiter(?:in)?|leitung|praxismanager(?:in)?|directeur|directrice|responsabile|jefe|jefa|bedrijfsleider|teamleider|afdelingshoofd|hoofd|leidinggevende|filiaalmanager)\b`)
 )
 
 // seniorityOf places a title.
@@ -300,7 +300,7 @@ func cleanTitle(s string) string {
 
 // imprintLine is a legal notice naming who runs the business, which German,
 // Austrian, Swiss and several other jurisdictions require on every site.
-var imprintLine = regexp.MustCompile(`(?i)(geschäftsführer(?:in)?|geschäftsführung|inhaber(?:in)?|vertreten durch|vertretungsberechtigt(?:e|er)?(?: geschäftsführer(?:in)?)?|managing directors?|owner|proprietor|propietari[oa]|titular|gérante?|directeur de (?:la )?publication|responsable de (?:la )?publication|amministratore|titolare)\s*[:：]\s*(.{4,80})`)
+var imprintLine = regexp.MustCompile(`(?i)(geschäftsführer(?:in)?|geschäftsführung|inhaber(?:in)?|vertreten durch|vertretungsberechtigt(?:e|er)?(?: geschäftsführer(?:in)?)?|managing directors?|owner|proprietor|propietari[oa]|titular|gérante?|directeur de (?:la )?publication|responsable de (?:la )?publication|amministratore|titolare|eigenaar|directeur|bestuurder)\s*[:：]\s*(.{4,80})`)
 
 func newPerson(n personName, title string, src models.LeadPersonSource, u string) FoundPerson {
 	title = cleanTitle(title)
@@ -431,7 +431,7 @@ func leadingName(words []string) (personName, bool) {
 func imprintTitle(label string) string {
 	switch {
 	case strings.Contains(label, "inhaber"), strings.Contains(label, "owner"), strings.Contains(label, "proprietor"),
-		strings.Contains(label, "propietari"), strings.Contains(label, "titolare"), strings.Contains(label, "titular"):
+		strings.Contains(label, "propietari"), strings.Contains(label, "titolare"), strings.Contains(label, "titular"), strings.Contains(label, "eigenaar"):
 		return "Owner"
 	case strings.Contains(label, "publication"):
 		return "Publisher"
