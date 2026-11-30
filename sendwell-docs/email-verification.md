@@ -10,7 +10,11 @@ The built-in check runs on the backend, never on a worker:
 
 1. **Syntax.** An address that cannot be parsed is invalid.
 2. **Disposable domains.** Throwaway mail services are invalid.
-3. **Mail server (MX).** A domain with no mail server is invalid. "No such
+3. **Mail server (MX).** A domain with no mail server is invalid.
+   When the mailbox probe below cannot run (no outbound port 25, as on most
+   cloud hosts) or cannot tell, the address is looked up on Gravatar: one with
+   a profile its owner confirmed is valid. A miss proves nothing and leaves the
+   address unknown. `EMAIL_VERIFY_GRAVATAR=off` turns this off. "No such
    domain" is believed only when the server's DNS can find a known mail domain
    (gmail.com); a server whose DNS is broken or filtered answers "Unknown"
    instead, so good addresses are never thrown away for it.

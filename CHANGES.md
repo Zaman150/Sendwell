@@ -4,6 +4,18 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 19: decision makers, company facts and verification without port 25
+
+- Decision makers from public LinkedIn profile search results and from results
+  that name an owner or founder (CrossLinked's technique, no login), when the
+  website names too few.
+- Company size, founded and legal form from search results that name the
+  company (its LinkedIn page, registers); revenue is estimated from the size.
+- Email verification asks Gravatar when the SMTP probe cannot run or cannot
+  tell, so some addresses are settled without outbound port 25
+  (`EMAIL_VERIFY_GRAVATAR=off` turns it off).
+- Empty enrichment cells show **Run** without hovering.
+
 ## Phase 18: keyless waterfall
 
 - Built-in, keyless lookups so every column fills with no keys or services: a

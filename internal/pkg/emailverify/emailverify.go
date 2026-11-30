@@ -142,6 +142,8 @@ type Config struct {
 	MXTimeout time.Duration
 	// Limits paces SMTP probes per receiving domain and across the instance.
 	Limits ProbeLimits
+	// NoGravatar turns off the Gravatar check used when the probe cannot tell.
+	NoGravatar bool
 	// PortCheckHosts are dialled to tell whether outbound :25 works.
 	PortCheckHosts []string
 }
@@ -193,6 +195,8 @@ type SMTPVerifier struct {
 	port    *portWatch
 	// dns tells a missing domain from a resolver that finds nothing.
 	dns *dnsHealth
+	// gravatar settles some addresses the probe cannot.
+	gravatar *gravatarCheck
 }
 
 // New constructs the in-house SMTP verifier. The resolver mirrors dnsauth's
@@ -206,7 +210,15 @@ func New(cfg Config) *SMTPVerifier {
 		limiter:  newProbeLimiter(cfg.Limits),
 		port:     newPortWatch(cfg.PortCheckHosts),
 		dns:      &dnsHealth{},
+		gravatar: gravatarFor(cfg),
 	}
+}
+
+func gravatarFor(cfg Config) *gravatarCheck {
+	if cfg.NoGravatar {
+		return nil
+	}
+	return newGravatarCheck()
 }
 
 // Verify runs the full pipeline for one address. It never returns an error; an
@@ -296,7 +308,7 @@ func (v *SMTPVerifier) Verify(ctx context.Context, email string) Result {
 		res.Status = StatusUnknown
 		res.SubStatus = SubStatusUndisclosed
 		res.Reason = reason
-		return res
+		return v.withGravatar(ctx, res)
 	}
 
 	// 3. SMTP RCPT probe against the lowest-preference (highest priority) MX.
@@ -306,12 +318,12 @@ func (v *SMTPVerifier) Verify(ctx context.Context, email string) Result {
 	if !isFQDN(v.cfg.HeloHost) {
 		res.Status = StatusUnknown
 		res.Reason = "smtp probe skipped: set EMAIL_VERIFY_HELO_HOST to a public fully-qualified hostname for this instance"
-		return res
+		return v.withGravatar(ctx, res)
 	}
 	if v.port != nil && v.port.get().Blocked() {
 		res.Status = StatusUnknown
 		res.Reason = "syntax and mail server checked; mailbox probe skipped because outbound port 25 is blocked on this server"
-		return res
+		return v.withGravatar(ctx, res)
 	}
 	if !v.awaitSlot(ctx, domain) {
 		res.Deferred = true
@@ -347,7 +359,7 @@ func (v *SMTPVerifier) Verify(ctx context.Context, email string) Result {
 	default: // probeUnknown
 		res.Status = StatusUnknown
 		res.Reason = probe.reason
-		return res
+		return v.withGravatar(ctx, res)
 	}
 }
 

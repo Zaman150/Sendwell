@@ -68,7 +68,7 @@ export const ENRICHMENTS: Enrichment[] = [
         label: "Company size",
         summary: "How many people work there: a registered count, a published one, or at least the people named on the site.",
         needs: "Website read",
-        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "The company's own pages"],
+        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "The company database, when loaded", "The company's own pages", "Search results: its LinkedIn page and registers"],
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
@@ -76,7 +76,7 @@ export const ENRICHMENTS: Enrichment[] = [
         label: "Annual revenue",
         summary: "Yearly revenue in US dollars where it is published, otherwise a wide estimate from the head count.",
         needs: "Website read",
-        steps: ["Wikidata by the company's website (free)", "Estimate from company size ($60K to $250K a person)"],
+        steps: ["Wikidata by the company's website (free)", "Estimate from company size ($60K to $250K a person), once any source gives the size"],
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
@@ -84,7 +84,7 @@ export const ENRICHMENTS: Enrichment[] = [
         label: "Company type",
         summary: "Privately held, public, partnership, self-employed, nonprofit, educational or government.",
         needs: "Website read",
-        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "Legal form on the company's own pages (B.V., GmbH, Ltd, Stichting)"],
+        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "Legal form on the company's own pages (B.V., GmbH, Ltd, Stichting)", "Legal form in register search results"],
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
@@ -92,7 +92,7 @@ export const ENRICHMENTS: Enrichment[] = [
         label: "Founded",
         summary: "The year the company started.",
         needs: "Website read",
-        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "The company's own pages"],
+        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "The company database, when loaded", "The company's own pages", "Search results: its LinkedIn page and registers"],
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
@@ -116,7 +116,7 @@ export const ENRICHMENTS: Enrichment[] = [
         label: "Decision makers",
         summary: "Owners and managers named on the site, up to your people-per-company limit.",
         needs: "Website read",
-        steps: ["Team and about pages", "Schema.org people", "Imprint and legal pages"],
+        steps: ["Team and about pages", "Schema.org people", "Imprint and legal pages", "Search results naming an owner or founder", "Public LinkedIn profiles of the company (found by web search, no login)"],
         run: (webSearch) => ({ people: true, verify: false, web_search: webSearch }),
     },
     {
@@ -260,6 +260,7 @@ export const FIRMO_SOURCE_LABEL: Record<string, string> = {
     team_page: "named on site",
     estimate: "estimate",
     dataset: "company database",
+    web_search: "web search",
 };
 
 // compactNumber writes 1200 as 1.2K and 3500000 as 3.5M.

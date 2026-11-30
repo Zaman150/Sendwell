@@ -2718,6 +2718,8 @@ func main() {
 			MailFrom:       os.Getenv("EMAIL_VERIFY_MAIL_FROM"), // e.g. verify@warmbly.com
 			Limits:         emailverify.ProbeLimits{PerDomainPerMinute: perDomain, PerMinute: perInstance},
 			PortCheckHosts: config.VerifyPortCheckHosts(),
+			// Settles some addresses with no port 25; EMAIL_VERIFY_GRAVATAR=off turns it off.
+			NoGravatar: strings.EqualFold(strings.TrimSpace(os.Getenv("EMAIL_VERIFY_GRAVATAR")), "off"),
 		})
 		// Without outbound :25 the probe is skipped and checks fall back to syntax and MX.
 		go emailVerifier.WatchSMTPPort(ctx)
