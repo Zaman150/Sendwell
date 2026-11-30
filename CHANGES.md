@@ -4,6 +4,12 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 17: enrich a sample
+
+- A search enriches only its first 10 leads by itself (was every lead found, up
+  to 5,000); the rest are run from the table by cell, column or selection, the
+  way Clay does. The toggle reads **Enrich the first 10 after the search**.
+
 ## Phase 16: search without a location
 
 - **No source picker.** The lead finder chooses the source: the best map source

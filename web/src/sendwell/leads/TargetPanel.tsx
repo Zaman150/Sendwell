@@ -193,10 +193,12 @@ export default function TargetPanel({ autoFind, onAutoFind }: { autoFind: boolea
             </div>
             <div className="flex items-start justify-between gap-3 rounded-lg bg-slate-50 px-2.5 py-2">
                 <span>
-                    <span className="block text-[12px] font-medium text-slate-800">Find and verify them after the search</span>
-                    <span className="block text-[11px] leading-snug text-slate-500">Reads each website, finds these people and checks their addresses.</span>
+                    <span className="block text-[12px] font-medium text-slate-800">Enrich the first 10 after the search</span>
+                    <span className="block text-[11px] leading-snug text-slate-500">
+                        Reads their websites, finds these people and checks their addresses. Run the rest from the table, a column or a selection at a time.
+                    </span>
                 </span>
-                <Toggle value={autoFind} onChange={onAutoFind} ariaLabel="Find and verify decision makers after the search" />
+                <Toggle value={autoFind} onChange={onAutoFind} ariaLabel="Enrich the first 10 leads after the search" />
             </div>
         </div>
     );

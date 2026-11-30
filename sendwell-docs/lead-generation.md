@@ -52,8 +52,10 @@ The lead finder's left side is the search:
 - **Decision makers.** Owners and founders, executives, managers, or title
   words, plus titles to leave out ("intern", "assistant") and how many people
   per company. Saved to the ideal customer profile.
-- **Find and verify them after the search** (on by default) reads each new
-  company's website, finds those people and checks their addresses.
+- **Enrich the first 10 after the search** (on by default) reads the first 10
+  companies' websites, finds those people and checks their addresses, as a
+  sample, the way Clay does. The rest stay empty until you run them from the
+  table: a cell, a column's empty rows, or a selection.
 
 The map is optional: the page opens on the table, and Map or Split shows it,
 where you can also draw an area to search.
@@ -101,7 +103,7 @@ instance data shared by every workspace and is included in backups.
 
 **Find leads** is pinned below the search panel, so it is always in view, with
 a line saying what it will search ("Real estate agents · in Amsterdam · then
-find and verify people"). It never sits disabled: when something is missing it
+enrich the first 10"). It never sits disabled: when something is missing it
 scrolls to that field, outlines it and says what to add. A place typed but not
 picked from the suggestions is looked up when the search runs, and a title word
 or technology typed without pressing Enter is kept when the field loses focus.
