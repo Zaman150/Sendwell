@@ -119,6 +119,8 @@ export interface LeadFirmographics {
     // Against the profile's company filters; missing when none are set.
     icp_match?: "match" | "outside" | "unknown";
     icp_misses?: string[];
+    // Filters a match could not confirm because the fact was not found.
+    icp_unconfirmed?: string[];
 }
 
 export type LeadSiteUnread = "blocked" | "robots" | "unreachable";

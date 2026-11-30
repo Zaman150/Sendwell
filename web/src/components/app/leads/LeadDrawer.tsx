@@ -659,7 +659,11 @@ function firmoFacts(f: Lead["site"]["firmographics"]): string[] {
     if (!f) return [];
     const src = (k?: string) => (k ? ` (${FIRMO_SOURCE_LABEL[k] ?? k})` : "");
     return [
-        f.icp_match === "outside" ? `Outside your ICP: ${(f.icp_misses ?? []).join(", ")}` : f.icp_match === "match" ? "Inside your ICP" : "",
+        f.icp_match === "outside"
+            ? `Outside your ICP: ${(f.icp_misses ?? []).join(", ")}`
+            : f.icp_match
+              ? `Inside your ICP${f.icp_unconfirmed?.length ? ` (${f.icp_unconfirmed.join(", ")})` : ""}`
+              : "",
         f.employees_source ? `${rangeText(f.employees_min, f.employees_max)} people${src(f.employees_source)}` : "",
         f.revenue_source ? `${rangeText(f.revenue_min, f.revenue_max, "$")} revenue${src(f.revenue_source)}` : "",
         f.company_type ? `${COMPANY_TYPE_LABEL[f.company_type] ?? f.company_type}${src(f.company_type_source)}` : "",

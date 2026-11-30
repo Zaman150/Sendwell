@@ -556,7 +556,8 @@ function GridRow({
     aiRunning: Set<string>;
     onRunAI: (col: ICPAIColumn) => void;
 }) {
-    const bg = active ? "bg-sky-50" : checked ? "bg-sky-50/50" : "bg-white group-hover:bg-slate-50";
+    // Opaque on purpose: the pinned cells sit over the columns scrolling under them.
+    const bg = active ? "bg-sky-100" : checked ? "bg-sky-50" : "bg-white group-hover:bg-slate-50";
     return (
         <div
             role="row"
@@ -568,7 +569,7 @@ function GridRow({
             style={{ gridTemplateColumns: template }}
         >
             <div role="cell" onClick={(e) => e.stopPropagation()} className={cn("sticky left-0 z-10 h-9 flex items-center justify-center gap-1 border-r border-slate-100", bg)}>
-                <span className="w-4 text-right text-[10.5px] tabular-nums text-slate-400 group-hover:hidden">{index}</span>
+                {!checked && <span className="w-4 text-right text-[10.5px] tabular-nums text-slate-400 group-hover:hidden">{index}</span>}
                 <span className="hidden group-hover:inline-flex">
                     <Checkbox aria-label={`Select ${lead.name}`} checked={checked} onChange={() => undefined} onClick={(e) => onToggle((e as React.MouseEvent).shiftKey)} />
                 </span>
@@ -777,12 +778,15 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
         }
         case "icp": {
             const f = lead.site.firmographics!;
-            const tone = f.icp_match === "match" ? "bg-emerald-50 text-emerald-700" : f.icp_match === "outside" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600";
-            const label = f.icp_match === "match" ? "Match" : f.icp_match === "outside" ? "Outside" : "Unknown";
-            const why = f.icp_misses?.join(", ");
+            // Found by your ICP search and nothing rules it out: a match. "unknown" is how older reads stored that.
+            const outside = f.icp_match === "outside";
+            const why = outside ? f.icp_misses?.join(", ") : undefined;
+            const unconfirmed = !outside && f.icp_unconfirmed?.length ? `Matches; ${f.icp_unconfirmed.join(", ")}` : undefined;
             return (
-                <span className="inline-flex min-w-0 items-center gap-1.5" title={why || (f.icp_match === "unknown" ? "A fact your filters use was not found" : undefined)}>
-                    <span className={cn("inline-flex h-5 shrink-0 items-center rounded px-1.5 text-[10.5px] font-medium", tone)}>{label}</span>
+                <span className="inline-flex min-w-0 items-center gap-1.5" title={why || unconfirmed}>
+                    <span className={cn("inline-flex h-5 shrink-0 items-center rounded px-1.5 text-[10.5px] font-medium", outside ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700")}>
+                        {outside ? "Outside" : "Match"}
+                    </span>
                     {why && <span className="truncate text-[11px] text-slate-500">{why}</span>}
                 </span>
             );

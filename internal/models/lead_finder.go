@@ -217,6 +217,8 @@ type LeadFirmographics struct {
 	// ICPMatch is how the company compares to the profile's company filters.
 	ICPMatch  LeadICPMatch `json:"icp_match,omitempty"`
 	ICPMisses []string     `json:"icp_misses,omitempty"`
+	// ICPUnconfirmed are the filters a match could not confirm, facts not found.
+	ICPUnconfirmed []string `json:"icp_unconfirmed,omitempty"`
 }
 
 // LeadAIAnswer is one AI column's answer for a company.

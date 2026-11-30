@@ -60,7 +60,7 @@ export const ENRICHMENTS: Enrichment[] = [
         label: "ICP match",
         summary: "Whether the company is inside your company filters: size, revenue, type, founded and technologies.",
         needs: "Website read and company filters",
-        steps: ["Your company filters against the facts found", "Unknown when a fact it filters on was not found"],
+        steps: ["Your company filters against the facts found", "A match unless a found fact rules it out; facts not found are listed on hover"],
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
