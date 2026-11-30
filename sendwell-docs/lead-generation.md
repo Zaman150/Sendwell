@@ -39,7 +39,10 @@ The recon the brief asked for, against the upstream code:
 
 ## Searching
 
-The lead finder's left side is the search:
+The lead finder's left side is the search. At its top, **Describe your leads**
+takes the list in plain words and fills everything below (type, places or
+country, hiring, company filters, decision makers) through the instance's AI
+provider (`POST /leads/plan`); nothing runs until **Find leads**.
 
 - **Type of company.** A category, or words such as "vegan bakery".
 - **Location.** One or more cities, towns or regions, each searched within its

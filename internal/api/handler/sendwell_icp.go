@@ -134,3 +134,25 @@ func (h *Handler) RunLeadAIColumn(c *gin.Context) {
 	h.auditOrg(c, models.AuditActionUpdate, models.AuditEntityLead, nil, nil, map[string]string{"ai_column": req.ColumnID, "count": strconv.Itoa(len(leads))})
 	c.JSON(http.StatusOK, gin.H{"data": leads})
 }
+
+// PlanLeadSearch turns a description of the leads someone wants into a search
+// for the dashboard to fill in; nothing runs from it.
+func (h *Handler) PlanLeadSearch(c *gin.Context) {
+	orgID, _, ok := h.leadsReady(c)
+	if !ok {
+		return
+	}
+	var req struct {
+		Prompt string `json:"prompt"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		errx.JSON(c, errx.InvalidBody(err))
+		return
+	}
+	plan, err := h.LeadFinderService.PlanSearch(c.Request.Context(), orgID, req.Prompt)
+	if err != nil {
+		leadsFail(c, err, "search plan")
+		return
+	}
+	c.JSON(http.StatusOK, plan)
+}
