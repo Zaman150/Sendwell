@@ -4,6 +4,13 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 22: describe your leads
+
+- **Describe your leads** at the top of the lead finder: a sentence about the
+  list you want fills the search (type of company, places or country, hiring,
+  company filters, decision makers) through the instance's AI provider, for
+  review before **Find leads**. `POST /leads/plan`.
+
 ## Phase 21: load the company database from the admin panel
 
 - `ADMIN_URL` is always an allowed CORS origin, so the admin panel can be added

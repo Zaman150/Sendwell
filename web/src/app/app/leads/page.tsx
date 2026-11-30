@@ -36,6 +36,8 @@ import PushSupabaseDialog from "@/sendwell/leadgen/PushSupabaseDialog";
 import LeadGrid from "@/sendwell/leads/LeadGrid";
 import TargetPanel from "@/sendwell/leads/TargetPanel";
 import CompanyFilters from "@/sendwell/leads/CompanyFilters";
+import AISearchBox, { type LeadSearchPlan } from "@/sendwell/leads/AISearchBox";
+import { useICP, useICPMutations } from "@/sendwell/leadgen/api";
 import SavedSearches from "@/components/app/leads/SavedSearches";
 import SearchPanel, { SearchAction, type SearchField } from "@/components/app/leads/SearchPanel";
 import { geocodeLocation } from "@/lib/api/client/app/leads/leads";
@@ -212,6 +214,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const canHire = available("jobs");
     const [hiring, setHiring] = useState(false);
     const [country, setCountry] = useState("");
+    const icp = useICP();
+    const { save: saveICP } = useICPMutations();
     const [area, setArea] = useState<LeadArea | null>(null);
     // The locations to search, each by its own outline.
     const [places, setPlaces] = useState<GeocodeResult[]>([]);
@@ -446,6 +450,36 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         setSideOpen(false);
     };
 
+    // A described list fills the form: type, places or country, hiring, and the
+    // profile's company filters and decision makers. Nothing is searched yet.
+    const applyPlan = async (plan: LeadSearchPlan) => {
+        setQuery(plan.query);
+        setCategory(plan.category);
+        setHiring(plan.hiring && canHire);
+        setArea(null);
+        setSearched(null);
+        setLocation("");
+        setPlaces([]);
+        setCountry(plan.country);
+        for (const name of plan.locations) {
+            try {
+                const [hit] = await geocodeLocation(name, view?.center);
+                if (hit) onPlace(hit);
+            } catch {
+                // A place the geocoder cannot find is left for the member to add.
+            }
+        }
+        const profile = icp.data?.profile;
+        if (profile) {
+            await saveICP.mutateAsync({
+                ...profile,
+                companies: { ...plan.companies, exclude_unknown: profile.companies?.exclude_unknown },
+                decision_makers: plan.decision_makers.length ? plan.decision_makers : (profile.decision_makers ?? []),
+                exclude_titles: plan.exclude_titles.length ? plan.exclude_titles : (profile.exclude_titles ?? []),
+            });
+        }
+    };
+
     const clearSearch = () => {
         setSearchId(null);
         setArea(null);
@@ -618,6 +652,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             mapShown={mapOn}
                             nudge={nudge}
                             actionPinned
+                            ai={<AISearchBox onApply={applyPlan} ready={icp.data?.ai_ready !== false} />}
                             targets={
                                 <>
                                     <CompanyFilters />

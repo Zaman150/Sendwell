@@ -647,7 +647,11 @@ The [lead finder](/guides/lead-finder/) endpoints answer with their own codes.
 | `lead_search_country` | 400 | `POST /leads/search` named a `country` that is not a known ISO code or country name |
 | `invalid_lead_ids` | 400 | `POST /leads/ai-column` named no leads or more than 25 |
 | `ai_column_not_found` | 404 | `POST /leads/ai-column` named a `column_id` the workspace does not have |
-| `ai_not_configured` | 400 | `POST /leads/ai-column` on an instance with no AI provider |
+| `ai_not_configured` | 400 | `POST /leads/ai-column` or `/leads/plan` on an instance with no AI provider |
+| `empty_prompt` | 400 | `POST /leads/plan` with no description |
+| `prompt_too_long` | 400 | `POST /leads/plan` with a description over 1,000 characters |
+| `ai_failed` | 503 | `POST /leads/plan`: the AI provider did not answer; retry or fill the search in by hand |
+| `ai_unreadable` | 503 | `POST /leads/plan`: the AI's answer could not be read; retry |
 | `lead_provider_key` | 400 | The source refused the API key. Replace the key on its integration |
 | `lead_selection_too_large` | 400 | A bulk call named more than 5,000 `lead_ids` |
 | `lead_person_no_domain` | 400 | A person was added or searched for without an `email` on a lead with no website, so there is no domain to work an address out at |

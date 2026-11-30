@@ -50,6 +50,7 @@ export default function SearchPanel({
     targets,
     nudge = null,
     actionPinned = false,
+    ai,
 }: {
     config: LeadFinderConfig;
     query: string;
@@ -86,12 +87,15 @@ export default function SearchPanel({
     nudge?: SearchField | null;
     // The search button is pinned below the panel (SearchAction) instead of inside it.
     actionPinned?: boolean;
+    // Sendwell: the "describe your leads" box, shown first.
+    ai?: React.ReactNode;
 }) {
     const picked = config.categories.find((c) => c.id === category);
     const quick = QUICK.map((id) => config.categories.find((c) => c.id === id)).filter(Boolean) as LeadCategory[];
 
     return (
         <div className="space-y-3.5">
+            {ai}
             <div>
                 <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">{hiring ? "Hiring for" : "Type of company"}</div>
                 <div className="relative">
