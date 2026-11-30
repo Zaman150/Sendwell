@@ -74,7 +74,11 @@ func Resolve(s ProviderSettings) (ProviderConfig, error) {
 	preset, _ := presetFor(name)
 
 	if preset.anthropic {
-		return ProviderConfig{AnthropicAPIKey: s.APIKey, Search: s.Search}, nil
+		if strings.TrimSpace(s.APIKey) == "" {
+			return ProviderConfig{}, fmt.Errorf("AI_PROVIDER=anthropic needs AI_API_KEY (or ANTHROPIC_API_KEY)")
+		}
+		return ProviderConfig{AnthropicAPIKey: s.APIKey, Search: s.Search,
+			AnthropicModelTrial: firstNonEmpty(s.ModelTrial, s.Model), AnthropicModelPaid: firstNonEmpty(s.ModelPaid, s.Model)}, nil
 	}
 
 	free := preset.free

@@ -118,6 +118,16 @@ func DefaultProviderName(provider, apiKey string) string {
 	return "openai"
 }
 
+// WithAnthropicKey lets ANTHROPIC_API_KEY alone select Claude: it fills the key
+// for AI_PROVIDER=anthropic and picks anthropic when nothing else is set.
+func WithAnthropicKey(provider, apiKey, anthropicKey string) (string, string) {
+	p := strings.ToLower(strings.TrimSpace(provider))
+	if strings.TrimSpace(anthropicKey) == "" || strings.TrimSpace(apiKey) != "" || (p != "" && p != "anthropic") {
+		return provider, apiKey
+	}
+	return "anthropic", anthropicKey
+}
+
 // FallbackFromEnv wraps primary with the hosted model named by
 // AI_FALLBACK_PROVIDER (with AI_FALLBACK_API_KEY, AI_FALLBACK_BASE_URL and
 // AI_FALLBACK_MODEL), or returns primary when none is configured.

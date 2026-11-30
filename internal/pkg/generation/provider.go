@@ -60,6 +60,9 @@ type AgentMessage struct {
 	Content    string     `json:"content,omitempty"`
 	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
 	ToolCallID string     `json:"tool_call_id,omitempty"`
+	// ProviderContent is an assistant turn as Claude wrote it (thinking
+	// included), sent back verbatim on the next Claude call; others ignore it.
+	ProviderContent json.RawMessage `json:"provider_content,omitempty"`
 }
 
 // AgentEventType enumerates the streamed step kinds surfaced via OnEvent (the
@@ -154,7 +157,7 @@ var (
 	_ Provider         = (*openAIProvider)(nil)
 	_ Provider         = (*anthropicProvider)(nil)
 	_ WritingGenerator = (*openAIProvider)(nil)
-	_ WritingGenerator = (*AnthropicClient)(nil)
+	_ WritingGenerator = (*anthropicProvider)(nil)
 	_ WritingGenerator = (*GenerationClient)(nil)
 	_ StreamCompleter  = (*openAIProvider)(nil)
 )
@@ -252,9 +255,11 @@ type ProviderConfig struct {
 	// inferred from OpenAIBaseURL.
 	Local bool
 
-	// AnthropicAPIKey enables the Anthropic connector (used only when no OpenAI
-	// key is set).
-	AnthropicAPIKey string
+	// AnthropicAPIKey enables the Claude provider (used only when no OpenAI
+	// key is set); AnthropicModelTrial / AnthropicModelPaid override its models.
+	AnthropicAPIKey     string
+	AnthropicModelTrial string
+	AnthropicModelPaid  string
 
 	// Search is the pluggable web-search client used by the search_web tool
 	// (M2). Optional; when nil the tool returns a clean not-configured error.

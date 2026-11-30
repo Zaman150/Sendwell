@@ -46,6 +46,11 @@ func DefaultUsage() Usage {
 	return Usage{
 		MarkupPercent: &markup,
 		Models: []ModelPrice{
+			{Model: "claude-fable-5-2", InputPerMTok: 8, OutputPerMTok: 40},
+			{Model: "claude-opus-5-5", InputPerMTok: 4, OutputPerMTok: 20},
+			{Model: "claude-opus-5", InputPerMTok: 5, OutputPerMTok: 25},
+			{Model: "claude-sonnet-5", InputPerMTok: 2, OutputPerMTok: 10},
+			{Model: "claude-haiku-5-5", InputPerMTok: 0.10, OutputPerMTok: 0.50},
 			{Model: "claude-sonnet-4", InputPerMTok: 3, OutputPerMTok: 15},
 			{Model: "claude-haiku-4", InputPerMTok: 1, OutputPerMTok: 5},
 			{Model: "claude-3-5-haiku", InputPerMTok: 0.8, OutputPerMTok: 4},
