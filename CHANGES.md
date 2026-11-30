@@ -4,6 +4,16 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 21: load the company database from the admin panel
+
+- **Configuration > Company data** in the admin panel loads an open company
+  dataset from a download link (in the background, with progress) or an
+  uploaded file, so the company database works on hosts without shell access
+  such as Railway. `GET /admin/company-directory`,
+  `POST /admin/company-directory/import` and `/upload`, behind the manage
+  platform settings permission. The import itself moved to
+  `internal/app/companydir`, shared with `warmblyctl companies import`.
+
 ## Phase 20: ICP match and grid fixes
 
 - **ICP match**: a company the ICP search found is a **Match** unless a fact

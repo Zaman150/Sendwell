@@ -60,6 +60,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/cliauth"
 	"github.com/warmbly/warmbly/internal/app/clientreport"
 	"github.com/warmbly/warmbly/internal/app/cloudlink"
+	"github.com/warmbly/warmbly/internal/app/companydir"
 	"github.com/warmbly/warmbly/internal/app/compliance"
 	"github.com/warmbly/warmbly/internal/app/compose"
 	"github.com/warmbly/warmbly/internal/app/connectlink"
@@ -299,6 +300,9 @@ func main() {
 	var complianceService *compliance.Service
 	// icpService is the Sendwell ideal customer profile.
 	var icpService *icp.Service
+	// companyDirRepo and companyDirManager load the company directory (Sendwell).
+	var companyDirRepo *repository.CompanyDirectoryRepository
+	var companyDirManager *companydir.Manager
 	// outboxRepository holds the Approval Outbox switches.
 	var outboxRepository *repository.OutboxRepository
 	// triageService backs the inbox Board and Triage views.
@@ -2762,6 +2766,8 @@ func main() {
 			// The lead finder's keyed providers read the workspace's own key first,
 			// then the operator's; OpenStreetMap needs none.
 			leadfinder.RegisterKeyChecks(integrationServiceForHandler)
+			companyDirRepo = repository.NewCompanyDirectoryRepository(primaryDB.Pool)
+			companyDirManager = companydir.NewManager(companyDirRepo)
 			leadFinderSuppress, _ := advancedRepository.(leadfinder.DomainSuppressor)
 			leadFinderServiceForHandler = leadfinder.NewService(leadfinder.Deps{
 				Suppress: leadFinderSuppress,
@@ -2823,7 +2829,7 @@ func main() {
 				// Built in and keyless: website lookup by name and web search; LEAD_FINDER_KEYLESS=off turns it off.
 				Keyless: leadfinder.NewKeylessSearch(strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_KEYLESS")), "off")),
 				// Searches without a location: the imported company directory, GLEIF and Wikidata.
-				Directory: repository.NewCompanyDirectoryRepository(primaryDB.Pool),
+				Directory: companyDirRepo,
 				GLEIFOff:  strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_GLEIF")), "off"),
 				// Off unless set: Meta's official APIs for public business profiles.
 				Facebook:  leadfinder.NewFacebookPages(os.Getenv("META_PAGES_TOKEN")),
@@ -3264,14 +3270,16 @@ func main() {
 		AppDirectoryService: appDirectoryService,
 
 		// On-demand Google Sheets -> leads sync
-		LeadSyncService: leadSyncServiceForHandler,
-		SupabaseSync:    supabaseSyncForHandler,
-		Compliance:      complianceService,
-		ICP:             icpService,
-		Outbox:          outboxRepository,
-		Triage:          triageService,
-		GHLSync:         ghlServiceForHandler,
-		PoolGate:        poolGate,
+		LeadSyncService:      leadSyncServiceForHandler,
+		SupabaseSync:         supabaseSyncForHandler,
+		Compliance:           complianceService,
+		ICP:                  icpService,
+		Outbox:               outboxRepository,
+		Triage:               triageService,
+		GHLSync:              ghlServiceForHandler,
+		PoolGate:             poolGate,
+		CompanyDirectory:     companyDirManager,
+		CompanyDirectoryRepo: companyDirRepo,
 
 		// Native Salesforce sync
 		SalesforceService: salesforceServiceForHandler,

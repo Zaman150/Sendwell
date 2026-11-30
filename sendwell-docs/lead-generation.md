@@ -87,18 +87,31 @@ founding year as company facts (source "company database").
 
 People Data Labs publishes a free company dataset (millions of companies, CSV
 or JSON, refreshed quarterly; its documentation says it may be used for any
-purpose). Download it from peopledatalabs.com (it asks for an email), put the
-file where the backend container can read it, and load it:
+purpose). Download it from peopledatalabs.com (it asks for an email and sends
+a download link), then load it either way:
+
+- **Admin panel, Configuration > Company data.** Paste the download link and
+  press **Import from link**: the backend downloads and imports it in the
+  background and the page follows its progress. Or upload a file (best for
+  smaller files; the page stays busy until it finishes). This works on any
+  host, Railway included, with no shell access. Needs the **Manage platform
+  settings** admin permission.
+- **Command line**, where you can run commands on the server:
 
 ```bash
 docker compose -p warmbly exec backend warmblyctl companies import --file /data/blobs/free_company_dataset.csv.gz
 ```
 
-`--country NL` loads one country only, which keeps the table small. Any other
+"Only this country" in the panel, or `--country NL`, loads one country only,
+which keeps the table small. Any other
 dataset with a `name` column works too (`website` or `domain`, `industry`,
 `size` such as `11-50` or `10001+`, `founded`, `locality`, `region`, `country`,
 `linkedin_url`); give it its own `--source`. Importing again updates rows in
-place. `warmblyctl companies status` shows what is loaded. The directory is
+place. The panel, or `warmblyctl companies status`, shows what is loaded.
+Admin API: `GET /admin/company-directory` (what is loaded and the running or
+last import), `POST /admin/company-directory/import` (`url`, `source`,
+`country`, `limit`; runs in the background) and
+`POST /admin/company-directory/upload` (multipart `file` and the same fields). The directory is
 instance data shared by every workspace and is included in backups.
 
 **Find leads** is pinned below the search panel, so it is always in view, with
