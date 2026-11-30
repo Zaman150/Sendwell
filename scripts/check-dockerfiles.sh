@@ -24,7 +24,7 @@ checked=0
 # except the frontends, whose context is their own directory.
 while IFS= read -r df; do
   case "$df" in
-    web/Dockerfile|admin/Dockerfile) context=$(dirname "$df") ;;
+    web/Dockerfile|web/railway.Dockerfile|admin/Dockerfile) context=$(dirname "$df") ;;
     tracking/Dockerfile) context=tracking ;;
     *) context="." ;;
   esac
