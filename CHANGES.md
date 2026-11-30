@@ -6,6 +6,9 @@ git.
 
 ## Phase 21: load the company database from the admin panel
 
+- `admin/railway.Dockerfile`, the admin panel image without BuildKit secret
+  mounts so Railway's builder can build it, checked by `check-dockerfiles`.
+
 - **Configuration > Company data** in the admin panel loads an open company
   dataset from a download link (in the background, with progress) or an
   uploaded file, so the company database works on hosts without shell access
