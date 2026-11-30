@@ -86,6 +86,7 @@ func (s *Service) PlanSearch(ctx context.Context, orgID uuid.UUID, prompt string
 		System: planSystem + cats.String(), Prompt: prompt, Model: model, MaxTokens: 500, Temperature: generation.Deterministic(),
 	})
 	if err != nil || res == nil {
+		log.Warn().Err(err).Str("provider", s.AI.Name()).Str("model", model).Msg("leadfinder: search plan failed")
 		return nil, errx.NewWithIdentifier(errx.ServiceUnavailable, "ai_failed", "The AI did not answer; try again or fill the search in by hand.")
 	}
 	if bill {

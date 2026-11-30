@@ -861,6 +861,7 @@ func main() {
 		// (Serper/SearXNG) backs search_web.
 		aiProviderName := strings.ToLower(strings.TrimSpace(cfg.GetStringOptional(ctx, "AI_PROVIDER", "ai_provider", "")))
 		aiKey := cfg.GetSecretOptional(ctx, "AI_API_KEY", "ai_api_key", "")
+		aiProviderName, aiKey = generation.WithAnthropicKey(aiProviderName, aiKey, cfg.GetSecretOptional(ctx, "ANTHROPIC_API_KEY", "anthropic_api_key", ""))
 		// Sendwell: no AI_PROVIDER and no key means a local Ollama.
 		aiProviderName = generation.DefaultProviderName(aiProviderName, aiKey)
 		aiSearch = generation.SearchFromConfig(cfg.Lookup(ctx))
@@ -898,13 +899,10 @@ func main() {
 			warmupContentService.WireJudge(typeSafeClient)
 		}
 
-		// Writing assistant generator: the OpenAI-compatible provider implements
-		// WritingGenerator directly; the Anthropic connector delegates writing to
-		// the dedicated Anthropic writing client. Neither configured => nil => 503.
+		// Writing assistant generator: every provider implements WritingGenerator.
+		// None configured => nil => 503.
 		if wg, ok := aiProvider.(generation.WritingGenerator); ok {
 			writingGenerator = wg
-		} else if aiProviderName == "anthropic" && aiKey != "" {
-			writingGenerator = generation.NewAnthropicClient(aiKey)
 		}
 		creditRepository = repository.NewCreditRepository(primaryDB)
 		savedCardChargeRepository := repository.NewSavedCardChargeRepository(primaryDB)

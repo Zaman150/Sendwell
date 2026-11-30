@@ -298,9 +298,11 @@ func main() {
 	// company lookup on reply-triggered automations that run in the consumer.
 	aiSearchC := generation.SearchFromConfig(cfg.Lookup(ctx))
 	// Provider selection mirrors the backend: AI_PROVIDER preset + AI_* vars.
+	aiNameC, aiKeyC := generation.WithAnthropicKey(cfg.GetStringOptional(ctx, "AI_PROVIDER", "ai_provider", ""),
+		cfg.GetSecretOptional(ctx, "AI_API_KEY", "ai_api_key", ""), cfg.GetSecretOptional(ctx, "ANTHROPIC_API_KEY", "anthropic_api_key", ""))
 	if cfgAI, rerr := generation.Resolve(generation.ProviderSettings{
-		Provider:   generation.DefaultProviderName(cfg.GetStringOptional(ctx, "AI_PROVIDER", "ai_provider", ""), cfg.GetSecretOptional(ctx, "AI_API_KEY", "ai_api_key", "")),
-		APIKey:     cfg.GetSecretOptional(ctx, "AI_API_KEY", "ai_api_key", ""),
+		Provider:   generation.DefaultProviderName(aiNameC, aiKeyC),
+		APIKey:     aiKeyC,
 		BaseURL:    cfg.GetStringOptional(ctx, "AI_BASE_URL", "ai_base_url", ""),
 		Model:      cfg.GetStringOptional(ctx, "AI_MODEL", "ai_model", ""),
 		ModelTrial: cfg.GetStringOptional(ctx, "AI_MODEL_TRIAL", "ai_model_trial", ""),

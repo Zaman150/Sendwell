@@ -10,6 +10,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
 type agentFixtureTransport struct{ handler http.Handler }
@@ -25,7 +27,8 @@ func (tr agentFixtureTransport) RoundTrip(req *http.Request) (*http.Response, er
 func agentFixtureProvider(kind string, handler http.Handler) Provider {
 	client := &http.Client{Transport: agentFixtureTransport{handler: handler}}
 	if kind == "anthropic" {
-		return &anthropicProvider{http: client}
+		return newAnthropicProviderWith(ProviderConfig{}, option.WithAPIKey("test"), option.WithHTTPClient(client),
+			option.WithBaseURL("http://provider.test"), option.WithMaxRetries(0))
 	}
 	return &openAIProvider{baseURL: "http://provider.test", http: client}
 }
@@ -36,12 +39,13 @@ func writeAgentFixture(w http.ResponseWriter, kind, text string, calls ...ToolCa
 		writeAgentResponse(w, kind == "openai-stream", text, calls...)
 		return
 	}
-	blocks := []antContentBlock{{Type: "text", Text: text}}
+	blocks := []keptBlock{{Type: "text", Text: text}}
 	for _, call := range calls {
-		blocks = append(blocks, antContentBlock{Type: "tool_use", ID: call.ID, Name: call.Name, Input: call.Args})
+		blocks = append(blocks, keptBlock{Type: "tool_use", ID: call.ID, Name: call.Name, Input: call.Args})
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
+		"id": "msg_test", "type": "message", "role": "assistant", "model": "claude-haiku-5-5", "stop_reason": "end_turn",
 		"content": blocks, "usage": map[string]int{"input_tokens": 6, "output_tokens": 4},
 	})
 }
@@ -58,7 +62,7 @@ func TestAgentReservesFinalResponseOnlyWhenRequested(t *testing.T) {
 					var req struct {
 						Tools    []json.RawMessage `json:"tools"`
 						Messages json.RawMessage   `json:"messages"`
-						System   string            `json:"system"`
+						System   json.RawMessage   `json:"system"`
 					}
 					if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 						t.Error(err)
@@ -68,7 +72,7 @@ func TestAgentReservesFinalResponseOnlyWhenRequested(t *testing.T) {
 						if len(req.Tools) != 0 || !strings.Contains(string(req.Messages), "verified evidence") {
 							t.Error("final request must keep tool evidence and omit tools")
 						}
-						if !strings.Contains(req.System+string(req.Messages), "Do not invent findings") {
+						if !strings.Contains(string(req.System)+string(req.Messages), "Do not invent findings") {
 							t.Error("final request lacks instructions to ground the answer")
 						}
 						writeAgentFixture(w, kind, "I could not verify the sending cause.")

@@ -1,185 +1,96 @@
 package generation
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/anthropics/anthropic-sdk-go/v2"
+	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
-// anthropicProvider is the optional self-host connector: it drives the same
-// tool-use agent loop over Anthropic's Messages API. Warmbly's hosted product
-// runs on OpenAI; this exists so a self-hoster who prefers Anthropic can set
-// AI_PROVIDER=anthropic and get the identical Provider
-// behavior.
+// anthropicProvider runs the Provider contract on Claude through the official
+// Anthropic Go SDK (AI_PROVIDER=anthropic).
 type anthropicProvider struct {
-	apiKey string
-	http   *http.Client
+	client     anthropic.Client
+	modelTrial string
+	modelPaid  string
 }
 
+// anthropicTimeout bounds one Messages call; Claude thinks before it answers.
+const anthropicTimeout = 3 * time.Minute
+
+// anthropicMinTokens leaves room for thinking, which counts against max_tokens.
+const anthropicMinTokens = 16000
+
 func newAnthropicProvider(cfg ProviderConfig) *anthropicProvider {
+	return newAnthropicProviderWith(cfg, option.WithAPIKey(cfg.AnthropicAPIKey))
+}
+
+func newAnthropicProviderWith(cfg ProviderConfig, opts ...option.RequestOption) *anthropicProvider {
+	opts = append([]option.RequestOption{option.WithHTTPClient(&http.Client{Timeout: anthropicTimeout})}, opts...)
 	return &anthropicProvider{
-		apiKey: cfg.AnthropicAPIKey,
-		http:   &http.Client{Timeout: 90 * time.Second},
+		client:     anthropic.NewClient(opts...),
+		modelTrial: firstNonEmpty(cfg.AnthropicModelTrial, ModelAgentFreeAnthropic),
+		modelPaid:  firstNonEmpty(cfg.AnthropicModelPaid, ModelAgentPaidAnthropic),
 	}
 }
 
 func (p *anthropicProvider) Name() string { return "anthropic" }
 
-// IsLocal is always false: the Anthropic connector targets Anthropic's hosted
-// API, which is never a free/local backend.
+// IsLocal is always false: Claude is a hosted, metered API.
 func (p *anthropicProvider) IsLocal() bool { return false }
 
 func (p *anthropicProvider) ModelForTier(paid bool) string {
 	if paid {
-		return ModelAgentPaidAnthropic
+		return p.modelPaid
 	}
-	return ModelAgentFreeAnthropic
+	return p.modelTrial
 }
 
-// --- Anthropic Messages wire types (tool-use) ---
+// anthropicFallbackModels take the server-side refusal fallback; Haiku has none.
+var anthropicFallbackModels = []string{"claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"}
 
-type antTool struct {
-	Type        string         `json:"type,omitempty"` // set for hosted server tools (web_search)
-	Name        string         `json:"name"`
-	Description string         `json:"description,omitempty"`
-	InputSchema map[string]any `json:"input_schema,omitempty"`
+// request builds one Messages call. Sampling parameters are not sent: current
+// Claude models refuse them and think adaptively instead.
+func (p *anthropicProvider) request(model string, maxTokens int, system string, msgs []anthropic.BetaMessageParam, tools []anthropic.BetaToolUnionParam, effort anthropic.BetaOutputConfigEffort) anthropic.BetaMessageNewParams {
+	params := anthropic.BetaMessageNewParams{
+		Model:     model,
+		MaxTokens: int64(max(maxTokens, anthropicMinTokens)),
+		Messages:  msgs,
+		Tools:     tools,
+	}
+	if strings.TrimSpace(system) != "" {
+		params.System = []anthropic.BetaTextBlockParam{{Text: system}}
+	}
+	if effort != "" {
+		params.OutputConfig = anthropic.BetaOutputConfigParam{Effort: effort}
+	}
+	if slices.Contains(anthropicFallbackModels, model) {
+		params.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
+		params.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
+	}
+	return params
 }
 
-type antContentBlock struct {
-	Type string `json:"type"`
-	// text block
-	Text string `json:"text,omitempty"`
-	// tool_use block
-	ID    string          `json:"id,omitempty"`
-	Name  string          `json:"name,omitempty"`
-	Input json.RawMessage `json:"input,omitempty"`
-	// tool_result block
-	ToolUseID string `json:"tool_use_id,omitempty"`
-	Content   string `json:"content,omitempty"`
-}
-
-type antMessage struct {
-	Role    string            `json:"role"`
-	Content []antContentBlock `json:"content"`
-}
-
-type antRequest struct {
-	Model       string       `json:"model"`
-	MaxTokens   int          `json:"max_tokens"`
-	System      string       `json:"system,omitempty"`
-	Messages    []antMessage `json:"messages"`
-	Tools       []antTool    `json:"tools,omitempty"`
-	Temperature *float64     `json:"temperature,omitempty"`
-}
-
-type antResponse struct {
-	Content []struct {
-		Type  string          `json:"type"`
-		Text  string          `json:"text"`
-		ID    string          `json:"id"`
-		Name  string          `json:"name"`
-		Input json.RawMessage `json:"input"`
-	} `json:"content"`
-	StopReason string `json:"stop_reason"`
-	Usage      struct {
-		InputTokens  int `json:"input_tokens"`
-		OutputTokens int `json:"output_tokens"`
-	} `json:"usage"`
-	Error *struct {
-		Type    string `json:"type"`
-		Message string `json:"message"`
-	} `json:"error"`
-}
-
-// transcriptToAnthropic converts the provider-agnostic transcript into
-// Anthropic messages, grouping consecutive tool results into a single user
-// message (Anthropic requires all tool_results for a turn in one user turn).
-func transcriptToAnthropic(msgs []AgentMessage) []antMessage {
-	var out []antMessage
-	var pendingToolResults []antContentBlock
-
-	flush := func() {
-		if len(pendingToolResults) > 0 {
-			out = append(out, antMessage{Role: "user", Content: pendingToolResults})
-			pendingToolResults = nil
+func (p *anthropicProvider) send(ctx context.Context, params anthropic.BetaMessageNewParams) (*anthropic.BetaMessage, error) {
+	resp, err := p.client.Beta.Messages.New(ctx, params)
+	if err != nil {
+		var apiErr *anthropic.Error
+		if errors.As(err, &apiErr) {
+			return nil, fmt.Errorf("anthropic: status %d: %s", apiErr.StatusCode, apiErr.Error())
 		}
+		return nil, fmt.Errorf("anthropic: %w", err)
 	}
-
-	for _, m := range msgs {
-		switch m.Role {
-		case "tool":
-			pendingToolResults = append(pendingToolResults, antContentBlock{
-				Type: "tool_result", ToolUseID: m.ToolCallID, Content: m.Content,
-			})
-		case "assistant":
-			flush()
-			blocks := make([]antContentBlock, 0, 1+len(m.ToolCalls))
-			if strings.TrimSpace(m.Content) != "" {
-				blocks = append(blocks, antContentBlock{Type: "text", Text: m.Content})
-			}
-			for _, tc := range m.ToolCalls {
-				blocks = append(blocks, antContentBlock{Type: "tool_use", ID: tc.ID, Name: tc.Name, Input: tc.Args})
-			}
-			out = append(out, antMessage{Role: "assistant", Content: blocks})
-		default: // user
-			flush()
-			out = append(out, antMessage{Role: "user", Content: []antContentBlock{{Type: "text", Text: m.Content}}})
-		}
+	if resp.StopReason == anthropic.BetaStopReasonRefusal {
+		return nil, errors.New("anthropic: the model declined this request")
 	}
-	flush()
-	return out
-}
-
-func antToolsFromDefs(tools []ToolDef, enableWebSearch bool) []antTool {
-	out := make([]antTool, 0, len(tools)+1)
-	for _, t := range tools {
-		out = append(out, antTool{Name: t.Name, Description: t.Description, InputSchema: t.InputSchema})
-	}
-	if enableWebSearch {
-		out = append(out, antTool{Type: anthropicWebSearchType, Name: "web_search"})
-	}
-	return out
-}
-
-func (p *anthropicProvider) complete(ctx context.Context, model string, maxTokens int, system string, msgs []antMessage, tools []antTool, temperature *float64) (*antResponse, error) {
-	body, err := json.Marshal(antRequest{Model: model, MaxTokens: maxTokens, System: system, Messages: msgs, Tools: tools, Temperature: temperature})
-	if err != nil {
-		return nil, err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, anthropicMessagesURL, bytes.NewReader(body))
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-api-key", p.apiKey)
-	req.Header.Set("anthropic-version", anthropicVersion)
-
-	resp, err := p.http.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	if err != nil {
-		return nil, err
-	}
-	var parsed antResponse
-	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return nil, fmt.Errorf("anthropic: decode response: %w", err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		if parsed.Error != nil {
-			return nil, fmt.Errorf("anthropic: %s: %s", parsed.Error.Type, parsed.Error.Message)
-		}
-		return nil, fmt.Errorf("anthropic: unexpected status %d", resp.StatusCode)
-	}
-	return &parsed, nil
+	return resp, nil
 }
 
 // Complete runs a single tool-less completion with an explicit system prompt.
@@ -187,46 +98,154 @@ func (p *anthropicProvider) Complete(ctx context.Context, req CompletionRequest)
 	if p == nil {
 		return nil, ErrNotConfigured
 	}
-	model := req.Model
-	if model == "" {
-		model = ModelAgentFreeAnthropic
-	}
-	maxTokens := req.MaxTokens
-	if maxTokens <= 0 {
-		maxTokens = defaultAgentTokens
-	}
-	msgs := []antMessage{{Role: "user", Content: []antContentBlock{{Type: "text", Text: req.Prompt}}}}
-	resp, err := p.complete(ctx, model, maxTokens, req.System, msgs, nil, req.Temperature)
+	model := firstNonEmpty(req.Model, p.modelTrial)
+	msgs := []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(req.Prompt))}
+	resp, err := p.send(ctx, p.request(model, req.MaxTokens, req.System, msgs, nil, anthropic.BetaOutputConfigEffortLow))
 	if err != nil {
 		return nil, err
 	}
 	var sb strings.Builder
 	for _, b := range resp.Content {
-		if b.Type == "text" {
-			sb.WriteString(b.Text)
+		if t, ok := b.AsAny().(anthropic.BetaTextBlock); ok {
+			sb.WriteString(t.Text)
 		}
 	}
 	text := strings.TrimSpace(sb.String())
 	if text == "" {
 		return nil, errors.New("anthropic: empty completion")
 	}
-	return &WritingResult{Text: text, Model: model, TokensUsed: resp.Usage.InputTokens + resp.Usage.OutputTokens, InputTokens: resp.Usage.InputTokens, OutputTokens: resp.Usage.OutputTokens}, nil
+	in, out := int(resp.Usage.InputTokens), int(resp.Usage.OutputTokens)
+	return &WritingResult{Text: text, Model: model, TokensUsed: in + out, InputTokens: in, OutputTokens: out}, nil
 }
 
-// RunAgent implements the tool-use loop against Anthropic. Same approval/resume
+// GenerateWriting serves the writing assistant from Claude.
+func (p *anthropicProvider) GenerateWriting(ctx context.Context, model, prompt string, voice VoiceContext) (*WritingResult, error) {
+	return p.Complete(ctx, WritingRequest(model, prompt, voice))
+}
+
+// keptBlock is one assistant content block as it is sent back to Claude.
+type keptBlock struct {
+	Type      string          `json:"type"`
+	Text      string          `json:"text,omitempty"`
+	Thinking  *string         `json:"thinking,omitempty"`
+	Signature string          `json:"signature,omitempty"`
+	Data      string          `json:"data,omitempty"`
+	ID        string          `json:"id,omitempty"`
+	Name      string          `json:"name,omitempty"`
+	Input     json.RawMessage `json:"input,omitempty"`
+}
+
+// keepContent records an assistant turn's blocks in order, thinking included,
+// so the next request in a tool loop hands Claude back exactly what it wrote.
+func keepContent(resp *anthropic.BetaMessage) json.RawMessage {
+	var out []keptBlock
+	for _, b := range resp.Content {
+		switch v := b.AsAny().(type) {
+		case anthropic.BetaThinkingBlock:
+			th := v.Thinking
+			out = append(out, keptBlock{Type: "thinking", Thinking: &th, Signature: v.Signature})
+		case anthropic.BetaRedactedThinkingBlock:
+			out = append(out, keptBlock{Type: "redacted_thinking", Data: v.Data})
+		case anthropic.BetaTextBlock:
+			out = append(out, keptBlock{Type: "text", Text: v.Text})
+		case anthropic.BetaToolUseBlock:
+			in, _ := json.Marshal(v.Input)
+			out = append(out, keptBlock{Type: "tool_use", ID: v.ID, Name: v.Name, Input: in})
+		}
+	}
+	raw, err := json.Marshal(out)
+	if err != nil {
+		return nil
+	}
+	return raw
+}
+
+// transcriptToAnthropic converts the provider-agnostic transcript into Claude
+// messages, grouping consecutive tool results into one user turn.
+func transcriptToAnthropic(msgs []AgentMessage) []anthropic.BetaMessageParam {
+	var out []anthropic.BetaMessageParam
+	var results []anthropic.BetaContentBlockParamUnion
+	flush := func() {
+		if len(results) > 0 {
+			out = append(out, anthropic.NewBetaUserMessage(results...))
+			results = nil
+		}
+	}
+	for _, m := range msgs {
+		switch m.Role {
+		case "tool":
+			results = append(results, anthropic.NewBetaToolResultBlock(m.ToolCallID, m.Content, false))
+		case "assistant":
+			flush()
+			blocks := assistantBlocks(m)
+			if len(blocks) > 0 {
+				out = append(out, anthropic.BetaMessageParam{OfAssistant: &anthropic.BetaAssistantMessageParam{Content: blocks}})
+			}
+		default:
+			flush()
+			out = append(out, anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(m.Content)))
+		}
+	}
+	flush()
+	return out
+}
+
+func assistantBlocks(m AgentMessage) []anthropic.BetaContentBlockParamUnion {
+	if len(m.ProviderContent) > 0 {
+		var kept []anthropic.BetaContentBlockParamUnion
+		if err := json.Unmarshal(m.ProviderContent, &kept); err == nil && len(kept) > 0 {
+			return kept
+		}
+	}
+	blocks := make([]anthropic.BetaContentBlockParamUnion, 0, 1+len(m.ToolCalls))
+	if strings.TrimSpace(m.Content) != "" {
+		blocks = append(blocks, anthropic.NewBetaTextBlock(m.Content))
+	}
+	for _, tc := range m.ToolCalls {
+		var input any = map[string]any{}
+		if len(tc.Args) > 0 {
+			input = tc.Args
+		}
+		blocks = append(blocks, anthropic.NewBetaToolUseBlock(tc.ID, input, tc.Name))
+	}
+	return blocks
+}
+
+func antToolsFromDefs(tools []ToolDef) []anthropic.BetaToolUnionParam {
+	out := make([]anthropic.BetaToolUnionParam, 0, len(tools))
+	for _, t := range tools {
+		schema := anthropic.BetaToolInputSchemaParam{ExtraFields: map[string]any{}}
+		for k, v := range t.InputSchema {
+			switch k {
+			case "type":
+			case "properties":
+				schema.Properties = v
+			case "required":
+				if req, ok := v.([]string); ok {
+					schema.Required = req
+				} else {
+					schema.ExtraFields[k] = v
+				}
+			default:
+				schema.ExtraFields[k] = v
+			}
+		}
+		tool := anthropic.BetaToolUnionParamOfTool(schema, t.Name)
+		if t.Description != "" {
+			tool.OfTool.Description = anthropic.String(t.Description)
+		}
+		out = append(out, tool)
+	}
+	return out
+}
+
+// RunAgent implements the tool-use loop on Claude. Same approval/resume
 // contract as the OpenAI provider (see provider.go).
 func (p *anthropicProvider) RunAgent(ctx context.Context, req AgentRequest) (*AgentResult, error) {
-	model := req.Model
-	if model == "" {
-		model = ModelAgentFreeAnthropic
-	}
+	model := firstNonEmpty(req.Model, p.modelTrial)
 	maxIter := req.MaxIterations
 	if maxIter <= 0 {
 		maxIter = defaultMaxIterations
-	}
-	maxTokens := req.MaxTokens
-	if maxTokens <= 0 {
-		maxTokens = defaultAgentTokens
 	}
 
 	catalog := newToolCatalog(req.Tools, req.Messages)
@@ -247,7 +266,6 @@ func (p *anthropicProvider) RunAgent(ctx context.Context, req AgentRequest) (*Ag
 		result.Messages = messages
 		if req.PreIteration != nil {
 			if err := req.PreIteration(ctx, iter+1); err != nil {
-				result.Messages = messages
 				result.StopReason = "stopped"
 				return result, nil
 			}
@@ -261,29 +279,30 @@ func (p *anthropicProvider) RunAgent(ctx context.Context, req AgentRequest) (*Ag
 		if catalog != nil {
 			available = catalog.definitions()
 		}
-		iterationTools, system := antToolsFromDefs(available, false), baseSystem
+		iterationTools, system := antToolsFromDefs(available), baseSystem
 		finalTurn := req.ReserveFinalResponse && iter == maxIter-1
 		if finalTurn {
 			iterationTools = nil
 			system += agentFinalResponseInstructions
 		}
-		resp, err := p.complete(ctx, model, maxTokens, system, transcriptToAnthropic(messages), iterationTools, nil)
+		resp, err := p.send(ctx, p.request(model, req.MaxTokens, system, transcriptToAnthropic(messages), iterationTools, ""))
 		if err != nil {
 			return result, err
 		}
-		result.TokensUsed += resp.Usage.InputTokens + resp.Usage.OutputTokens
-		result.InputTokens += resp.Usage.InputTokens
-		result.OutputTokens += resp.Usage.OutputTokens
+		in, out := int(resp.Usage.InputTokens), int(resp.Usage.OutputTokens)
+		result.TokensUsed += in + out
+		result.InputTokens += in
+		result.OutputTokens += out
 
-		// Split the response into text and tool_use calls.
 		var text strings.Builder
 		var calls []ToolCall
 		for _, b := range resp.Content {
-			switch b.Type {
-			case "text":
-				text.WriteString(b.Text)
-			case "tool_use":
-				calls = append(calls, ToolCall{ID: b.ID, Name: b.Name, Args: b.Input})
+			switch v := b.AsAny().(type) {
+			case anthropic.BetaTextBlock:
+				text.WriteString(v.Text)
+			case anthropic.BetaToolUseBlock:
+				args, _ := json.Marshal(v.Input)
+				calls = append(calls, ToolCall{ID: v.ID, Name: v.Name, Args: args})
 			}
 		}
 
@@ -327,7 +346,7 @@ func (p *anthropicProvider) RunAgent(ctx context.Context, req AgentRequest) (*Ag
 			}
 		}
 
-		messages = append(messages, AgentMessage{Role: "assistant", Content: text.String(), ToolCalls: calls})
+		messages = append(messages, AgentMessage{Role: "assistant", Content: text.String(), ToolCalls: calls, ProviderContent: keepContent(resp)})
 		for _, call := range calls {
 			if req.OnEvent != nil {
 				req.OnEvent(AgentEvent{Type: EventToolStart, ToolName: call.Name, ToolArgs: call.Args})
