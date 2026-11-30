@@ -77,6 +77,10 @@ func (s *Service) webTools(ctx context.Context, orgID uuid.UUID) webTools {
 	if s.WebSearch != nil {
 		t.searches = append(t.searches, searchSource{name: "instance", client: s.WebSearch, charged: s.metered()})
 	}
+	// Last, the built-in keyless search, so every instance can search.
+	if s.Keyless != nil {
+		t.searches = append(t.searches, searchSource{name: "keyless", client: s.Keyless})
+	}
 	return t
 }
 

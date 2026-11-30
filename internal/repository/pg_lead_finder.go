@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/warmbly/warmbly/internal/models"
+	"github.com/warmbly/warmbly/internal/pkg/phonecheck"
 )
 
 // ErrLeadSearchNotFound means the search is not in the organization.
@@ -147,6 +148,8 @@ func scanLead(row pgx.Row) (models.Lead, error) {
 	_ = json.Unmarshal(socials, &l.Socials)
 	_ = json.Unmarshal(hours, &l.Hours)
 	_ = json.Unmarshal(site, &l.Site)
+	// A number is checked as soon as the lead has one, without a website read.
+	phonecheck.Fill(&l)
 	if l.Categories == nil {
 		l.Categories = []string{}
 	}

@@ -909,6 +909,7 @@ The [lead finder](/guides/lead-finder/) works with nothing set: OpenStreetMap th
 | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_BUSINESS_ACCOUNT_ID` | A token and your own Instagram business account id. The lead finder then reads public Instagram business profiles through Business Discovery | unset |
 | `LEAD_FINDER_HARVESTER_URL`, `LEAD_FINDER_HARVESTER_API_KEY` | A theHarvester REST API and its key. The lead finder then asks its keyless passive sources for addresses under a company's domain when nothing earlier found one | unset |
 | `LEAD_FINDER_M365_CHECK` | Set to `on` to confirm worked-out addresses on Microsoft 365 domains by whether the person's OneDrive exists | off |
+| `LEAD_FINDER_KEYLESS` | Set to `off` to stop the lead finder's built-in, keyless lookups: a company's website from its name (Clearbit's free autocomplete and Wikidata) and web search over DuckDuckGo and Mojeek when no search provider is configured. Only the company's name, town and domain are sent | on |
 | `LEAD_FINDER_GLEIF` | Set to `off` to stop the lead finder searching GLEIF's register of legal entities (free, no key) when a search has no location. Only the words searched for and the country are sent | on |
 | `LEAD_FINDER_GMAPS_DEPTH` | How far the Google Maps sidecar scrolls each search; each step is about 20 more places, up to 20 | 5 |
 | `LEAD_FINDER_JOBS_URL`, `LEAD_FINDER_JOBS_API_KEY` | A jobspy-api container and its key. Turns on the **Hiring companies** source | unset |

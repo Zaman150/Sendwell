@@ -326,6 +326,26 @@ landline, VoIP, toll-free, premium). Mobile numbers are the ones WhatsApp can
 reach. The **Phone check** column shows it, and contacts get `phone_e164` and
 `phone_type` custom fields.
 
+## Built-in, keyless lookups
+
+Every column fills on an instance with no keys and no extra services. When a
+lead has no website, it is looked for in this order, and each candidate is read
+and kept only when the page names the business:
+
+1. The company's name: Clearbit's free autocomplete and Wikidata's official
+   websites.
+2. Web search: the configured search, else a built-in search over DuckDuckGo's
+   and Mojeek's result pages (the engines the MIT-licensed ddgs metasearch
+   library reads without a key). An engine that challenges is left alone for
+   ten minutes and the other is used.
+3. Domains built from the name.
+
+The same search finds addresses at the domain ("@domain") and, for a lead with
+no number, a phone number in a result that names the business. Every phone
+number is checked offline as soon as the lead has one, so the Phone check
+column fills without a website read. `LEAD_FINDER_KEYLESS=off` turns these
+lookups off.
+
 ## Email sources, in order
 
 The **Work email** waterfall tries, stopping at the first that answers:

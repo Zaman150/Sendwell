@@ -4,6 +4,17 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 18: keyless waterfall
+
+- Built-in, keyless lookups so every column fills with no keys or services: a
+  website from the company's name (Clearbit's free autocomplete, Wikidata), and
+  web search over DuckDuckGo and Mojeek when no search provider is configured,
+  used for the website, addresses at the domain and a phone number for leads
+  with none (`LEAD_FINDER_KEYLESS=off` turns them off).
+- The Phone check column fills as soon as a lead has a number and says "No
+  number" rather than "No website"; company facts are looked up for leads
+  without a website too.
+
 ## Phase 17: enrich a sample
 
 - A search enriches only its first 10 leads by itself (was every lead found, up
