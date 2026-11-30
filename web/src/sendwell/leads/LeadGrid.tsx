@@ -30,7 +30,19 @@ import type { AppError } from "@/lib/api/client/normalizeError";
 import buildError from "@/lib/helper/buildError";
 import { cn } from "@/lib/utils";
 import EnrichmentPanel from "./EnrichmentPanel";
-import { ENRICHMENTS, ENRICHMENT_BY_ID, cellState, primaryEmail, rowsToRun, signalLabel, type CellState, type EnrichmentId } from "./enrichments";
+import {
+    COMPANY_TYPE_LABEL,
+    ENRICHMENTS,
+    ENRICHMENT_BY_ID,
+    FIRMO_SOURCE_LABEL,
+    cellState,
+    primaryEmail,
+    rangeText,
+    rowsToRun,
+    signalLabel,
+    type CellState,
+    type EnrichmentId,
+} from "./enrichments";
 
 const SORTS: { id: LeadSort; label: string }[] = [
     { id: "score", label: "Best leads first" },
@@ -51,8 +63,21 @@ const DATA_COLUMNS: { id: DataColumn; label: string; width: number }[] = [
     { id: "status", label: "Status", width: 96 },
 ];
 
-const ENRICH_WIDTH: Record<EnrichmentId, number> = { site: 170, signals: 230, tech: 210, fit: 150, people: 200, email: 250, verify: 190 };
-const DEFAULT_COLUMNS: ColumnId[] = ["website", "phone", "location", "rating", "site", "signals", "fit", "people", "email", "verify", "status"];
+const ENRICH_WIDTH: Record<EnrichmentId, number> = {
+    site: 170,
+    signals: 230,
+    tech: 210,
+    fit: 150,
+    icp: 170,
+    size: 150,
+    revenue: 160,
+    ctype: 150,
+    founded: 110,
+    people: 200,
+    email: 250,
+    verify: 190,
+};
+const DEFAULT_COLUMNS: ColumnId[] = ["website", "phone", "location", "rating", "site", "icp", "size", "revenue", "ctype", "signals", "fit", "people", "email", "verify", "status"];
 const STORE_KEY = "sendwell.leadGrid.columns";
 const ROW_NUM_W = 44;
 const COMPANY_W = 240;
@@ -597,8 +622,15 @@ function noneText(id: EnrichmentId, lead: Lead): string {
             return "Nothing detected";
         case "fit":
             return "Not scored";
+        case "icp":
+            return "No company filters";
+        case "size":
+        case "revenue":
+        case "ctype":
+        case "founded":
+            return "Not found";
         case "people":
-            return "No one named";
+            return lead.site.firmographics?.icp_match === "outside" ? "Outside your ICP" : "No one named";
         case "email":
             return "Not found";
         default:
@@ -615,6 +647,16 @@ function Chips({ items }: { items: string[] }) {
                 </span>
             ))}
             {items.length > 3 && <span className="shrink-0 text-[10.5px] text-slate-400">+{items.length - 3}</span>}
+        </span>
+    );
+}
+
+// A company fact with where it came from.
+function Fact({ value, source }: { value: string; source?: string }) {
+    return (
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-slate-800">{value}</span>
+            {source && <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] text-slate-500">{FIRMO_SOURCE_LABEL[source] ?? source}</span>}
         </span>
     );
 }
@@ -646,6 +688,34 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
                     <span className="w-6 text-right text-[10.5px] tabular-nums text-slate-600">{score}</span>
                 </span>
             );
+        }
+        case "icp": {
+            const f = lead.site.firmographics!;
+            const tone = f.icp_match === "match" ? "bg-emerald-50 text-emerald-700" : f.icp_match === "outside" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600";
+            const label = f.icp_match === "match" ? "Match" : f.icp_match === "outside" ? "Outside" : "Unknown";
+            const why = f.icp_misses?.join(", ");
+            return (
+                <span className="inline-flex min-w-0 items-center gap-1.5" title={why || (f.icp_match === "unknown" ? "A fact your filters use was not found" : undefined)}>
+                    <span className={cn("inline-flex h-5 shrink-0 items-center rounded px-1.5 text-[10.5px] font-medium", tone)}>{label}</span>
+                    {why && <span className="truncate text-[11px] text-slate-500">{why}</span>}
+                </span>
+            );
+        }
+        case "size": {
+            const f = lead.site.firmographics!;
+            return <Fact value={`${rangeText(f.employees_min, f.employees_max)} people`} source={f.employees_source} />;
+        }
+        case "revenue": {
+            const f = lead.site.firmographics!;
+            return <Fact value={rangeText(f.revenue_min, f.revenue_max, "$")} source={f.revenue_source} />;
+        }
+        case "ctype": {
+            const f = lead.site.firmographics!;
+            return <Fact value={COMPANY_TYPE_LABEL[f.company_type ?? ""] ?? f.company_type ?? ""} source={f.company_type_source} />;
+        }
+        case "founded": {
+            const f = lead.site.firmographics!;
+            return <Fact value={String(f.founded)} source={f.founded_source} />;
         }
         case "people":
             return (

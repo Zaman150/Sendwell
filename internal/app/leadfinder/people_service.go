@@ -3,6 +3,7 @@ package leadfinder
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -235,6 +236,9 @@ func (f *addressFinder) findAll(ctx context.Context, people []models.LeadPerson)
 		order[i] = i
 	}
 	targets := f.s.decisionMakers(ctx, f.orgID)
+	if excluded := f.s.excludeTitles(ctx, f.orgID); len(excluded) > 0 {
+		order = slices.DeleteFunc(order, func(i int) bool { return excludedTitle(people[i], excluded) })
+	}
 	sort.SliceStable(order, func(a, b int) bool {
 		pa, pb := people[order[a]], people[order[b]]
 		if ma, mb := matchesTarget(pa, targets), matchesTarget(pb, targets); ma != mb {

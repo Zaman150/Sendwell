@@ -38,6 +38,7 @@ import { ScoreBar } from "./badges";
 import { WebSearchOption, type WebSearchChoice } from "./LeadSelectionBar";
 import { unreadDetail, unreadReason } from "./unread";
 import { STATUS_LABEL, emailVerdict } from "./verdict";
+import { COMPANY_TYPE_LABEL, FIRMO_SOURCE_LABEL, rangeText } from "@/sendwell/leads/enrichments";
 
 type Tab = "overview" | "people" | "website" | "notes";
 
@@ -632,6 +633,19 @@ const SIGNAL_LABEL: Record<string, string> = {
     no_analytics: "No analytics",
 };
 
+// Sendwell: company size, revenue, type and founded, each with its source, and the ICP match.
+function firmoFacts(f: Lead["site"]["firmographics"]): string[] {
+    if (!f) return [];
+    const src = (k?: string) => (k ? ` (${FIRMO_SOURCE_LABEL[k] ?? k})` : "");
+    return [
+        f.icp_match === "outside" ? `Outside your ICP: ${(f.icp_misses ?? []).join(", ")}` : f.icp_match === "match" ? "Inside your ICP" : "",
+        f.employees_source ? `${rangeText(f.employees_min, f.employees_max)} people${src(f.employees_source)}` : "",
+        f.revenue_source ? `${rangeText(f.revenue_min, f.revenue_max, "$")} revenue${src(f.revenue_source)}` : "",
+        f.company_type ? `${COMPANY_TYPE_LABEL[f.company_type] ?? f.company_type}${src(f.company_type_source)}` : "",
+        f.founded ? `founded ${f.founded}${src(f.founded_source)}` : "",
+    ];
+}
+
 // Sendwell: the fit score against the ideal customer profile, the buying signals and the facts behind them.
 function BuyingSignals({ site: s }: { site: Lead["site"] }) {
     const facts = [
@@ -639,6 +653,7 @@ function BuyingSignals({ site: s }: { site: Lead["site"] }) {
         s.price_max ? `prices ${Math.round(s.price_min ?? 0)} to ${Math.round(s.price_max)}` : "",
         s.legal_form ? `${s.legal_form}${s.kvk_number ? ` (KvK ${s.kvk_number})` : ""}` : "",
         s.tech && s.tech.length > 0 ? s.tech.slice(0, 6).join(", ") : "",
+        ...firmoFacts(s.firmographics),
     ].filter(Boolean);
     if (s.fit_score == null && !s.buying_signals?.length && facts.length === 0 && !s.no_acquisition_url) return null;
     return (

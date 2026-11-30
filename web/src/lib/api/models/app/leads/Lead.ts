@@ -69,6 +69,27 @@ export interface LeadSite {
     // 0 to 100 against the workspace's ideal customer profile.
     fit_score?: number;
     fit_disqualifier?: string;
+    firmographics?: LeadFirmographics;
+}
+
+// Where a company fact came from: the KvK, Wikidata, the site, people named on it, or an estimate from head count.
+export type FirmoSource = "kvk" | "wikidata" | "website" | "team_page" | "estimate" | (string & {});
+
+export interface LeadFirmographics {
+    employees_min?: number;
+    // 0 or missing with a minimum set is an open range ("50+").
+    employees_max?: number;
+    employees_source?: FirmoSource;
+    revenue_min?: number;
+    revenue_max?: number;
+    revenue_source?: FirmoSource;
+    founded?: number;
+    founded_source?: FirmoSource;
+    company_type?: string;
+    company_type_source?: FirmoSource;
+    // Against the profile's company filters; missing when none are set.
+    icp_match?: "match" | "outside" | "unknown";
+    icp_misses?: string[];
 }
 
 export type LeadSiteUnread = "blocked" | "robots" | "unreachable";
@@ -211,6 +232,7 @@ export interface LeadFilter {
     min_score?: number;
     bounds?: LeadBounds;
     exclude_chains?: boolean;
+    hide_outside_icp?: boolean;
 }
 
 export interface LeadSelection {

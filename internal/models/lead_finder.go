@@ -156,6 +156,8 @@ type LeadSite struct {
 	// FitScore is 0 to 100 against the workspace's ideal customer profile.
 	FitScore        *int   `json:"fit_score,omitempty"`
 	FitDisqualifier string `json:"fit_disqualifier,omitempty"`
+	// Firmographics are the company facts the ideal customer profile filters on.
+	Firmographics *LeadFirmographics `json:"firmographics,omitempty"`
 	// EmailPattern is how the domain builds a person's address ("first.last"),
 	// learned from addresses found or a verified guess.
 	EmailPattern string `json:"email_pattern,omitempty"`
@@ -175,6 +177,34 @@ type LeadSite struct {
 	Error     string         `json:"error,omitempty"`
 	CheckedAt *time.Time     `json:"checked_at,omitempty"`
 }
+
+// LeadFirmographics are what is known about a company's size, revenue, type
+// and age, each with where it came from. A zero is unknown; an EmployeesMax or
+// RevenueMax of zero with a minimum set is an open range ("50+").
+type LeadFirmographics struct {
+	EmployeesMin      int    `json:"employees_min,omitempty"`
+	EmployeesMax      int    `json:"employees_max,omitempty"`
+	EmployeesSource   string `json:"employees_source,omitempty"`
+	RevenueMin        int64  `json:"revenue_min,omitempty"`
+	RevenueMax        int64  `json:"revenue_max,omitempty"`
+	RevenueSource     string `json:"revenue_source,omitempty"`
+	Founded           int    `json:"founded,omitempty"`
+	FoundedSource     string `json:"founded_source,omitempty"`
+	CompanyType       string `json:"company_type,omitempty"`
+	CompanyTypeSource string `json:"company_type_source,omitempty"`
+	// ICPMatch is how the company compares to the profile's company filters.
+	ICPMatch  LeadICPMatch `json:"icp_match,omitempty"`
+	ICPMisses []string     `json:"icp_misses,omitempty"`
+}
+
+// LeadICPMatch is a company against the profile's company filters.
+type LeadICPMatch string
+
+const (
+	LeadICPMatches LeadICPMatch = "match"
+	LeadICPOutside LeadICPMatch = "outside"
+	LeadICPUnknown LeadICPMatch = "unknown"
+)
 
 // LeadSiteUnread is why a lead's website could not be read.
 type LeadSiteUnread string
@@ -393,6 +423,8 @@ type LeadFilter struct {
 	MinScore     *int                   `json:"min_score,omitempty"`
 	Bounds       *LeadBounds            `json:"bounds,omitempty"`
 	ExcludeChain bool                   `json:"exclude_chains,omitempty"`
+	// HideOutsideICP leaves out companies the profile's company filters rule out.
+	HideOutsideICP bool `json:"hide_outside_icp,omitempty"`
 }
 
 // LeadSelection names a set of leads: explicit ids, or every lead matching a

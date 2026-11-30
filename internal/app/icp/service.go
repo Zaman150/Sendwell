@@ -9,7 +9,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"reflect"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -42,12 +45,14 @@ type Service struct {
 	Notes  OrgNotes
 	Reader SiteReader
 	AI     generation.Provider
+	// Rematch re-reads found companies against changed company filters. Optional.
+	Rematch func(ctx context.Context, orgID uuid.UUID)
 }
 
 // Defaults is a profile nothing was saved for.
 func Defaults() models.ICPProfile {
 	return models.ICPProfile{PeoplePerCompany: 2, MaxWords: 160, MaxLinks: 2,
-		Industries: []string{}, Regions: []string{}, Disqualifiers: []string{}, Signals: []string{}, BannedPhrases: []string{}, DecisionMakers: []string{}}
+		Industries: []string{}, Regions: []string{}, Disqualifiers: []string{}, Signals: []string{}, BannedPhrases: []string{}, DecisionMakers: []string{}, ExcludeTitles: []string{}}
 }
 
 // Get returns the workspace's profile, or the defaults.
@@ -68,8 +73,16 @@ func (s *Service) Save(ctx context.Context, orgID, userID uuid.UUID, in models.I
 	if xerr != nil {
 		return models.ICPProfile{}, xerr
 	}
+	before, _ := s.Store.Get(ctx, orgID)
 	if err := s.Store.Save(ctx, orgID, userID, p, false); err != nil {
 		return models.ICPProfile{}, errx.InternalError()
+	}
+	if s.Rematch != nil && ((before == nil && p.Companies.Active()) || (before != nil && !reflect.DeepEqual(before.Companies, p.Companies))) {
+		go func() {
+			rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Minute)
+			defer cancel()
+			s.Rematch(rctx, orgID)
+		}()
 	}
 	if s.Notes != nil {
 		sell, notes := p.WhatWeSell, Notes(p)
@@ -128,6 +141,12 @@ func Validate(in models.ICPProfile) (models.ICPProfile, *errx.Error) {
 	p.Disqualifiers = cleanList(in.Disqualifiers, 30, 120)
 	p.BannedPhrases = cleanList(in.BannedPhrases, 100, 120)
 	p.DecisionMakers = cleanList(in.DecisionMakers, 12, 40)
+	p.ExcludeTitles = cleanList(in.ExcludeTitles, 12, 40)
+	c, xerr := validCompanies(in.Companies)
+	if xerr != nil {
+		return p, xerr
+	}
+	p.Companies = c
 	var signals []string
 	for _, k := range cleanList(in.Signals, len(buyingsignals.Catalog), 40) {
 		if buyingsignals.Known(k) {
@@ -156,6 +175,37 @@ func Validate(in models.ICPProfile) (models.ICPProfile, *errx.Error) {
 	return p, nil
 }
 
+// validCompanies keeps the company filters in range and drops unknown types.
+func validCompanies(in models.ICPCompanyFilter) (models.ICPCompanyFilter, *errx.Error) {
+	c := in
+	bad := func(id, msg string) (models.ICPCompanyFilter, *errx.Error) {
+		return c, errx.NewWithIdentifier(errx.BadRequest, id, msg)
+	}
+	if c.EmployeesMin < 0 || c.EmployeesMax < 0 || c.EmployeesMin > 10_000_000 || c.EmployeesMax > 10_000_000 ||
+		(c.EmployeesMax > 0 && c.EmployeesMin > c.EmployeesMax) {
+		return bad("invalid_employees", "the employee range must run from a lower number to a higher one")
+	}
+	if c.RevenueMin < 0 || c.RevenueMax < 0 || (c.RevenueMax > 0 && c.RevenueMin > c.RevenueMax) {
+		return bad("invalid_revenue", "the revenue range must run from a lower amount to a higher one")
+	}
+	if (c.FoundedMin != 0 && (c.FoundedMin < 1600 || c.FoundedMin > 2100)) || (c.FoundedMax != 0 && (c.FoundedMax < 1600 || c.FoundedMax > 2100)) ||
+		(c.FoundedMax > 0 && c.FoundedMin > c.FoundedMax) {
+		return bad("invalid_founded", "the founded years must be real years, earliest first")
+	}
+	var types []string
+	for _, t := range cleanList(in.CompanyTypes, len(models.CompanyTypes), 20) {
+		if slices.Contains(models.CompanyTypes, t) {
+			types = append(types, t)
+		}
+	}
+	c.CompanyTypes = types
+	c.Technologies = cleanList(in.Technologies, 20, 40)
+	if len(c.Technologies) == 0 {
+		c.Technologies = nil
+	}
+	return c, nil
+}
+
 // Notes is the profile as the ICP notes AI prompts read.
 func Notes(p models.ICPProfile) string {
 	var b strings.Builder
@@ -168,7 +218,25 @@ func Notes(p models.ICPProfile) string {
 	line("Industries", strings.Join(p.Industries, ", "))
 	line("Regions", strings.Join(p.Regions, ", "))
 	line("Not a fit", strings.Join(p.Disqualifiers, ", "))
+	c := p.Companies
+	if c.EmployeesMin > 0 || c.EmployeesMax > 0 {
+		line("Company size", rangeText(int64(c.EmployeesMin), int64(c.EmployeesMax), "")+" employees")
+	}
+	if c.RevenueMin > 0 || c.RevenueMax > 0 {
+		line("Annual revenue", rangeText(c.RevenueMin, c.RevenueMax, "$"))
+	}
+	line("Company types", strings.ReplaceAll(strings.Join(c.CompanyTypes, ", "), "_", " "))
 	return strings.TrimSpace(b.String())
+}
+
+func rangeText(lo, hi int64, unit string) string {
+	switch {
+	case hi == 0:
+		return fmt.Sprintf("%s%d+", unit, lo)
+	case lo == 0:
+		return fmt.Sprintf("up to %s%d", unit, hi)
+	}
+	return fmt.Sprintf("%s%d to %s%d", unit, lo, unit, hi)
 }
 
 // Draft is what learning from a website proposes; nothing is saved until a member saves it.

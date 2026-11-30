@@ -903,6 +903,8 @@ The [lead finder](/guides/lead-finder/) works with nothing set: OpenStreetMap th
 | `LEAD_FINDER_GOOGLE_PLACES_API_KEY` | An instance-wide Google Maps Platform key with Places API (New). Every workspace without its own Google Places connection can then search Google, at one credit a page | unset |
 | `LEAD_FINDER_FOURSQUARE_API_KEY` | An instance-wide Foursquare service key, used the same way | unset |
 | `LEAD_FINDER_OUTSCRAPER_API_KEY` | An instance-wide Outscraper key, used the same way | unset |
+| `LEAD_FINDER_WIKIDATA` | Set to `off` to stop the lead finder asking Wikidata (free, no key) for a company's size, revenue, founding year and type by its website. Only the company's domain is sent | on |
+| `KVK_API_KEY` | A KvK API key. Dutch companies then get their legal form, registered head count and start date from the Handelsregister | unset |
 
 A workspace's own key, connected under Integrations, always takes precedence over the instance's and costs no credits.
 

@@ -97,6 +97,11 @@ type Deps struct {
 	// DecisionMakers are the roles and title words found first (the ideal
 	// customer profile). Optional; seniority alone orders people when unset.
 	DecisionMakers func(ctx context.Context, orgID uuid.UUID) []string
+	// CompanyFilter is the profile's company filters and ruled-out title
+	// words. Optional; nothing is filtered when unset.
+	CompanyFilter CompanyFilterSource
+	// Wikidata reads company facts by website. Optional.
+	Wikidata *Wikidata
 }
 
 // Service finds, enriches, exports and imports leads.

@@ -2793,6 +2793,20 @@ func main() {
 					}
 					return p.DecisionMakers
 				},
+				CompanyFilter: func(ctx context.Context, orgID uuid.UUID) (models.ICPCompanyFilter, []string) {
+					if icpService == nil {
+						return models.ICPCompanyFilter{}, nil
+					}
+					p, xerr := icpService.Get(ctx, orgID)
+					if xerr != nil {
+						return models.ICPCompanyFilter{}, nil
+					}
+					return p.Companies, p.ExcludeTitles
+				},
+				// Free and keyless; LEAD_FINDER_WIKIDATA=off turns it off.
+				Wikidata: leadfinder.NewWikidata(strings.EqualFold(strings.TrimSpace(os.Getenv("LEAD_FINDER_WIKIDATA")), "off"), ""),
+				// Off unless KVK_API_KEY is set (a paid KvK API).
+				KvK: leadfinder.NewKvK(os.Getenv("KVK_API_KEY")),
 				// Off unless META_AD_LIBRARY_TOKEN is set; official API only.
 				Ads:          leadfinder.NewAdLibrary(os.Getenv("META_AD_LIBRARY_TOKEN")),
 				Repo:         repository.NewLeadFinderRepository(primaryDB.Pool),
@@ -2822,7 +2836,8 @@ func main() {
 				},
 			})
 			go jobrun.Loop(ctx, "lead_enrichment_runs", time.Minute, true, leadFinderServiceForHandler.RunPendingEnrichment)
-			icpService = &icp.Service{Store: repository.NewICPRepository(primaryDB.Pool), Notes: organizationService, Reader: leadFinderServiceForHandler, AI: aiProvider}
+			icpService = &icp.Service{Store: repository.NewICPRepository(primaryDB.Pool), Notes: organizationService, Reader: leadFinderServiceForHandler, AI: aiProvider,
+				Rematch: leadFinderServiceForHandler.RematchICP}
 			if socialServiceForHandler != nil {
 				// A LinkedIn import with find_emails looks addresses up through the lead finder.
 				socialServiceForHandler.WireFinder(leadFinderServiceForHandler)

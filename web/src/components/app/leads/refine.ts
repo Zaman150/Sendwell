@@ -8,6 +8,7 @@ export interface Refine {
     hideContacts: boolean;
     hideDismissed: boolean;
     excludeChains: boolean;
+    hideOutsideICP: boolean;
     minRating: number | null;
     minReviews: number;
     maxReviews: number;
@@ -23,6 +24,7 @@ export const EMPTY_REFINE: Refine = {
     hideContacts: false,
     hideDismissed: true,
     excludeChains: false,
+    hideOutsideICP: true,
     minRating: null,
     minReviews: 0,
     maxReviews: 0,
@@ -45,6 +47,7 @@ export function refineFilter(r: Refine): LeadFilter {
     if (r.statuses.length) f.statuses = r.statuses;
     else if (r.hideDismissed) f.statuses = ["new", "saved", "contacted"];
     if (r.excludeChains) f.exclude_chains = true;
+    if (r.hideOutsideICP) f.hide_outside_icp = true;
     if (r.minRating != null) f.min_rating = r.minRating;
     if (r.minReviews > 0) f.min_reviews = r.minReviews;
     if (r.maxReviews > 0) f.max_reviews = r.maxReviews;
@@ -62,6 +65,7 @@ export function refineCount(r: Refine): number {
         Number(r.hideContacts) +
         Number(r.excludeChains) +
         Number(r.hideDismissed !== d.hideDismissed) +
+        Number(r.hideOutsideICP !== d.hideOutsideICP) +
         Number(r.minRating != null) +
         Number(r.minReviews > 0) +
         Number(r.maxReviews > 0) +
@@ -109,6 +113,7 @@ export function refineChips(r: Refine): RefineChip[] {
     if (r.inView) out.push({ key: "inView", label: "In map view", clear: (x) => ({ ...x, inView: false }) });
     if (r.hideContacts) out.push({ key: "hideContacts", label: "Not in contacts", clear: (x) => ({ ...x, hideContacts: false }) });
     if (r.excludeChains) out.push({ key: "excludeChains", label: "No chains", clear: (x) => ({ ...x, excludeChains: false }) });
+    if (!r.hideOutsideICP) out.push({ key: "outsideICP", label: "Outside ICP shown", clear: (x) => ({ ...x, hideOutsideICP: true }) });
     if (!r.hideDismissed && r.statuses.length === 0) out.push({ key: "dismissed", label: "Dismissed shown", clear: (x) => ({ ...x, hideDismissed: true }) });
     return out;
 }

@@ -112,6 +112,7 @@ export default function FilterPanel({ value, onChange, facets }: { value: Refine
                 <Switch label="Only what's in the map view" value={value.inView} onChange={(v) => set("inView", v)} />
                 <Switch label="Hide leads already in contacts" value={value.hideContacts} onChange={(v) => set("hideContacts", v)} />
                 <Switch label="Hide chains and franchises" value={value.excludeChains} onChange={(v) => set("excludeChains", v)} />
+                <Switch label="Hide companies outside your ICP" value={value.hideOutsideICP} onChange={(v) => set("hideOutsideICP", v)} />
                 <Switch
                     label="Hide dismissed leads"
                     value={value.hideDismissed && value.statuses.length === 0}

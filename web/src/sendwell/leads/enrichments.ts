@@ -2,7 +2,7 @@
 // feeds it, the waterfall of sources it tries in order, and how a cell is run.
 import type { Lead, LeadEmail, LeadEnrichRequest } from "@/lib/api/models/app/leads/Lead";
 
-export type EnrichmentId = "site" | "signals" | "tech" | "fit" | "people" | "email" | "verify";
+export type EnrichmentId = "site" | "signals" | "tech" | "fit" | "icp" | "size" | "revenue" | "ctype" | "founded" | "people" | "email" | "verify";
 
 export interface Enrichment {
     id: EnrichmentId;
@@ -46,6 +46,46 @@ export const ENRICHMENTS: Enrichment[] = [
         summary: "0 to 100 against your ideal customer profile: industry, region and the signals you chose.",
         needs: "Website read and Settings > Ideal customer",
         steps: ["Industry and region match", "Share of your chosen buying signals"],
+        run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
+    },
+    {
+        id: "icp",
+        label: "ICP match",
+        summary: "Whether the company is inside your company filters: size, revenue, type, founded and technologies.",
+        needs: "Website read and company filters",
+        steps: ["Your company filters against the facts found", "Unknown when a fact it filters on was not found"],
+        run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
+    },
+    {
+        id: "size",
+        label: "Company size",
+        summary: "How many people work there: a registered count, a published one, or at least the people named on the site.",
+        needs: "Website read",
+        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "The company's own pages"],
+        run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
+    },
+    {
+        id: "revenue",
+        label: "Annual revenue",
+        summary: "Yearly revenue in US dollars where it is published, otherwise a wide estimate from the head count.",
+        needs: "Website read",
+        steps: ["Wikidata by the company's website (free)", "Estimate from company size ($60K to $250K a person)"],
+        run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
+    },
+    {
+        id: "ctype",
+        label: "Company type",
+        summary: "Privately held, public, partnership, self-employed, nonprofit, educational or government.",
+        needs: "Website read",
+        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "Legal form on the company's own pages (B.V., GmbH, Ltd, Stichting)"],
+        run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
+    },
+    {
+        id: "founded",
+        label: "Founded",
+        summary: "The year the company started.",
+        needs: "Website read",
+        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "The company's own pages"],
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
@@ -108,6 +148,16 @@ export function cellState(id: EnrichmentId, l: Lead): CellState {
             return l.site.tech?.length ? "done" : "none";
         case "fit":
             return l.site.fit_score != null ? "done" : "none";
+        case "icp":
+            return l.site.firmographics?.icp_match ? "done" : "none";
+        case "size":
+            return l.site.firmographics?.employees_source ? "done" : "none";
+        case "revenue":
+            return l.site.firmographics?.revenue_source ? "done" : "none";
+        case "ctype":
+            return l.site.firmographics?.company_type ? "done" : "none";
+        case "founded":
+            return l.site.firmographics?.founded ? "done" : "none";
         case "people":
             return l.people_count > 0 ? "done" : "none";
         case "email":
@@ -142,4 +192,40 @@ const SIGNAL_LABEL: Record<string, string> = {
 
 export function signalLabel(s: string): string {
     return SIGNAL_LABEL[s] ?? s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+}
+
+export const COMPANY_TYPE_LABEL: Record<string, string> = {
+    private: "Privately held",
+    public: "Public company",
+    partnership: "Partnership",
+    self_employed: "Self-employed",
+    nonprofit: "Nonprofit",
+    educational: "Educational",
+    government: "Government",
+};
+
+export const FIRMO_SOURCE_LABEL: Record<string, string> = {
+    kvk: "KvK",
+    wikidata: "Wikidata",
+    website: "website",
+    team_page: "named on site",
+    estimate: "estimate",
+};
+
+// compactNumber writes 1200 as 1.2K and 3500000 as 3.5M.
+export function compactNumber(n: number): string {
+    if (n >= 1e9) return `${+(n / 1e9).toFixed(1)}B`;
+    if (n >= 1e6) return `${+(n / 1e6).toFixed(1)}M`;
+    if (n >= 1e4) return `${Math.round(n / 1e3)}K`;
+    if (n >= 1e3) return `${+(n / 1e3).toFixed(1)}K`;
+    return String(n);
+}
+
+// rangeText writes a known range; a missing maximum is open ("50+").
+export function rangeText(min: number | undefined, max: number | undefined, unit = ""): string {
+    const lo = min ?? 0;
+    const hi = max ?? 0;
+    if (!hi) return `${unit}${compactNumber(lo)}+`;
+    if (lo === hi) return `${unit}${compactNumber(lo)}`;
+    return `${unit}${compactNumber(lo)} to ${unit}${compactNumber(hi)}`;
 }

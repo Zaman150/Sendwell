@@ -1,5 +1,5 @@
 // The lead finder's "who to find" section: the decision makers to look for,
-// people per company, and whether a search goes on to find and verify them.
+// titles to leave out, people per company, and whether a search goes on to find and verify them.
 // Roles and people per company live in the ideal customer profile.
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast/headless";
@@ -26,20 +26,24 @@ export default function TargetPanel({ autoFind, onAutoFind }: { autoFind: boolea
     const [targets, setTargets] = useState<string[]>([]);
     const [perCompany, setPerCompany] = useState(2);
     const [word, setWord] = useState("");
+    const [excluded, setExcluded] = useState<string[]>([]);
+    const [exWord, setExWord] = useState("");
     useEffect(() => {
         if (!profile) return;
         setTargets(profile.decision_makers ?? []);
         setPerCompany(profile.people_per_company || 2);
+        setExcluded(profile.exclude_titles ?? []);
     }, [profile]);
 
-    const persist = async (next: { decision_makers?: string[]; people_per_company?: number }) => {
+    const persist = async (next: { decision_makers?: string[]; people_per_company?: number; exclude_titles?: string[] }) => {
         if (!profile) return;
         try {
-            await save.mutateAsync({ ...profile, decision_makers: targets, people_per_company: perCompany, ...next });
+            await save.mutateAsync({ ...profile, decision_makers: targets, people_per_company: perCompany, exclude_titles: excluded, ...next });
         } catch (e) {
             if (profile) {
                 setTargets(profile.decision_makers ?? []);
                 setPerCompany(profile.people_per_company || 2);
+                setExcluded(profile.exclude_titles ?? []);
             }
             toast.error(buildError(e as AppError));
         }
@@ -56,6 +60,16 @@ export default function TargetPanel({ autoFind, onAutoFind }: { autoFind: boolea
         setRoles([...targets, w]);
     };
     const words = targets.filter((t) => !ROLE_KEYS.has(t));
+    const setExcludedWords = (next: string[]) => {
+        setExcluded(next);
+        void persist({ exclude_titles: next });
+    };
+    const addExcluded = () => {
+        const w = exWord.trim().toLowerCase();
+        setExWord("");
+        if (!w || excluded.some((t) => t.toLowerCase() === w) || excluded.length >= 12) return;
+        setExcludedWords([...excluded, w]);
+    };
 
     return (
         <div className="space-y-3">
@@ -119,6 +133,47 @@ export default function TargetPanel({ autoFind, onAutoFind }: { autoFind: boolea
                 <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
                     {targets.length ? "People matching these are found first; others fill any places left." : "With none picked, the most senior people named on each site are found."}
                 </p>
+            </div>
+            <div>
+                <div className="mb-1 text-[11.5px] text-slate-600">Never these titles</div>
+                {excluded.length > 0 && (
+                    <div className="mb-1.5 flex flex-wrap gap-1">
+                        {excluded.map((w) => (
+                            <span key={w} className="h-6 pl-2 pr-1 rounded-full border border-rose-200 bg-rose-50 text-[11.5px] text-rose-700 inline-flex items-center gap-1">
+                                {w}
+                                <button type="button" aria-label={`Remove ${w}`} onClick={() => setExcludedWords(excluded.filter((t) => t !== w))} className="size-4 rounded-full hover:bg-rose-100 inline-flex items-center justify-center">
+                                    <XIcon className="size-3" />
+                                </button>
+                            </span>
+                        ))}
+                    </div>
+                )}
+                <div className="flex items-center gap-1.5">
+                    <input
+                        value={exWord}
+                        onChange={(e) => setExWord(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                                e.preventDefault();
+                                addExcluded();
+                            }
+                        }}
+                        maxLength={40}
+                        disabled={!profile}
+                        placeholder="e.g. intern, assistant, stagiair"
+                        aria-label="Add a title word to leave out"
+                        className="h-7 min-w-0 flex-1 rounded-md border border-slate-200 bg-white px-2 text-[12px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                    />
+                    <button
+                        type="button"
+                        onClick={addExcluded}
+                        disabled={!exWord.trim()}
+                        aria-label="Add title word to leave out"
+                        className="size-7 rounded-md border border-slate-200 text-slate-500 hover:text-slate-900 hover:border-slate-300 inline-flex items-center justify-center disabled:opacity-50"
+                    >
+                        <PlusIcon className="size-3.5" />
+                    </button>
+                </div>
             </div>
             <div className="flex items-center justify-between gap-3">
                 <span className="text-[12px] text-slate-700">People per company</span>

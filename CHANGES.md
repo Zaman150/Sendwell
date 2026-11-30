@@ -4,6 +4,26 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 12: company filters
+
+- **Clay-style company filters.** The lead finder's search has Company filters:
+  employees and annual revenue in Clay's bands, company type (privately held,
+  public, partnership, self-employed, nonprofit, educational, government),
+  founded years, technologies used, and "only companies proven to match".
+  Saved to the ideal customer profile (`workspace_icp.company_filter`, migration
+  `000432`). A company outside them gets no people search and is hidden from the
+  table unless "Hide companies outside your ICP" is turned off.
+- **Firmographics enrichment.** Reading a site now records company size,
+  revenue, type and founding year with their source: the KvK (head count, start
+  date, legal form; `KVK_API_KEY`, now wired), Wikidata by website (free, no
+  key; `LEAD_FINDER_WIKIDATA=off` turns it off), then the site's own pages
+  (schema.org, "25 medewerkers", "opgericht in 1998", legal-form suffixes).
+  Revenue with no published figure is a wide estimate from head count, marked
+  as such. New grid columns: ICP match, Company size, Annual revenue, Company
+  type, Founded.
+- **Titles to leave out.** "Never these titles" (`workspace_icp.exclude_titles`)
+  drops matching people before addresses are worked out.
+
 ## Phase 11: leads table
 
 - **Clay-style leads table.** The lead finder's list is a spreadsheet grid with

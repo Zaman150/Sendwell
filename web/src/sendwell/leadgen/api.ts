@@ -13,11 +13,31 @@ export interface ICPProfile {
     people_per_company: number;
     // Found first: owner, executive, manager, or words in a title ("marketing").
     decision_makers?: string[];
+    // Title words that rule a person out ("intern", "assistant").
+    exclude_titles?: string[];
+    // The company side of the profile; a missing or zero bound is no bound.
+    companies?: ICPCompanyFilter;
     banned_phrases: string[];
     max_words: number;
     max_links: number;
     learned_at?: string | null;
     updated_at?: string | null;
+}
+
+export type CompanyType = "private" | "public" | "partnership" | "self_employed" | "nonprofit" | "educational" | "government";
+
+export interface ICPCompanyFilter {
+    employees_min?: number;
+    employees_max?: number;
+    // US dollars a year.
+    revenue_min?: number;
+    revenue_max?: number;
+    company_types?: CompanyType[];
+    founded_min?: number;
+    founded_max?: number;
+    technologies?: string[];
+    // Companies whose facts could not be found count as outside.
+    exclude_unknown?: boolean;
 }
 
 export interface SignalDef {

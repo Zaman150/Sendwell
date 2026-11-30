@@ -359,6 +359,9 @@ func leadWhere(orgID uuid.UUID, f *models.LeadFilter) (string, []any) {
 	if f.ExcludeChain {
 		conds = append(conds, "l.chain = ''")
 	}
+	if f.HideOutsideICP {
+		conds = append(conds, "COALESCE(l.site->'firmographics'->>'icp_match', '') <> 'outside'")
+	}
 	if b := f.Bounds; b != nil {
 		conds = append(conds, "l.latitude BETWEEN "+arg(b.South)+" AND "+arg(b.North))
 		if b.West <= b.East {

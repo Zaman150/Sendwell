@@ -303,7 +303,9 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	}
 	s.finishEmails(lctx, run, l, res.Emails)
 	people := 0
-	if run.People && res.Site.Reachable {
+	// A company the profile's company filters rule out costs no people search.
+	outside := l.Site.Firmographics != nil && l.Site.Firmographics.ICPMatch == models.LeadICPOutside
+	if run.People && res.Site.Reachable && !outside {
 		n, err := s.enrichPeople(lctx, run, l, res.People)
 		if err != nil {
 			log.Warn().Err(err).Str("lead", l.ID.String()).Msg("leadfinder: could not save a lead's people")

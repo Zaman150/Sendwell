@@ -35,6 +35,7 @@ import LeadSelectionBar from "@/components/app/leads/LeadSelectionBar";
 import PushSupabaseDialog from "@/sendwell/leadgen/PushSupabaseDialog";
 import LeadGrid from "@/sendwell/leads/LeadGrid";
 import TargetPanel from "@/sendwell/leads/TargetPanel";
+import CompanyFilters from "@/sendwell/leads/CompanyFilters";
 import SavedSearches from "@/components/app/leads/SavedSearches";
 import SearchPanel from "@/components/app/leads/SearchPanel";
 import { areaKm2, boundsOf, inPolygon } from "@/components/app/leads/geo";
@@ -523,7 +524,12 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             places={places}
                             onRemovePlace={(label) => setPlaces((cur) => cur.filter((p) => p.label !== label))}
                             mapShown={mapOn}
-                            targets={<TargetPanel autoFind={prefs.autoFind !== false} onAutoFind={(on) => patchPrefs({ autoFind: on })} />}
+                            targets={
+                                <>
+                                    <CompanyFilters />
+                                    <TargetPanel autoFind={prefs.autoFind !== false} onAutoFind={(on) => patchPrefs({ autoFind: on })} />
+                                </>
+                            }
                         />
                 </motion.section>
                 <motion.section

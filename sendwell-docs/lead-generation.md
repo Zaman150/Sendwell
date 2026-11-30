@@ -45,13 +45,46 @@ The lead finder's left side is the search:
 - **Location.** One or more cities, towns or regions, each searched within its
   own outline. No map is needed. OpenStreetMap searches up to 2,500 km² at a
   time, so for a large region add its cities instead.
+- **Company filters.** Clay's Find Companies filters: employees (1-10 up to
+  10K+), annual revenue (under $500K up to $1B+), company type, founded years
+  and technologies used. Pick neighbouring bands for a wider range. Saved to the
+  ideal customer profile. See [Company filters](#company-filters).
 - **Decision makers.** Owners and founders, executives, managers, or title
-  words, plus how many people per company. Saved to the ideal customer profile.
+  words, plus titles to leave out ("intern", "assistant") and how many people
+  per company. Saved to the ideal customer profile.
 - **Find and verify them after the search** (on by default) reads each new
   company's website, finds those people and checks their addresses.
 
 The map is optional: the page opens on the table, and Map or Split shows it,
 where you can also draw an area to search.
+
+## Company filters
+
+Clay filters a database it already holds. Sendwell finds companies on maps and
+the web, where size and revenue are not listed, so it learns them when it reads
+each site and then compares them with your filters:
+
+| Fact | Sources, in order |
+|---|---|
+| Employees | KvK registered head count (`KVK_API_KEY`), Wikidata, the site (schema.org, "25 medewerkers", "team of 12"), at least the people named on the site |
+| Annual revenue | Wikidata, otherwise an estimate of $60K to $250K a person from the head count |
+| Company type | KvK legal form, Wikidata (stock listing, nonprofit, school, government), legal-form words on the site (B.V., GmbH, Ltd, Stichting, VOF, eenmanszaak) |
+| Founded | KvK start date, Wikidata, the site ("opgericht in 1998", schema.org) |
+| Technologies | The tech stack read from the site |
+
+Each company is then **Match**, **Outside** (with why: "5 employees", "founded
+2021") or **Unknown** when a fact a filter uses was not found. Outside companies
+get no people search, which saves the cost of finding and verifying people
+nobody will write to, and are hidden from the table until "Hide companies
+outside your ICP" is turned off in Filters. Unknown companies are kept, because
+most small businesses publish no size or revenue; turn on "Only companies proven
+to match" to drop them too. Changing a filter re-checks every company already
+read; a company read before facts were collected needs its website read again.
+
+The revenue estimate is deliberately wide and says so in the grid. Wikidata
+mostly knows larger companies; for small Dutch businesses the KvK head count is
+the reliable source. Wikidata is asked with the company's domain only and can be
+turned off with `LEAD_FINDER_WIKIDATA=off`.
 
 ## The leads table
 
@@ -59,8 +92,10 @@ Lead finder > List (and the lower half of Split) is a spreadsheet in the style
 of Clay: one row per company, data columns, and enrichment columns that fill
 cell by cell.
 
-- **Enrichment columns.** Website read, Buying signals, Tech stack, Fit score,
-  Decision makers, Work email and Email verification. Each header shows how many
+- **Enrichment columns.** Website read, ICP match, Company size, Annual
+  revenue, Company type, Founded, Buying signals, Tech stack, Fit score,
+  Decision makers, Work email and Email verification. The company columns fill
+  from the same website read. Each header shows how many
   of the loaded rows it has filled.
 - **Cells.** An empty cell has **Run**; a running one shows a spinner; a filled
   one shows the value. "No result" (or why: no website, the site blocks
@@ -157,8 +192,8 @@ carries `email_confidence`:
 | guess | Worked out from the domain's pattern, not confirmed | No, until a check proves it |
 | invalid | Failed verification | No |
 
-With `KVK_API_KEY` set (a paid KvK API), Dutch companies get their legal form
-from the Handelsregister, so an eenmanszaak or VOF is never cold-emailed. Company
+With `KVK_API_KEY` set (a paid KvK API), Dutch companies get their legal form,
+registered head count and start date from the Handelsregister, so an eenmanszaak or VOF is never cold-emailed. Company
 officers are not available through the KvK APIs and are not fetched.
 
 ## Facebook and Instagram
@@ -216,4 +251,5 @@ email and the contact's audit trail read these.
 | `LEAD_FINDER_GMAPS_SIDECAR_URL` | Turns on the Google Maps sidecar source |
 | `LEAD_FINDER_SEARXNG_URL` | Turns on the web search source |
 | `META_AD_LIBRARY_TOKEN` | Turns on the ads-running signal |
-| `KVK_API_KEY` | Turns on the KvK legal-form lookup |
+| `KVK_API_KEY` | Turns on the KvK legal form, head count and start date |
+| `LEAD_FINDER_WIKIDATA` | `off` stops company facts being looked up on Wikidata |
