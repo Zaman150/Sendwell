@@ -391,6 +391,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         };
         const sourceName = (p: LeadProvider) => friendly[p] ?? config.providers.find((x) => x.id === p)?.name ?? "the next source";
         const unreachable: string[] = [];
+        const failedPlaces: (typeof runs)[number][] = [];
         // One source, paged until it finds something or has nothing left; a failure moves on to the next.
         const runSource = async (target: (typeof runs)[number], untilFound: boolean) => {
             let searchId: string | null = null;
@@ -417,8 +418,10 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     if (runs.length === 1 && target.area) setSearched(res.search.area);
                     if (!untilFound || !res.search.has_more || found.length >= WATERFALL_TARGET) return;
                 } catch (e) {
+                    // A place the map source could not search is retried on the web below.
+                    if (!untilFound && target.label && target.provider !== "searxng" && available("searxng")) failedPlaces.push(target);
                     // One source of several failing is not worth a toast when another answers.
-                    if (!untilFound && (runs.length === 1 || target.label)) toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
+                    else if (!untilFound && (runs.length === 1 || target.label)) toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
                     else firstError ||= buildError(e as AppError);
                     if (untilFound) unreachable.push(sourceName(target.provider));
                     return;
@@ -434,6 +437,12 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     setStep(`Searching ${sourceName(target.provider)}…`);
                 }
                 await runSource(target, waterfall);
+            }
+            for (const t of failedPlaces) {
+                setStep(`The map is busy for ${t.label}; searching the web for it…`);
+                const before = found.length;
+                await runSource({ provider: "searxng", label: t.label, area: t.area }, true);
+                if (found.length === before) toast.error(`${t.label}: nothing could be searched there right now. Try again in a minute.`);
             }
             // A place the map knows nothing for still gets a web search for it.
             if (!found.length && targets.length && !usesJobs && available("searxng")) {
@@ -467,7 +476,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         const auto = prefs.autoFind !== false;
         toast.success(
             `Found ${found.length.toLocaleString()} business${found.length === 1 ? "" : "es"}${where}${cost}` +
-                (auto && found.length > sample.length ? `. Enriching the first ${sample.length}; run the columns for the rest.` : ""),
+                (auto && found.length > sample.length ? ". Enriching the first ones not yet enriched; run the columns for the rest." : ""),
         );
         // Enriched once the table shows the results, so the sample is the rows on top.
         if (auto) setAutoSample(new Set(found));
