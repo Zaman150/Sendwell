@@ -341,7 +341,7 @@ export default function LeadGrid({
                 ) : error ? (
                     <Empty title="Leads did not load" detail={error} onRetry={onRetry} />
                 ) : leads.length === 0 ? (
-                    <Empty title="No leads here yet" detail="Search an area, or loosen the filters above." />
+                    <Empty title="No leads here yet" detail="Follow the steps on the left: what kind of company, where, then Find leads. If you filtered the table, loosen the filters above." />
                 ) : (
                     <div role="table" aria-label="Leads" className="min-w-max text-[12px]">
                         <div role="row" className="sticky top-0 z-20 grid border-b border-slate-200 bg-slate-50" style={{ gridTemplateColumns: template }}>

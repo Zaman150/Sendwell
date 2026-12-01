@@ -96,8 +96,15 @@ export default function SearchPanel({
     return (
         <div className="space-y-3.5">
             {ai}
+            {ai && (
+                <div className="flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400">
+                    <span className="h-px flex-1 bg-slate-200" />
+                    or fill it in yourself
+                    <span className="h-px flex-1 bg-slate-200" />
+                </div>
+            )}
             <div>
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">{hiring ? "Hiring for" : "Type of company"}</div>
+                <StepHeading n={1} title={hiring ? "What job are they hiring for?" : "What kind of company?"} hint={hiring ? undefined : "Pick one or type it"} />
                 <div className="relative">
                     <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
                     <input
@@ -146,12 +153,12 @@ export default function SearchPanel({
             </div>
 
             <div>
-                <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">Location</div>
+                <StepHeading n={2} title="Where?" hint="Optional" />
                 <LocationSearch id="lead-search-location" invalid={nudge === "location"} value={location} onChange={onLocation} near={near} onPick={onPlace} />
                 <Nudge show={nudge === "location"} text={blockedReason} />
                 {!places.length && !area && countries.length > 0 && onCountry && (
                     <div className="mt-2 flex items-center gap-2">
-                        <span className="shrink-0 text-[11.5px] text-slate-500">No place? Search</span>
+                        <span className="shrink-0 text-[11.5px] text-slate-500">Or a whole country</span>
                         <CountryMenu countries={countries} value={country} onChange={onCountry} />
                     </div>
                 )}
@@ -176,7 +183,7 @@ export default function SearchPanel({
                     <div className="mt-2 flex items-center gap-1.5">
                         <span className="relative min-w-0 flex-1 overflow-hidden text-[11.5px]">
                             <span className={cn("block truncate", area ? "font-medium text-sky-700" : "text-slate-500")}>
-                                {area ? describeArea(area) : places.length ? "Or draw an area on the map" : "The visible map, or draw an area"}
+                                {area ? describeArea(area) : "Or draw the exact area on the map"}
                             </span>
                         </span>
                         <ToolButton label="Draw a rectangle" onClick={() => onTool("rect")}>
@@ -201,7 +208,7 @@ export default function SearchPanel({
                 ) : (
                     !places.length &&
                     nudge !== "location" && (
-                        <p className="mt-1.5 text-[11px] text-slate-400">Optional. Add cities, towns or regions to search local businesses, or leave it empty to search companies anywhere.</p>
+                        <p className="mt-1.5 text-[11px] text-slate-400">Add one or more cities or regions, pick a country, or leave both empty to search everywhere.</p>
                     )
                 )}
             </div>
@@ -229,6 +236,17 @@ export default function SearchPanel({
 export type SearchField = "type" | "location" | "source";
 
 // The reason a search cannot run yet, shown under the field it is about.
+// A numbered step, so the panel reads top to bottom as what to do next.
+export function StepHeading({ n, title, hint }: { n: number; title: string; hint?: string }) {
+    return (
+        <div className="mb-1.5 flex items-center gap-1.5">
+            <span className="size-4 shrink-0 rounded-full bg-slate-900 text-white text-[10px] font-semibold inline-flex items-center justify-center tabular-nums">{n}</span>
+            <span className="text-[12.5px] font-medium text-slate-900">{title}</span>
+            {hint && <span className="text-[11px] text-slate-400">{hint}</span>}
+        </div>
+    );
+}
+
 function Nudge({ show, text }: { show: boolean; text: string | null }) {
     return (
         <AnimatePresence initial={false}>

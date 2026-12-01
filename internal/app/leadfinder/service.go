@@ -511,6 +511,7 @@ func (s *Service) Search(ctx context.Context, orgID, userID uuid.UUID, req Searc
 		}
 		keep = append(keep, sanitizeLead(l))
 	}
+	s.placeLeads(ctx, keep)
 	ids, err := s.Repo.UpsertLeads(ctx, orgID, &search.ID, keep)
 	if err != nil {
 		return nil, err
