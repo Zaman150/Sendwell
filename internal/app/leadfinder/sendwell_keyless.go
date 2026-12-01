@@ -2,6 +2,7 @@ package leadfinder
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"html"
@@ -53,7 +54,11 @@ func NewKeylessSearch(off bool) *KeylessSearch {
 		client: &http.Client{Timeout: 25 * time.Second},
 		// DuckDuckGo through Jina Reader last: it works from data-centre networks
 		// that the engines challenge, within Jina's keyless rate limit.
+		// From data-centre networks DuckDuckGo and Mojeek often refuse; Yahoo read
+		// through Jina Reader and Bing answer, with DuckDuckGo through the reader last.
 		engines: []*engine{{name: "duckduckgo", search: duckDuckGo}, {name: "mojeek", search: mojeek},
+			{name: "yahoo-reader", search: yahooViaReader, gap: 3500 * time.Millisecond},
+			{name: "bing", search: bing},
 			{name: "duckduckgo-reader", search: duckDuckGoViaReader, gap: 3500 * time.Millisecond}},
 	}
 }
@@ -269,6 +274,132 @@ func parseReaderResults(body string) []generation.SearchResult {
 		}
 	}
 	return out
+}
+
+var (
+	yahooHref    = regexp.MustCompile(`href="(https?://[^"]+)"`)
+	yahooTitle   = regexp.MustCompile(`(?s)<h3[^>]*>(.*?)</h3>`)
+	yahooSnippet = regexp.MustCompile(`(?s)class="compText[^"]*"[^>]*>(.*?)</div>`)
+	bingHref     = regexp.MustCompile(`(?s)<h2[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>`)
+	bingSnippet  = regexp.MustCompile(`(?s)<p class="b_lineclamp[^"]*"[^>]*>(.*?)</p>`)
+)
+
+// yahooViaReader reads Yahoo's results page through Jina Reader's keyless tier.
+func yahooViaReader(ctx context.Context, c *http.Client, q string) ([]generation.SearchResult, int, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://r.jina.ai/https://search.yahoo.com/search?"+url.Values{"p": {q}}.Encode(), nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	req.Header.Set("Accept", "text/plain")
+	req.Header.Set("X-Return-Format", "html")
+	resp, err := c.Do(req)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return nil, resp.StatusCode, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, resp.StatusCode, errors.New(http.StatusText(resp.StatusCode))
+	}
+	return parseYahoo(string(b)), resp.StatusCode, nil
+}
+
+// parseYahoo reads results out of Yahoo's HTML results page.
+func parseYahoo(body string) []generation.SearchResult {
+	var out []generation.SearchResult
+	seen := map[string]bool{}
+	for _, block := range strings.Split(body, `class="compTitle`)[1:] {
+		m := yahooHref.FindStringSubmatch(block)
+		if m == nil {
+			continue
+		}
+		link := html.UnescapeString(m[1])
+		// A tracked link carries the target after /RU=.
+		if i := strings.Index(link, "/RU="); i >= 0 {
+			rest := link[i+4:]
+			if j := strings.Index(rest, "/R"); j >= 0 {
+				rest = rest[:j]
+			}
+			if u, err := url.QueryUnescape(rest); err == nil {
+				link = u
+			}
+		}
+		if u, err := url.Parse(link); err != nil || strings.Contains(u.Hostname(), "yahoo.") || u.Hostname() == "" {
+			continue
+		}
+		if seen[link] {
+			continue
+		}
+		seen[link] = true
+		title := ""
+		if t := yahooTitle.FindStringSubmatch(block); t != nil {
+			title = plainText(t[1])
+		}
+		snippet := ""
+		if sn := yahooSnippet.FindStringSubmatch(block); sn != nil {
+			snippet = plainText(sn[1])
+		}
+		out = append(out, generation.SearchResult{Title: title, URL: link, Snippet: snippet})
+		if len(out) == 20 {
+			break
+		}
+	}
+	return out
+}
+
+// bing reads Bing's results page. Quotes are dropped: Bing answers a quoted
+// query from a server address with unrelated pages.
+func bing(ctx context.Context, c *http.Client, q string) ([]generation.SearchResult, int, error) {
+	q = strings.ReplaceAll(q, `"`, "")
+	body, status, err := keylessGet(ctx, c, http.MethodGet, "https://www.bing.com/search?"+url.Values{"q": {q}, "setlang": {"en"}}.Encode(), nil)
+	if err != nil {
+		return nil, status, err
+	}
+	return parseBing(body), status, nil
+}
+
+func parseBing(body string) []generation.SearchResult {
+	var out []generation.SearchResult
+	for _, block := range strings.Split(body, `<li class="b_algo"`)[1:] {
+		m := bingHref.FindStringSubmatch(block)
+		if m == nil {
+			continue
+		}
+		link := bingTarget(html.UnescapeString(m[1]))
+		if !strings.HasPrefix(link, "http") {
+			continue
+		}
+		snippet := ""
+		if sn := bingSnippet.FindStringSubmatch(block); sn != nil {
+			snippet = plainText(sn[1])
+		}
+		out = append(out, generation.SearchResult{Title: plainText(m[2]), URL: link, Snippet: snippet})
+		if len(out) == 20 {
+			break
+		}
+	}
+	return out
+}
+
+// bingTarget unwraps Bing's click-tracking link: the target is base64 in u=a1....
+func bingTarget(link string) string {
+	u, err := url.Parse(link)
+	if err != nil || !strings.HasSuffix(u.Hostname(), "bing.com") {
+		return link
+	}
+	v := strings.TrimPrefix(u.Query().Get("u"), "a1")
+	if v == "" {
+		return ""
+	}
+	for _, enc := range []*base64.Encoding{base64.RawURLEncoding, base64.URLEncoding, base64.StdEncoding, base64.RawStdEncoding} {
+		if d, err := enc.DecodeString(v); err == nil {
+			return string(d)
+		}
+	}
+	return ""
 }
 
 // mojeek reads Mojeek's results page.
