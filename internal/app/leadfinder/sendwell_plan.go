@@ -30,6 +30,9 @@ type SearchPlan struct {
 	Country string `json:"country"`
 	// Hiring looks for companies with open jobs for the query instead.
 	Hiring bool `json:"hiring"`
+	// CompanyQuery is the kind of company when Query is a job title (hiring),
+	// for instances without a job-board source.
+	CompanyQuery string `json:"company_query"`
 	// Companies are the company filters to set.
 	Companies models.ICPCompanyFilter `json:"companies"`
 	// DecisionMakers are roles (owner, executive, manager) or title words to find first.
@@ -43,11 +46,12 @@ type SearchPlan struct {
 const planPromptMax = 1000
 
 const planSystem = `You turn a description of the list of B2B leads someone wants into a search for a lead finder. Answer with one JSON object and nothing else, with these keys:
-"query": a short phrase for the kind of business, an industry or words in the name, in the language the businesses' websites use when the description says where (e.g. "vegan bakery", "makelaar"). For a hiring search, the job title they hire for.
+"query": a short phrase for the kind of business, an industry or words in the name, in the language the businesses' websites use when the description says where (e.g. "vegan bakery", "makelaar"). For a hiring search, the job title they hire for. Never empty: when the description names only a technology or a size, use the kind of business that fits (e.g. "webshop" for Shopify stores).
 "category": one id from the category list below when one fits exactly, else "".
 "locations": cities, towns or regions named in the description, each as "Place, Country", at most 5; [] when none is named.
 "country": the ISO 3166-1 alpha-2 code when the description names only a country, else "".
 "hiring": true only when the description asks for companies that are hiring or have open jobs.
+"company_query": the kind of company in the same language rules as "query" (e.g. "SaaS", "software"); for a hiring search this is the company type while "query" is the job title. Never empty.
 "companies": {"employees_min": n, "employees_max": n, "revenue_min": n, "revenue_max": n, "company_types": [...], "founded_min": year, "founded_max": year, "technologies": [...]}, using 0 or [] for anything not asked for. Revenue is US dollars a year. company_types use only: private, public, partnership, self_employed, nonprofit, educational, government. technologies are product names such as Shopify, WooCommerce, Klaviyo.
 "decision_makers": the people to reach, as "owner", "executive" or "manager", or short title words such as "marketing"; [] when none is named.
 "exclude_titles": title words to leave out when the description asks; else [].
@@ -114,10 +118,18 @@ func parsePlan(text string) (*SearchPlan, error) {
 		return nil, err
 	}
 	p.Query = clipText(p.Query, 120)
+	p.CompanyQuery = clipText(p.CompanyQuery, 120)
+	// A search needs words or a category; a plan naming only technologies uses the first.
+	if p.Query == "" && p.Category == "" {
+		p.Query = firstNonEmpty(p.CompanyQuery, firstOf(p.Companies.Technologies), "companies")
+	}
+	if p.CompanyQuery == "" && !p.Hiring {
+		p.CompanyQuery = p.Query
+	}
 	if p.Category != "" && CategoryByID(p.Category) == nil {
 		p.Category = ""
 	}
-	var locs []string
+	locs := []string{}
 	for _, l := range p.Locations {
 		if l = clipText(l, 120); l != "" && len(locs) < 5 && !slices.Contains(locs, l) {
 			locs = append(locs, l)
@@ -154,6 +166,9 @@ func parsePlan(text string) (*SearchPlan, error) {
 			types = append(types, t)
 		}
 	}
+	if types == nil {
+		types = []string{}
+	}
 	c.CompanyTypes = types
 	c.Technologies = cleanWords(c.Technologies, 20, 40, false)
 	c.ExcludeUnknown = false
@@ -175,4 +190,11 @@ func cleanWords(in []string, most, size int, lower bool) []string {
 		}
 	}
 	return out
+}
+
+func firstOf(list []string) string {
+	if len(list) == 0 {
+		return ""
+	}
+	return strings.TrimSpace(list[0])
 }
