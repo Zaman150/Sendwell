@@ -41,6 +41,7 @@ import {
     UserPlusIcon,
     UsersIcon,
     XIcon,
+    MapPinnedIcon,
 } from "lucide-react";
 
 import { useConfirm } from "@/hooks/context/confirm";
@@ -131,6 +132,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import useCrmProvider from "@/hooks/useCrmProvider";
 import { CrmMark } from "@/components/app/crm/crmProviders";
 import CrmImportDialog from "./import/CrmImportDialog";
+import ImportFromLeadFinder from "@/components/app/leads/ImportFromLeadFinder";
 
 type SubFilter = "all" | "subscribed" | "unsubscribed";
 
@@ -171,6 +173,7 @@ export default function ContactsTable({
     const [exportOpen, setExportOpen] = React.useState<boolean>(false);
     const [syncOpen, setSyncOpen] = React.useState<boolean>(false);
     const [fromContactsOpen, setFromContactsOpen] = React.useState<boolean>(false);
+    const [fromFinderOpen, setFromFinderOpen] = React.useState<boolean>(false);
     const [fromSegmentOpen, setFromSegmentOpen] = React.useState<boolean>(false);
     // A filter saved as a segment: the panel's draft becomes the editor's preset.
     const [segmentPreset, setSegmentPreset] = React.useState<{ conditions: SegmentCondition[] } | null>(null);
@@ -824,6 +827,14 @@ export default function ContactsTable({
                         <TopbarAction
                             writes
                             variant="ghost"
+                            icon={<MapPinnedIcon className="w-3 h-3" />}
+                            onClick={() => setFromFinderOpen(true)}
+                        >
+                            From lead finder
+                        </TopbarAction>
+                        <TopbarAction
+                            writes
+                            variant="ghost"
                             icon={<UploadIcon className="w-3 h-3" />}
                             onClick={() => setImportOpen(true)}
                         >
@@ -838,6 +849,14 @@ export default function ContactsTable({
                             onClick={() => setFromContactsOpen(true)}
                         >
                             Add contacts
+                        </TopbarAction>
+                        <TopbarAction
+                            writes
+                            variant="ghost"
+                            icon={<MapPinnedIcon className="w-3 h-3" />}
+                            onClick={() => setFromFinderOpen(true)}
+                        >
+                            From lead finder
                         </TopbarAction>
                         <TopbarAction
                             writes
@@ -901,6 +920,14 @@ export default function ContactsTable({
                         onClick={() => setFromContactsOpen(true)}
                     >
                         From contacts
+                    </TopbarAction>
+                    <TopbarAction
+                        writes
+                        variant="ghost"
+                        icon={<MapPinnedIcon className="w-3 h-3" />}
+                        onClick={() => setFromFinderOpen(true)}
+                    >
+                        From lead finder
                     </TopbarAction>
                     <TopbarAction
                         writes
@@ -1040,6 +1067,7 @@ export default function ContactsTable({
                     initialStep={importStep}
                     onRoute={routeImport}
                 />
+                <ImportFromLeadFinder open={fromFinderOpen} onClose={() => setFromFinderOpen(false)} campaignId={current_campaign?.id} />
                 {isExternal && (
                     <CrmImportDialog
                         open={crmImportOpen}
@@ -1101,6 +1129,14 @@ export default function ContactsTable({
                     }}
                 />
                 <div className="hidden md:contents">
+                    <TopbarAction
+                        writes
+                        variant="ghost"
+                        icon={<MapPinnedIcon className="w-3 h-3" />}
+                        onClick={() => setFromFinderOpen(true)}
+                    >
+                        From lead finder
+                    </TopbarAction>
                     <TopbarAction
                         writes
                         variant="ghost"
@@ -1294,6 +1330,7 @@ export default function ContactsTable({
                 initialStep={importStep}
                 onRoute={routeImport}
             />
+            <ImportFromLeadFinder open={fromFinderOpen} onClose={() => setFromFinderOpen(false)} />
             {isExternal && (
                 <CrmImportDialog
                     open={crmImportOpen}
