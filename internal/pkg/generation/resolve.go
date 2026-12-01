@@ -48,6 +48,9 @@ func presetFor(name string) (providerPreset, bool) {
 		return providerPreset{baseURL: defaultOpenAIBaseURL, needsKey: true}, true
 	case "openrouter":
 		return providerPreset{baseURL: "https://openrouter.ai/api/v1", defaultModel: "meta-llama/llama-3.1-8b-instruct:free", needsKey: true}, true
+	case "gemini", "google":
+		// Google's OpenAI-compatible Gemini endpoint; a key from aistudio.google.com.
+		return providerPreset{baseURL: "https://generativelanguage.googleapis.com/v1beta/openai", defaultModel: "gemini-2.5-flash", needsKey: true}, true
 	case "groq":
 		return providerPreset{baseURL: "https://api.groq.com/openai/v1", defaultModel: "openai/gpt-oss-20b", needsKey: true}, true
 	case "ollama", "local":
@@ -109,7 +112,7 @@ func Resolve(s ProviderSettings) (ProviderConfig, error) {
 		Local:            free,
 		Search:           s.Search,
 		// Sendwell: a local model that reasons first is many times slower on a CPU, so Ollama gets reasoning off.
-		ReasoningOff: name == "ollama",
+		ReasoningOff: name == "ollama" || name == "gemini" || name == "google",
 	}, nil
 }
 

@@ -128,6 +128,15 @@ func WithAnthropicKey(provider, apiKey, anthropicKey string) (string, string) {
 	return "anthropic", anthropicKey
 }
 
+// WithGeminiKey lets GEMINI_API_KEY alone select Gemini, like WithAnthropicKey.
+func WithGeminiKey(provider, apiKey, geminiKey string) (string, string) {
+	p := strings.ToLower(strings.TrimSpace(provider))
+	if strings.TrimSpace(geminiKey) == "" || strings.TrimSpace(apiKey) != "" || (p != "" && p != "gemini" && p != "google") {
+		return provider, apiKey
+	}
+	return "gemini", geminiKey
+}
+
 // FallbackFromEnv wraps primary with the hosted model named by
 // AI_FALLBACK_PROVIDER (with AI_FALLBACK_API_KEY, AI_FALLBACK_BASE_URL and
 // AI_FALLBACK_MODEL), or returns primary when none is configured.
