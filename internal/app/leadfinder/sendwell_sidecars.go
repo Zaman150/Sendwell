@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -224,7 +225,14 @@ func (s *SearXNGSidecar) ID() models.LeadProvider { return models.LeadProviderSe
 
 // skipHosts are directories and social sites, not company websites.
 var skipHosts = []string{"google.", "facebook.com", "instagram.com", "linkedin.com", "twitter.com", "x.com", "youtube.com",
-	"wikipedia.org", "yelp.", "tripadvisor.", "telefoonboek.nl", "detelefoongids.nl", "kvk.nl", "openingstijden.nl", "werkspot.nl", "marktplaats.nl"}
+	"wikipedia.org", "yelp.", "tripadvisor.", "telefoonboek.nl", "detelefoongids.nl", "kvk.nl", "openingstijden.nl", "werkspot.nl", "marktplaats.nl",
+	// Marketplaces, review sites and business directories list companies; they are not one.
+	"amazon.", "bol.com", "ebay.", "etsy.", "aliexpress.", "trustpilot.", "kieskeurig.", "beslist.", "tweakers.", "webwinkelkeur.",
+	"thuiswinkel.", "yellowpages.", "bbb.org", "indeed.", "glassdoor.", "crunchbase.com", "zoominfo.", "dnb.com", "opencorporates.",
+	"bizapedia.", "manta.com", "reddit.com", "quora.com", "medium.com", "tiktok.com", "pinterest.", "funda.nl", "jameda.", "gelbeseiten."}
+
+// listTitle marks a result that is a list of companies rather than a company.
+var listTitle = regexp.MustCompile(`(?i)^(top ?\d+|the \d+ best|\d+ best|best |beste |de beste|overzicht|lijst|list of|directory|vergelijk|compare )`)
 
 func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 	text := queryText(q)
@@ -280,7 +288,7 @@ func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 				skip = true
 			}
 		}
-		if skip || domain == "" {
+		if skip || domain == "" || listTitle.MatchString(strings.TrimSpace(r.Title)) {
 			continue
 		}
 		seen[domain] = true

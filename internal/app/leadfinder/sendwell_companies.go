@@ -325,12 +325,16 @@ func (w *Wikidata) Companies(ctx context.Context, text, country string, c models
 	if c.FoundedMax > 0 {
 		fmt.Fprintf(&filters, "  FILTER(!BOUND(?inc) || YEAR(?inc) <= %d)\n", c.FoundedMax)
 	}
-	query := `SELECT ?item ?itemLabel ?site ?emp ?inc ?cc ?hqLabel ?industryLabel WHERE {
-  SERVICE wikibase:mwapi {
+	// Industries are often named "<word> industry" ("software industry"), so both forms are matched.
+	industry := func(term string) string {
+		return `{ SERVICE wikibase:mwapi {
     bd:serviceParam wikibase:api "EntitySearch" ; wikibase:endpoint "www.wikidata.org" ;
-      mwapi:search ` + sparqlString(text) + ` ; mwapi:language "en" ; mwapi:limit "10" .
+      mwapi:search ` + sparqlString(term) + ` ; mwapi:language "en" ; mwapi:limit "10" .
     ?industry wikibase:apiOutputItem mwapi:item .
-  }
+  } }`
+	}
+	query := `SELECT DISTINCT ?item ?itemLabel ?site ?emp ?inc ?cc ?hqLabel ?industryLabel WHERE {
+  ` + industry(text) + ` UNION ` + industry(text+" industry") + `
   ?item wdt:P452 ?industry ; wdt:P856 ?site .
   FILTER NOT EXISTS { ?item wdt:P576 ?ended }
 ` + filters.String() + `  OPTIONAL { ?item wdt:P17 ?c2 . ?c2 wdt:P297 ?cc }
