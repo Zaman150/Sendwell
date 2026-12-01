@@ -81,11 +81,14 @@ func (s *Service) searchOwners(ctx context.Context, l *models.Lead, tools webToo
 			if strings.Contains(folded(text), key) {
 				out = append(out, ownersFromText(text, r.URL)...)
 			}
+			// A LinkedIn profile that names the business: "Timothy Evans - Evans Motors llc | LinkedIn".
+			out = append(out, peopleFromResults([]generation.SearchResult{r}, l)...)
 			if u, err := url.Parse(r.URL); err == nil && strings.HasSuffix(u.Hostname(), "bbb.org") && strings.Contains(u.Path, "/profile/") && len(profiles) < 1 {
 				profiles = append(profiles, r.URL)
 			}
 		}
 	}
+	out = likelyOwners(dedupeFound(out), l)
 	// The profile page lists "Business Management"; a reader gets past its bot check.
 	if len(out) == 0 && len(profiles) > 0 && tools.crawler != nil && tools.crawler.fallback != nil {
 		rctx, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -111,4 +114,36 @@ func hasDecisionMaker(people []FoundPerson) bool {
 		}
 	}
 	return false
+}
+
+func dedupeFound(in []FoundPerson) []FoundPerson {
+	seen := map[string]bool{}
+	out := in[:0]
+	for _, p := range in {
+		k := strings.ToLower(p.Name)
+		if !seen[k] {
+			seen[k] = true
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// likelyOwners marks someone with no title whose surname is in the business's
+// name (Timothy Evans at Evans Motors) as its likely owner.
+func likelyOwners(people []FoundPerson, l *models.Lead) []FoundPerson {
+	words := map[string]bool{}
+	for _, w := range nameTokens(l.Name) {
+		words[w] = true
+	}
+	for i := range people {
+		p := &people[i]
+		if p.Title != "" || p.Last == "" {
+			continue
+		}
+		if last := nameTokens(p.Last); len(last) > 0 && words[last[len(last)-1]] {
+			p.Title, p.Seniority = "Likely owner", models.LeadSeniorityOwner
+		}
+	}
+	return people
 }

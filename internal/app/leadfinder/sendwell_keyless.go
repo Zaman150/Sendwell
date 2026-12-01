@@ -95,7 +95,12 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 		}
 		if status == http.StatusTooManyRequests || status == http.StatusForbidden || status == http.StatusAccepted || status >= 500 {
 			e.mu.Lock()
-			e.pausedTil = time.Now().Add(10 * time.Minute)
+			pause := 10 * time.Minute
+			if e.gap > 0 {
+				// The reader route is the last one left; a rate limit there passes quickly.
+				pause = 90 * time.Second
+			}
+			e.pausedTil = time.Now().Add(pause)
 			e.mu.Unlock()
 		}
 		if err != nil {
@@ -191,7 +196,7 @@ var (
 	// "## [Title](https://duckduckgo.com/l/?uddg=...)" in Jina Reader's markdown of the results page.
 	readerResult = regexp.MustCompile(`^##\s+\[(.+?)\]\((\S+?)\)\s*$`)
 	readerLink   = regexp.MustCompile(`^\[(.+?)\]\(\S+\)\s*$`)
-	mdNoise      = strings.NewReplacer("**", "", "__", "")
+	mdNoise      = strings.NewReplacer("****", " ", "**", "", "__", "")
 )
 
 // duckDuckGoViaReader reads DuckDuckGo's HTML results through Jina Reader's
@@ -216,7 +221,16 @@ func duckDuckGoViaReader(ctx context.Context, c *http.Client, q string) ([]gener
 	if resp.StatusCode != http.StatusOK {
 		return nil, resp.StatusCode, errors.New(http.StatusText(resp.StatusCode))
 	}
-	lines := strings.Split(string(b), "\n")
+	out := parseReaderResults(string(b))
+	if len(out) == 0 && strings.Contains(string(b), "anomaly") {
+		return nil, http.StatusAccepted, errors.New("duckduckgo asked the reader for a challenge")
+	}
+	return out, resp.StatusCode, nil
+}
+
+// parseReaderResults reads results out of Jina Reader's markdown of a DuckDuckGo page.
+func parseReaderResults(body string) []generation.SearchResult {
+	lines := strings.Split(body, "\n")
 	var out []generation.SearchResult
 	for i, line := range lines {
 		m := readerResult.FindStringSubmatch(strings.TrimSpace(line))
@@ -254,10 +268,7 @@ func duckDuckGoViaReader(ctx context.Context, c *http.Client, q string) ([]gener
 			break
 		}
 	}
-	if len(out) == 0 && strings.Contains(string(b), "anomaly") {
-		return nil, http.StatusAccepted, errors.New("duckduckgo asked the reader for a challenge")
-	}
-	return out, resp.StatusCode, nil
+	return out
 }
 
 // mojeek reads Mojeek's results page.
