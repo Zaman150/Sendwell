@@ -46,6 +46,8 @@ func DefaultUsage() Usage {
 	return Usage{
 		MarkupPercent: &markup,
 		Models: []ModelPrice{
+			{Model: "gemini-2.5-pro", InputPerMTok: 1.25, OutputPerMTok: 10},
+			{Model: "gemini-2.5-flash", InputPerMTok: 0.30, OutputPerMTok: 2.50},
 			{Model: "claude-fable-5-2", InputPerMTok: 8, OutputPerMTok: 40},
 			{Model: "claude-opus-5-5", InputPerMTok: 4, OutputPerMTok: 20},
 			{Model: "claude-opus-5", InputPerMTok: 5, OutputPerMTok: 25},

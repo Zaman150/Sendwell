@@ -300,6 +300,7 @@ func main() {
 	// Provider selection mirrors the backend: AI_PROVIDER preset + AI_* vars.
 	aiNameC, aiKeyC := generation.WithAnthropicKey(cfg.GetStringOptional(ctx, "AI_PROVIDER", "ai_provider", ""),
 		cfg.GetSecretOptional(ctx, "AI_API_KEY", "ai_api_key", ""), cfg.GetSecretOptional(ctx, "ANTHROPIC_API_KEY", "anthropic_api_key", ""))
+	aiNameC, aiKeyC = generation.WithGeminiKey(aiNameC, aiKeyC, cfg.GetSecretOptional(ctx, "GEMINI_API_KEY", "gemini_api_key", ""))
 	if cfgAI, rerr := generation.Resolve(generation.ProviderSettings{
 		Provider:   generation.DefaultProviderName(aiNameC, aiKeyC),
 		APIKey:     aiKeyC,

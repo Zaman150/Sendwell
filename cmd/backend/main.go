@@ -862,6 +862,7 @@ func main() {
 		aiProviderName := strings.ToLower(strings.TrimSpace(cfg.GetStringOptional(ctx, "AI_PROVIDER", "ai_provider", "")))
 		aiKey := cfg.GetSecretOptional(ctx, "AI_API_KEY", "ai_api_key", "")
 		aiProviderName, aiKey = generation.WithAnthropicKey(aiProviderName, aiKey, cfg.GetSecretOptional(ctx, "ANTHROPIC_API_KEY", "anthropic_api_key", ""))
+		aiProviderName, aiKey = generation.WithGeminiKey(aiProviderName, aiKey, cfg.GetSecretOptional(ctx, "GEMINI_API_KEY", "gemini_api_key", ""))
 		// Sendwell: no AI_PROVIDER and no key means a local Ollama.
 		aiProviderName = generation.DefaultProviderName(aiProviderName, aiKey)
 		aiSearch = generation.SearchFromConfig(cfg.Lookup(ctx))
