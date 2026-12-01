@@ -142,7 +142,15 @@ type Lookup func(envKey, awsKey string, secret bool) string
 // WEB_READER_<PROVIDER>_API_KEY.
 func FromConfig(get Lookup) Reader {
 	var backends []Backend
-	for _, p := range splitList(get("WEB_READER", "web_reader/providers", false)) {
+	raw := strings.TrimSpace(get("WEB_READER", "web_reader/providers", false))
+	switch strings.ToLower(raw) {
+	case "":
+		// Sendwell: unset reads blocked pages through Jina Reader's keyless tier.
+		raw = providerJina
+	case "off", "none", "false":
+		raw = ""
+	}
+	for _, p := range splitList(raw) {
 		up := strings.ToUpper(p)
 		backends = append(backends, Backend{
 			Provider: p,

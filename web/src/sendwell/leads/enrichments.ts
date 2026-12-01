@@ -167,12 +167,16 @@ export function cellState(id: EnrichmentId, l: Lead): CellState {
         const s = primaryEmail(l)?.status;
         return s ? "done" : "empty";
     }
+    // People and addresses are searched for even when the site could not be read or there is none.
+    const offSite = id === "people" || id === "email";
     switch (l.enrichment_status) {
         case "none":
             return "empty";
         case "failed":
+            if (offSite) break;
             return "failed";
         case "no_website":
+            if (offSite) break;
             return id === "site" ? "none" : "blocked";
     }
     switch (id) {
