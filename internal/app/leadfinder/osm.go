@@ -28,6 +28,8 @@ var DefaultOverpassURLs = []string{
 	"https://overpass-api.de/api/interpreter",
 	"https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 	"https://overpass.private.coffee/api/interpreter",
+	"https://overpass.kumi.systems/api/interpreter",
+	"https://z.overpass-api.de/api/interpreter",
 }
 
 // errOverpassBusy means a mirror is overloaded; the next one is worth trying.
@@ -116,6 +118,15 @@ func (p *osmProvider) Search(ctx context.Context, q Query) (*Page, error) {
 		return nil, err
 	}
 	elements, err := p.hedged(ctx, ql)
+	if errors.Is(err, errOverpassBusy) && ctx.Err() == nil {
+		// Every mirror was busy at once; a moment later one usually has room.
+		select {
+		case <-ctx.Done():
+			return nil, err
+		case <-time.After(3 * time.Second):
+		}
+		elements, err = p.hedged(ctx, ql)
+	}
 	if err != nil {
 		return nil, err
 	}
