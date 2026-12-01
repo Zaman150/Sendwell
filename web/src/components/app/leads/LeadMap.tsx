@@ -109,6 +109,9 @@ export default function LeadMap(props: Props) {
     latest.current = props;
     const [ready, setReady] = useState(0);
     const [hover, setHover] = useState<{ point: LeadPoint; x: number; y: number } | null>(null);
+    // The map's style could not be fetched: say so instead of showing a blank canvas.
+    const [failed, setFailed] = useState(false);
+    const styled = useRef(false);
     const byId = useRef(new Map<string, LeadPoint>());
     byId.current = new Map(props.points.map((p) => [p.id, p]));
 
@@ -225,7 +228,14 @@ export default function LeadMap(props: Props) {
             });
             setReady((n) => n + 1);
         };
-        map.on("style.load", install);
+        map.on("style.load", () => {
+            styled.current = true;
+            setFailed(false);
+            install();
+        });
+        map.on("error", () => {
+            if (!styled.current) setFailed(true);
+        });
         return () => {
             map.remove();
             mapRef.current = null;
@@ -239,8 +249,15 @@ export default function LeadMap(props: Props) {
             firstStyle.current = false;
             return;
         }
+        styled.current = false;
         mapRef.current?.setStyle(props.styleUrl);
     }, [props.styleUrl, props.themed]);
+
+    const retry = () => {
+        styled.current = false;
+        setFailed(false);
+        mapRef.current?.setStyle(latest.current.styleUrl, { diff: false });
+    };
 
     useEffect(() => {
         const map = mapRef.current;
@@ -485,8 +502,29 @@ export default function LeadMap(props: Props) {
             {/* MapLibre makes its container position: relative, so size it explicitly. */}
             <div ref={container} className="h-full w-full" />
             {hover && <HoverCard point={hover.point} x={hover.x} y={hover.y} />}
+            {failed && (
+                <div className="absolute inset-x-0 top-3 z-20 flex justify-center px-14">
+                    <div role="alert" className="flex max-w-[460px] items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 shadow-sm">
+                        <p className="text-[12px] leading-snug text-amber-900">
+                            <span className="font-medium">The map could not load.</span> Its tiles come from {hostOf(props.styleUrl)}; check your connection or ad blocker. Searching and the
+                            table still work.
+                        </p>
+                        <button type="button" onClick={retry} className="h-7 shrink-0 rounded-md border border-amber-300 bg-white px-2.5 text-[12px] font-medium text-amber-900 hover:bg-amber-100">
+                            Try again
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
+}
+
+function hostOf(url: string) {
+    try {
+        return new URL(url).host;
+    } catch {
+        return "the map server";
+    }
 }
 
 function HoverCard({ point, x, y }: { point: LeadPoint; x: number; y: number }) {

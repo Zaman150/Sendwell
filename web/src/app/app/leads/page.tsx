@@ -39,7 +39,7 @@ import CompanyFilters from "@/sendwell/leads/CompanyFilters";
 import AISearchBox, { type LeadSearchPlan } from "@/sendwell/leads/AISearchBox";
 import { useICP, useICPMutations } from "@/sendwell/leadgen/api";
 import SavedSearches from "@/components/app/leads/SavedSearches";
-import SearchPanel, { SearchAction, type SearchField } from "@/components/app/leads/SearchPanel";
+import SearchPanel, { SearchAction, StepHeading, type SearchField } from "@/components/app/leads/SearchPanel";
 import { geocodeLocation } from "@/lib/api/client/app/leads/leads";
 import { areaKm2, boundsOf, inPolygon } from "@/components/app/leads/geo";
 import { useConfirm } from "@/hooks/context/confirm";
@@ -379,7 +379,16 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         let charged = 0;
         let lastId: string | null = null;
         let firstError = "";
-        const sourceName = (p: LeadProvider) => config.providers.find((x) => x.id === p)?.name ?? "the next source";
+        const friendly: Partial<Record<LeadProvider, string>> = {
+            directory: "the company database",
+            osm: "OpenStreetMap",
+            wikidata: "Wikidata",
+            gleif: "the company registers",
+            searxng: "the web",
+            jobs: "job boards",
+        };
+        const sourceName = (p: LeadProvider) => friendly[p] ?? config.providers.find((x) => x.id === p)?.name ?? "the next source";
+        const unreachable: string[] = [];
         // One source, paged until it finds something or has nothing left; a failure moves on to the next.
         const runSource = async (target: (typeof runs)[number], untilFound: boolean) => {
             let searchId: string | null = null;
@@ -409,6 +418,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     // One source of several failing is not worth a toast when another answers.
                     if (!untilFound && (runs.length === 1 || target.label)) toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
                     else firstError ||= buildError(e as AppError);
+                    if (untilFound) unreachable.push(sourceName(target.provider));
                     return;
                 }
                 if (fromHere === 0) setStep(`Nothing yet in ${sourceName(target.provider)}; looking further…`);
@@ -447,7 +457,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         const cost = charged > 0 ? ` · ${fmtUsdCost(charged)}` : "";
         const where = targets.length > 1 ? ` in ${targets.length} places` : "";
         if (!found.length) {
-            toast(`Nothing found${where}`);
+            toast(unreachable.length ? `Nothing found${where}. Could not reach ${unreachable.join(", ")}; try again in a minute.` : `Nothing found${where}. Try a broader type of company or another place.`);
             return;
         }
         // Like Clay: the first rows are enriched as a sample; the rest wait for a Run.
@@ -694,6 +704,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             ai={<AISearchBox onApply={applyPlan} ready={icp.data?.ai_ready !== false} />}
                             targets={
                                 <>
+                                    <StepHeading n={3} title="Narrow it down" hint="Optional" />
                                     <CompanyFilters />
                                     <TargetPanel autoFind={prefs.autoFind !== false} onAutoFind={(on) => patchPrefs({ autoFind: on })} />
                                 </>
@@ -1073,14 +1084,30 @@ function Legend({ colorBy, layer, count, truncated }: { colorBy: ColorBy; layer:
 }
 
 function EmptyHint() {
+    const steps = [
+        ["Say what you want", "Describe your leads in a sentence, or pick a kind of company on the left."],
+        ["Say where", "A city, a whole country, an area you draw, or nowhere to search everywhere. Then press Find leads."],
+        ["Get the details", "The first 10 are enriched for you: website, phone, people and checked emails. Press Run on a column for the rest."],
+        ["Use them", "Select rows to add them to contacts or a campaign, or export them."],
+    ];
     return (
         <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center p-6">
-            <div className="max-w-[340px] rounded-xl border border-slate-200 bg-white/95 px-5 py-4 text-center shadow-[0_16px_40px_-20px_rgba(15,23,42,0.4)] backdrop-blur">
-                <MapPinnedIcon className="mx-auto size-6 text-sky-600" />
-                <p className="mt-2 text-[13px] font-semibold text-slate-900">Find businesses on the map</p>
-                <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                    Pick a category, go to a city, then search the view or draw the exact area. Find people and emails reads each business&apos;s own website for who runs it and how to reach them.
-                </p>
+            <div className="max-w-[380px] rounded-xl border border-slate-200 bg-white/95 px-5 py-4 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.4)] backdrop-blur">
+                <div className="flex items-center gap-2">
+                    <MapPinnedIcon className="size-5 text-sky-600" />
+                    <p className="text-[13px] font-semibold text-slate-900">How the lead finder works</p>
+                </div>
+                <ol className="mt-3 space-y-2.5">
+                    {steps.map(([title, detail], i) => (
+                        <li key={title} className="flex gap-2.5">
+                            <span className="mt-px size-5 shrink-0 rounded-full bg-sky-50 text-sky-700 text-[11px] font-semibold inline-flex items-center justify-center tabular-nums">{i + 1}</span>
+                            <span>
+                                <span className="block text-[12.5px] font-medium text-slate-900">{title}</span>
+                                <span className="block text-[12px] leading-snug text-slate-500">{detail}</span>
+                            </span>
+                        </li>
+                    ))}
+                </ol>
             </div>
         </div>
     );

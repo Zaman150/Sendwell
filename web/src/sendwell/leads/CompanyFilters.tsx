@@ -87,11 +87,16 @@ export default function CompanyFilters() {
     const { save } = useICPMutations();
     const profile = icp.data?.profile;
     const [c, setC] = useState<ICPCompanyFilter>({});
-    const [open, setOpen] = useState(true);
+    // Closed until a filter is set, so the search form stays short.
+    const [open, setOpen] = useState(false);
     const [tech, setTech] = useState("");
     useEffect(() => {
         if (profile) setC(profile.companies ?? {});
     }, [profile]);
+    const hasFilters = companyFilterCount(profile?.companies ?? {}) > 0;
+    useEffect(() => {
+        if (hasFilters) setOpen(true);
+    }, [hasFilters]);
 
     const persist = async (next: ICPCompanyFilter) => {
         setC(next);
@@ -179,7 +184,8 @@ export default function CompanyFilters() {
                                             value={c.founded_min ?? 0}
                                             min={0}
                                             max={2100}
-                                            placeholder="From"
+                                            placeholder="Any year"
+                                            blankZero
                                             disabled={!profile}
                                             onChange={(n) => setC((x) => ({ ...x, founded_min: n }))}
                                             onCommit={(n) => (n === 0 || (n >= 1600 && n <= 2100)) && patch({ founded_min: n })}
@@ -191,7 +197,8 @@ export default function CompanyFilters() {
                                             value={c.founded_max ?? 0}
                                             min={0}
                                             max={2100}
-                                            placeholder="To"
+                                            placeholder="Any year"
+                                            blankZero
                                             disabled={!profile}
                                             onChange={(n) => setC((x) => ({ ...x, founded_max: n }))}
                                             onCommit={(n) => (n === 0 || (n >= 1600 && n <= 2100)) && patch({ founded_max: n })}

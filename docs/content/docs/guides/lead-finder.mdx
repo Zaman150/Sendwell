@@ -47,7 +47,7 @@ With a LinkedIn [social account](/guides/social/) connected, or a GraphKit works
 
 ## Search without a location
 
-Location is optional. Leave it empty to search companies anywhere, or pick one country under **No place? Search**: the finder then looks for companies by what you typed (an industry, a kind of business or a word in the name) instead of on a map.
+Location is optional. Leave it empty to search companies anywhere, or pick one under **Or a whole country**: the finder then looks for companies by what you typed (an industry, a kind of business or a word in the name) instead of on a map.
 
 The search runs as a waterfall. It asks each free source in turn and keeps paging through it until leads turn up, then stops once it has found about 25 leads or every source is exhausted:
 
@@ -57,7 +57,7 @@ The search runs as a waterfall. It asks each free source in turn and keeps pagin
 4. The public register of legal entities (GLEIF).
 5. A web search for company websites, through the instance's SearXNG when it runs one and DuckDuckGo or Mojeek otherwise.
 
-Company filters (size and founding year) narrow the database and Wikidata. A company whose size or founding year is not recorded is kept, and the **ICP** column decides once its website is read. Leads from Wikidata, the registers and the web have no map position, so they show in the table and not on the map. A search with a place that finds nothing on the map also searches the web for that place.
+Company filters (size and founding year) narrow the database and Wikidata. A company whose size or founding year is not recorded is kept, and the **ICP** column decides once its website is read. Leads from Wikidata, the registers and the web have no map position of their own, so the finder places them at their town when it knows one; those it cannot place show in the table only. A search with a place that finds nothing on the map also searches the web for that place.
 
 **Only companies that are hiring**, when your instance runs the job search, finds companies with open jobs for what you type instead, in your places or anywhere.
 
@@ -161,7 +161,7 @@ Some mail servers accept any address (catch-all) and some hosted providers answe
 
 ## Company filters
 
-Like the company filters of B2B databases, **Company filters** under the search narrow leads by employees, annual revenue, company type (privately held, public, partnership, self-employed, nonprofit, educational, government), founding year and technologies used. They are saved to your ideal customer profile (**Settings > Ideal customer**). Map sources do not list size or revenue, so the finder learns them when it reads each website: from the Dutch Chamber of Commerce when the instance has a KvK key, from Wikidata by the company's website, and from the site itself. Revenue nobody publishes is a wide estimate from the head count, marked as an estimate.
+Like the company filters of B2B databases, **Company filters** under step 3 of the search (**Narrow it down**, closed until you set one) narrow leads by employees, annual revenue, company type (privately held, public, partnership, self-employed, nonprofit, educational, government), founding year and technologies used. They are saved to your ideal customer profile (**Settings > Ideal customer**). Map sources do not list size or revenue, so the finder learns them when it reads each website: from the Dutch Chamber of Commerce when the instance has a KvK key, from Wikidata by the company's website, and from the site itself. Revenue nobody publishes is a wide estimate from the head count, marked as an estimate.
 
 Each company is then a **Match** or **Outside** (with the reason, such as "5 employees"). A company your search found matches unless a fact found about it rules it out; when a fact a filter uses could not be found it still matches, and hovering it says which, since most small businesses publish no size or revenue. Companies outside get no people search, so you do not pay to find people you will not write to, and are hidden until you turn off **Hide companies outside your ICP** in **Filters**. Turn on **Only companies proven to match** to count a company with a fact not found as outside. Changing a filter checks every company already read again. **Never these titles** under the decision makers leaves people with those words in their title out.
 

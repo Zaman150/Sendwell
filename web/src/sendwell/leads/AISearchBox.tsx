@@ -59,7 +59,7 @@ export default function AISearchBox({ onApply, ready = true }: { onApply: (plan:
     if (!ready) {
         return (
             <p className="rounded-lg border border-dashed border-slate-200 px-2.5 py-2 text-[11.5px] text-slate-500">
-                Describing your leads needs an AI provider on this instance (AI_PROVIDER). Fill the search in below.
+                Describing your leads in a sentence needs AI, which is not set up here yet. Use the steps below instead.
             </p>
         );
     }

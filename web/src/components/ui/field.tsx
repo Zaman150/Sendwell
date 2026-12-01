@@ -184,8 +184,11 @@ export function NumberInput({
     suffix,
     align = "left",
     className,
+    blankZero,
 }: {
     value: number;
+    // Shows 0 as an empty field with its placeholder, for "0 means any" values.
+    blankZero?: boolean;
     onChange: (value: number) => void;
     // Optional "commit point" distinct from the live onChange: fires on blur,
     // on Enter, and on each stepper click — but NOT on every keystroke. Use it
@@ -230,7 +233,7 @@ export function NumberInput({
                 id={id}
                 type="number"
                 inputMode="numeric"
-                value={Number.isFinite(value) ? value : ""}
+                value={Number.isFinite(value) && !(blankZero && value === 0) ? value : ""}
                 disabled={disabled}
                 placeholder={placeholder}
                 onChange={(e) => {
