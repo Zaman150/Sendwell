@@ -25,6 +25,7 @@ export default function AddToContactsDialog({
     selection,
     count,
     suggestedSegment,
+    initialCampaignIds,
 }: {
     open: boolean;
     onClose: () => void;
@@ -32,12 +33,14 @@ export default function AddToContactsDialog({
     count: number;
     // Offered as the name of a new segment, usually the search's own name.
     suggestedSegment?: string;
+    // Campaigns picked already, e.g. the campaign the import was opened from.
+    initialCampaignIds?: string[];
 }) {
     const add = useAddLeadsToContacts();
     const [who, setWho] = useState<LeadContactsWho>("business");
     const [segmentIds, setSegmentIds] = useState<string[]>([]);
     const [categoryIds, setCategoryIds] = useState<string[]>([]);
-    const [campaignIds, setCampaignIds] = useState<string[]>([]);
+    const [campaignIds, setCampaignIds] = useState<string[]>(initialCampaignIds ?? []);
     const [skipActive, setSkipActive] = useState(true);
     const [verifiedOnly, setVerifiedOnly] = useState(false);
     const [includeGuessed, setIncludeGuessed] = useState(false);
