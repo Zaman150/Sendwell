@@ -319,6 +319,9 @@ func (s *Service) sidecar(id models.LeadProvider) Provider {
 		if s.Config.SearXNGURL != "" {
 			return NewSearXNGSidecar(s.Config.SearXNGURL)
 		}
+		if s.Keyless != nil {
+			return KeylessWebSource{K: s.Keyless}
+		}
 	case models.LeadProviderDirectory:
 		if s.directoryReady() {
 			return DirectorySource{Dir: s.Directory}
@@ -348,10 +351,10 @@ func init() {
 		Fields: []string{"name", "address", "category", "website", "phone", "rating", "reviews"},
 	}
 	providerMeta[models.LeadProviderSearXNG] = ProviderInfo{
-		Name: "Web search (SearXNG)",
-		Description: "Company websites from a SearXNG container you run. Free. Results have no map position, " +
-			"so they are placed at the centre of the area you searched.",
-		PageSize: 20, MaxPages: 5,
+		Name: "Web search",
+		Description: "Company websites from a SearXNG container you run, or DuckDuckGo and Mojeek without one. Free. " +
+			"Results have no map position, so they are placed at the centre of the area you searched.",
+		PageSize: 20, MaxPages: 8,
 		Fields: []string{"name", "website", "description"},
 	}
 }

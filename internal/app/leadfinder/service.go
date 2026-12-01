@@ -185,7 +185,7 @@ var providerMeta = map[models.LeadProvider]ProviderInfo{
 	models.LeadProviderOSM: {
 		Name:        "OpenStreetMap",
 		Description: "Free and open map data. Strong on names, places and websites; phone and email coverage varies by region.",
-		PageSize:    osmMaxResults, MaxPages: 1,
+		PageSize:    osmMaxResults, MaxPages: 120,
 		Fields: []string{"name", "address", "category", "website", "phone", "email", "hours", "socials"},
 	},
 	models.LeadProviderGooglePlaces: {
@@ -554,7 +554,11 @@ func (s *Service) newSearch(orgID, userID uuid.UUID, req SearchRequest) (*models
 		}
 	}
 	// A source that needs no place searches the whole world, or one country.
-	if locationFree(req.Provider) && req.Area.Kind == "" && req.Area.Bounds == (models.LeadBounds{}) {
+	noArea := req.Area.Kind == "" && req.Area.Bounds == (models.LeadBounds{})
+	if noArea && req.Provider == models.LeadProviderOSM && country == "" {
+		return nil, errx.NewWithIdentifier(errx.BadRequest, "lead_search_area", "Pick a country or a place to search OpenStreetMap")
+	}
+	if noArea && (locationFree(req.Provider) || req.Provider == models.LeadProviderOSM) {
 		req.Area = WorldArea
 	}
 	area, err := NormalizeArea(req.Area)

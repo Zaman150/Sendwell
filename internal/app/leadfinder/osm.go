@@ -105,6 +105,9 @@ type overpassElement struct {
 }
 
 func (p *osmProvider) Search(ctx context.Context, q Query) (*Page, error) {
+	if countryMode(q) {
+		return p.searchCountry(ctx, q)
+	}
 	if AreaKM2(q.Area.Bounds) > osmMaxAreaKM2 {
 		return nil, ErrAreaTooLarge
 	}
