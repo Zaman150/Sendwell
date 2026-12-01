@@ -41,12 +41,8 @@ func NewGeocoder(endpoint, userAgent string) *Geocoder {
 	return &Geocoder{endpoint: endpoint, userAgent: userAgent}
 }
 
-// Search returns up to limit places matching q, nearest bias first when given.
-func (g *Geocoder) Search(ctx context.Context, q string, near *models.LatLng, limit int, lang string) ([]GeocodeResult, error) {
-	q = strings.TrimSpace(q)
-	if q == "" {
-		return []GeocodeResult{}, nil
-	}
+// photon asks the Photon endpoint; Search wraps it with a cache and fallbacks.
+func (g *Geocoder) photon(ctx context.Context, q string, near *models.LatLng, limit int, lang string) ([]GeocodeResult, error) {
 	v := url.Values{"q": {q}, "limit": {strconv.Itoa(limit)}}
 	if near != nil {
 		v.Set("lat", strconv.FormatFloat(near.Lat, 'f', 5, 64))
