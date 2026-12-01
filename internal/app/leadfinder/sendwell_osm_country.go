@@ -45,15 +45,27 @@ func (p *osmProvider) regions(ctx context.Context, cc string) ([]osmRegion, erro
 	}
 	osmRegionCache.mu.Unlock()
 
-	ql := fmt.Sprintf(`[out:json][timeout:60];
+	// Cheap first: provinces carry their ISO 3166-2 code ("NL-NH"), so no area
+	// operation is needed; countries whose regions lack it use the boundary query.
+	light := fmt.Sprintf(`[out:json][timeout:25];
+rel["ISO3166-1"=%q]["admin_level"="2"];
+out ids tags;
+rel["ISO3166-2"~"^%s-"]["admin_level"="4"]["boundary"="administrative"];
+out ids tags;`, cc, cc)
+	els, err := p.hedged(ctx, light)
+	if err != nil {
+		return nil, err
+	}
+	if len(els) <= 1 {
+		heavy := fmt.Sprintf(`[out:json][timeout:60];
 rel["ISO3166-1"=%q]["admin_level"="2"];
 out ids tags;
 map_to_area->.c;
 rel(area.c)["admin_level"="4"]["boundary"="administrative"];
 out ids tags;`, cc)
-	els, err := p.hedged(ctx, ql)
-	if err != nil {
-		return nil, err
+		if els, err = p.hedged(ctx, heavy); err != nil {
+			return nil, err
+		}
 	}
 	var country *osmRegion
 	var out []osmRegion

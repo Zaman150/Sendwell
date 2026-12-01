@@ -51,7 +51,7 @@ func (k KeylessWebSource) Search(ctx context.Context, q Query) (*Page, error) {
 			continue
 		}
 		domain := registrable(u.Hostname())
-		skip := domain == "" || seen[domain]
+		skip := domain == "" || seen[domain] || listTitle.MatchString(strings.TrimSpace(r.Title))
 		for _, h := range skipHosts {
 			if strings.Contains(u.Hostname(), h) {
 				skip = true
