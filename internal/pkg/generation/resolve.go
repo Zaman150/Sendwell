@@ -50,7 +50,7 @@ func presetFor(name string) (providerPreset, bool) {
 		return providerPreset{baseURL: "https://openrouter.ai/api/v1", defaultModel: "meta-llama/llama-3.1-8b-instruct:free", needsKey: true}, true
 	case "gemini", "google":
 		// Google's OpenAI-compatible Gemini endpoint; a key from aistudio.google.com.
-		return providerPreset{baseURL: "https://generativelanguage.googleapis.com/v1beta/openai", defaultModel: "gemini-2.5-flash", needsKey: true}, true
+		return providerPreset{baseURL: "https://generativelanguage.googleapis.com/v1beta/openai", defaultModel: "gemini-3.8-flash", needsKey: true}, true
 	case "groq":
 		return providerPreset{baseURL: "https://api.groq.com/openai/v1", defaultModel: "openai/gpt-oss-20b", needsKey: true}, true
 	case "ollama", "local":
