@@ -252,11 +252,25 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		applyPhoneCheck(l)
 		// Company facts from the registers, datasets and search results need no website.
 		s.applyFirmographics(lctx, l, &CrawlResult{}, nil)
+		// Who runs it may still be on pages about the business (LinkedIn, directories).
+		var named []FoundPerson
 		if len(tools.searches) > 0 {
-			s.searchCompany(lctx, l, false, search, nil)
+			s.searchCompany(lctx, l, run.People, search, &named)
+			if run.People && !hasDecisionMaker(named) {
+				named = append(named, s.searchOwners(lctx, l, tools, search)...)
+			}
 		}
 		s.finishEmails(lctx, run, l, socialEmails)
-		return outcomeNoWebsite, 0, 0, save()
+		people := 0
+		if run.People && len(named) > 0 {
+			n, err := s.enrichPeople(lctx, run, l, named)
+			if err != nil {
+				log.Warn().Err(err).Str("lead", l.ID.String()).Msg("leadfinder: could not save a lead's people")
+			}
+			people = n
+			s.emailFromPeople(lctx, run, l)
+		}
+		return outcomeNoWebsite, people, 0, save()
 	}
 	key := "lead_enrich:" + run.ID.String() + ":" + l.ID.String()
 	var charged models.Micro
@@ -334,17 +348,22 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	s.finishEmails(lctx, run, l, append(res.Emails, socialEmails...))
 	people := 0
 	// What the site left out, search results about the company may say.
-	if len(tools.searches) > 0 && res.Site.Reachable {
+	// An unreadable site still has a domain: search for its people and work out their addresses.
+	if len(tools.searches) > 0 {
 		s.searchCompany(lctx, l, run.People && len(res.People) < s.peopleLimit(lctx, run.OrganizationID), search, &res.People)
+	}
+	if run.People && len(tools.searches) > 0 && !hasDecisionMaker(res.People) {
+		res.People = append(res.People, s.searchOwners(lctx, l, tools, search)...)
 	}
 	// A company the profile's company filters rule out costs no people search.
 	outside := l.Site.Firmographics != nil && l.Site.Firmographics.ICPMatch == models.LeadICPOutside
-	if run.People && res.Site.Reachable && !outside {
+	if run.People && !outside && (res.Site.Reachable || len(res.People) > 0) {
 		n, err := s.enrichPeople(lctx, run, l, res.People)
 		if err != nil {
 			log.Warn().Err(err).Str("lead", l.ID.String()).Msg("leadfinder: could not save a lead's people")
 		}
 		people = n
+		s.emailFromPeople(lctx, run, l)
 	}
 	return outcome, people, charged, save()
 }

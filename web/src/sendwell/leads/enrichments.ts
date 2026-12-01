@@ -167,12 +167,17 @@ export function cellState(id: EnrichmentId, l: Lead): CellState {
         const s = primaryEmail(l)?.status;
         return s ? "done" : "empty";
     }
+    // People and addresses are searched for even when the site could not be read or there is none.
+    // So are company facts (registers, Wikidata, search results) and social profiles.
+    const offSite = ["people", "email", "icp", "size", "revenue", "ctype", "founded", "social"].includes(id);
     switch (l.enrichment_status) {
         case "none":
             return "empty";
         case "failed":
+            if (offSite) break;
             return "failed";
         case "no_website":
+            if (offSite) break;
             return id === "site" ? "none" : "blocked";
     }
     switch (id) {

@@ -269,6 +269,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const runs = useLeadEnrichments();
     const runList = useMemo(() => runs.data ?? [], [runs.data]);
     const list = useLeadsList(filter, sort, runList.some(runActive));
+    // Leads a search just found, waiting for the table so its top rows are the ones enriched.
+    const [autoSample, setAutoSample] = useState<Set<string> | null>(null);
     const points = useLeadPoints(filter);
     const facets = useLeadFacets(searchId ? { search_id: searchId } : {});
     const leads = useMemo(() => list.data?.pages.flatMap((p) => p.data) ?? [], [list.data]);
@@ -467,14 +469,23 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             `Found ${found.length.toLocaleString()} business${found.length === 1 ? "" : "es"}${where}${cost}` +
                 (auto && found.length > sample.length ? `. Enriching the first ${sample.length}; run the columns for the rest.` : ""),
         );
-        if (auto) {
-            try {
-                await enrich.mutateAsync({ lead_ids: sample, people: true, verify: true, web_search: prefs.webSearch !== false });
-            } catch (e) {
-                toast.error(buildError(e as AppError));
-            }
-        }
+        // Enriched once the table shows the results, so the sample is the rows on top.
+        if (auto) setAutoSample(new Set(found));
     };
+
+    useEffect(() => {
+        if (!autoSample || list.isFetching || !list.data) return;
+        const rows = list.data.pages.flatMap((p) => p.data).filter((l) => autoSample.has(l.id));
+        // The table has not caught up with the search yet; its refetch brings the rows.
+        if (!rows.length) return;
+        const ids = rows
+            .filter((l) => l.enrichment_status === "none")
+            .slice(0, AUTO_ENRICH_ROWS)
+            .map((l) => l.id);
+        setAutoSample(null);
+        if (!ids.length) return;
+        enrich.mutateAsync({ lead_ids: ids, people: true, verify: true, web_search: prefs.webSearch !== false }).catch((e) => toast.error(buildError(e as AppError)));
+    }, [autoSample, list.isFetching, list.data, enrich, prefs.webSearch]);
 
     const loadMore = async () => {
         if (!currentSearch) return;

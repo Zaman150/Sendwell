@@ -119,8 +119,17 @@ func TestFromConfigReadsTheOrderedList(t *testing.T) {
 	if r == nil || r.Name() != "crawl4ai,jina" {
 		t.Fatalf("reader = %v", r)
 	}
-	if FromConfig(func(string, string, bool) string { return "" }) != nil {
-		t.Fatal("a reader was built with nothing configured")
+	if r := FromConfig(func(string, string, bool) string { return "" }); r == nil || r.Name() != "jina" {
+		t.Fatalf("unset should default to keyless Jina, got %v", r)
+	}
+	off := func(k, _ string, _ bool) string {
+		if k == "WEB_READER" {
+			return "off"
+		}
+		return ""
+	}
+	if FromConfig(off) != nil {
+		t.Fatal("a reader was built with WEB_READER=off")
 	}
 	if New([]Backend{{Provider: "crawl4ai"}, {Provider: "custom", URL: "http://x/no-placeholder"}}) != nil {
 		t.Fatal("a reader was built without the URL it needs")

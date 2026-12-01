@@ -363,6 +363,10 @@ func (c *Crawler) fetch(ctx context.Context, target string, rules *robotsRules, 
 		if errors.Is(err, safehttp.ErrBlockedAddress) {
 			return nil, errors.New("the website points at a private address")
 		}
+		// A site that drops or stalls a direct visit (bot protection, odd TLS) may still be read through the reader.
+		if c.fallback != nil && ctx.Err() == nil {
+			return c.read(ctx, target, http.StatusServiceUnavailable)
+		}
 		return nil, errors.New("the website did not answer")
 	}
 	defer resp.Body.Close()
@@ -372,6 +376,9 @@ func (c *Crawler) fetch(ctx context.Context, target string, rules *robotsRules, 
 				return c.read(ctx, target, resp.StatusCode)
 			}
 			return nil, &blockedError{status: resp.StatusCode}
+		}
+		if resp.StatusCode >= 500 && c.fallback != nil {
+			return c.read(ctx, target, resp.StatusCode)
 		}
 		return nil, errors.New("the website answered " + strconv.Itoa(resp.StatusCode))
 	}

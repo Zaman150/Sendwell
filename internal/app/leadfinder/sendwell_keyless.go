@@ -30,6 +30,8 @@ const keylessUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 
 type engine struct {
 	name   string
 	search func(ctx context.Context, c *http.Client, q string) ([]generation.SearchResult, int, error)
+	// gap paces calls to the engine; zero is 1.5 s.
+	gap time.Duration
 
 	mu        sync.Mutex
 	next      time.Time
@@ -48,8 +50,11 @@ func NewKeylessSearch(off bool) *KeylessSearch {
 		return nil
 	}
 	return &KeylessSearch{
-		client:  &http.Client{Timeout: 12 * time.Second},
-		engines: []*engine{{name: "duckduckgo", search: duckDuckGo}, {name: "mojeek", search: mojeek}},
+		client: &http.Client{Timeout: 25 * time.Second},
+		// DuckDuckGo through Jina Reader last: it works from data-centre networks
+		// that the engines challenge, within Jina's keyless rate limit.
+		engines: []*engine{{name: "duckduckgo", search: duckDuckGo}, {name: "mojeek", search: mojeek},
+			{name: "duckduckgo-reader", search: duckDuckGoViaReader, gap: 3500 * time.Millisecond}},
 	}
 }
 
@@ -70,7 +75,11 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 		if now := time.Now(); at.Before(now) {
 			at = now
 		}
-		e.next = at.Add(1500 * time.Millisecond)
+		gap := e.gap
+		if gap == 0 {
+			gap = 1500 * time.Millisecond
+		}
+		e.next = at.Add(gap)
 		e.mu.Unlock()
 		select {
 		case <-ctx.Done():
@@ -86,7 +95,12 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 		}
 		if status == http.StatusTooManyRequests || status == http.StatusForbidden || status == http.StatusAccepted || status >= 500 {
 			e.mu.Lock()
-			e.pausedTil = time.Now().Add(10 * time.Minute)
+			pause := 10 * time.Minute
+			if e.gap > 0 {
+				// The reader route is the last one left; a rate limit there passes quickly.
+				pause = 90 * time.Second
+			}
+			e.pausedTil = time.Now().Add(pause)
 			e.mu.Unlock()
 		}
 		if err != nil {
@@ -176,6 +190,85 @@ func duckDuckGo(ctx context.Context, c *http.Client, q string) ([]generation.Sea
 		}
 	}
 	return out, status, nil
+}
+
+var (
+	// "## [Title](https://duckduckgo.com/l/?uddg=...)" in Jina Reader's markdown of the results page.
+	readerResult = regexp.MustCompile(`^##\s+\[(.+?)\]\((\S+?)\)\s*$`)
+	readerLink   = regexp.MustCompile(`^\[(.+?)\]\(\S+\)\s*$`)
+	mdNoise      = strings.NewReplacer("****", " ", "**", "", "__", "")
+)
+
+// duckDuckGoViaReader reads DuckDuckGo's HTML results through Jina Reader's
+// keyless tier, for hosts whose own address DuckDuckGo challenges.
+func duckDuckGoViaReader(ctx context.Context, c *http.Client, q string) ([]generation.SearchResult, int, error) {
+	target := "https://html.duckduckgo.com/html/?" + url.Values{"q": {q}, "kl": {"wt-wt"}}.Encode()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://r.jina.ai/"+target, nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	req.Header.Set("Accept", "text/plain")
+	req.Header.Set("X-Return-Format", "markdown")
+	resp, err := c.Do(req)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		return nil, resp.StatusCode, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, resp.StatusCode, errors.New(http.StatusText(resp.StatusCode))
+	}
+	out := parseReaderResults(string(b))
+	if len(out) == 0 && strings.Contains(string(b), "anomaly") {
+		return nil, http.StatusAccepted, errors.New("duckduckgo asked the reader for a challenge")
+	}
+	return out, resp.StatusCode, nil
+}
+
+// parseReaderResults reads results out of Jina Reader's markdown of a DuckDuckGo page.
+func parseReaderResults(body string) []generation.SearchResult {
+	lines := strings.Split(body, "\n")
+	var out []generation.SearchResult
+	for i, line := range lines {
+		m := readerResult.FindStringSubmatch(strings.TrimSpace(line))
+		if m == nil {
+			continue
+		}
+		link := m[2]
+		if u, err := url.Parse(link); err == nil && strings.HasSuffix(u.Host, "duckduckgo.com") {
+			if t := u.Query().Get("uddg"); t != "" {
+				link = t
+			} else {
+				continue
+			}
+		}
+		if !strings.HasPrefix(link, "http") {
+			continue
+		}
+		// The snippet is the next plain link line; the one starting with an image is the shown address.
+		snippet := ""
+		for _, next := range lines[i+1 : min(len(lines), i+8)] {
+			next = strings.TrimSpace(next)
+			if strings.HasPrefix(next, "## ") {
+				break
+			}
+			if strings.HasPrefix(next, "[![") || !strings.HasPrefix(next, "[") {
+				continue
+			}
+			if sm := readerLink.FindStringSubmatch(next); sm != nil {
+				snippet = sm[1]
+				break
+			}
+		}
+		out = append(out, generation.SearchResult{Title: mdNoise.Replace(m[1]), URL: link, Snippet: mdNoise.Replace(snippet)})
+		if len(out) == 20 {
+			break
+		}
+	}
+	return out
 }
 
 // mojeek reads Mojeek's results page.
