@@ -110,6 +110,10 @@ const DEFAULT_PREFS: Prefs = {
 const OSM_MAX_KM2 = 2500;
 // How many leads a search enriches by itself; the rest are run from the table.
 const AUTO_ENRICH_ROWS = 10;
+// A search without a place goes through every source until this many leads are found.
+const WATERFALL_TARGET = 25;
+// Pages asked of one source before the waterfall moves on (OpenStreetMap pages by state or region).
+const WATERFALL_PAGES = 60;
 
 // A chosen location as a search area: its outline, or about 9 km around a point.
 function placeArea(r: GeocodeResult): LeadArea {
@@ -282,12 +286,14 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const remove = useDeleteLeads();
 
     const lookingFor = query.trim() || config.categories.find((c) => c.id === category)?.label || "businesses";
-    const searchingLabel = search.isPending ? `Searching for ${lookingFor.toLowerCase()}…` : null;
+    // The source the waterfall is on, shown while it runs.
+    const [step, setStep] = useState<string | null>(null);
+    const searchingLabel = search.isPending || step ? (step ?? `Searching for ${lookingFor.toLowerCase()}…`) : null;
     const mapProvider: LeadProvider = config.default_provider;
-    // Without a place: the imported company database, else Wikidata and the company registers.
-    const placelessProviders: LeadProvider[] = available("directory")
-        ? ["directory"]
-        : (["wikidata", "gleif"] as LeadProvider[]).filter(available).concat(available("wikidata") || available("gleif") ? [] : (["searxng"] as LeadProvider[]).filter(available));
+    // Without a place, a waterfall: the company database, the map country by country, Wikidata, the registers, then the web.
+    const placelessProviders: LeadProvider[] = (["directory", "osm", "wikidata", "gleif", "searxng"] as LeadProvider[]).filter(
+        (p) => available(p) && (p !== "osm" || !!country),
+    );
     const shownArea = area ?? searched;
     const mapOn = prefs.mode !== "list";
     // A drawn area wins; then the chosen locations; then, with the map open, what it shows.
@@ -336,7 +342,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     }, [nudge, blocked?.field]);
 
     const runSearch = async () => {
-        if (search.isPending) return;
+        if (search.isPending || step) return;
         if (blocked) {
             setNudge(blocked.field);
             setSideOpen(true);
@@ -373,26 +379,59 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         let charged = 0;
         let lastId: string | null = null;
         let firstError = "";
-        for (const target of runs) {
-            try {
-                const res = await search.mutateAsync({
-                    provider: target.provider,
-                    query: query.trim(),
-                    category,
-                    location_label: target.label,
-                    area: target.area,
-                    country: target.country || undefined,
-                    language: navigator.language.slice(0, 2),
-                });
-                lastId = res.search.id;
-                charged += res.charged_usd;
-                found.push(...res.leads.map((l) => l.id));
-                if (runs.length === 1 && target.area) setSearched(res.search.area);
-            } catch (e) {
-                // One source of several failing is not worth a toast when another answered.
-                if (runs.length === 1 || target.label) toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
-                else firstError ||= buildError(e as AppError);
+        const sourceName = (p: LeadProvider) => config.providers.find((x) => x.id === p)?.name ?? "the next source";
+        // One source, paged until it finds something or has nothing left; a failure moves on to the next.
+        const runSource = async (target: (typeof runs)[number], untilFound: boolean) => {
+            let searchId: string | null = null;
+            let fromHere = 0;
+            for (let page = 0; page < WATERFALL_PAGES; page++) {
+                try {
+                    const res = await search.mutateAsync(
+                        searchId
+                            ? { search_id: searchId, language: navigator.language.slice(0, 2) }
+                            : {
+                                  provider: target.provider,
+                                  query: query.trim(),
+                                  category,
+                                  location_label: target.label,
+                                  area: target.area,
+                                  country: target.country || undefined,
+                                  language: navigator.language.slice(0, 2),
+                              },
+                    );
+                    searchId = lastId = res.search.id;
+                    charged += res.charged_usd;
+                    found.push(...res.leads.map((l) => l.id));
+                    fromHere += res.leads.length;
+                    if (runs.length === 1 && target.area) setSearched(res.search.area);
+                    if (!untilFound || !res.search.has_more || found.length >= WATERFALL_TARGET) return;
+                } catch (e) {
+                    // One source of several failing is not worth a toast when another answers.
+                    if (!untilFound && (runs.length === 1 || target.label)) toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
+                    else firstError ||= buildError(e as AppError);
+                    return;
+                }
+                if (fromHere === 0) setStep(`Nothing yet in ${sourceName(target.provider)}; looking further…`);
             }
+        };
+        const waterfall = !targets.length && !usesJobs;
+        try {
+            for (const target of runs) {
+                if (waterfall) {
+                    if (found.length >= WATERFALL_TARGET) break;
+                    setStep(`Searching ${sourceName(target.provider)}…`);
+                }
+                await runSource(target, waterfall);
+            }
+            // A place the map knows nothing for still gets a web search for it.
+            if (!found.length && targets.length && !usesJobs && available("searxng")) {
+                for (const t of targets) {
+                    setStep(`Nothing on the map; searching the web for ${t.label || lookingFor.toLowerCase()}…`);
+                    await runSource({ provider: "searxng", label: t.label, area: t.area }, true);
+                }
+            }
+        } finally {
+            setStep(null);
         }
         if (!lastId) {
             if (firstError) toast.error(firstError);
@@ -644,7 +683,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                                 setTool(t);
                                 setSideOpen(false);
                             }}
-                            searching={search.isPending}
+                            searching={search.isPending || !!step}
                             onSearch={runSearch}
                             blockedReason={blockedReason}
                             places={places}
@@ -680,7 +719,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             </div>
             <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2.5 pb-2">
                 <SearchAction
-                    searching={search.isPending}
+                    searching={search.isPending || !!step}
                     onSearch={runSearch}
                     blockedReason={nudge ? null : blockedReason}
                     area={!!area}

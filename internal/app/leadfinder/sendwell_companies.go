@@ -310,27 +310,20 @@ func (w *Wikidata) Companies(ctx context.Context, text, country string, c models
 	if country != "" {
 		fmt.Fprintf(&filters, "  ?item wdt:P17 ?cty . ?cty wdt:P297 %s .\n", sparqlString(strings.ToUpper(country)))
 	}
-	if c.EmployeesMin > 0 || c.EmployeesMax > 0 {
-		filters.WriteString("  ?item wdt:P1128 ?emp .\n")
-		if c.EmployeesMin > 0 {
-			fmt.Fprintf(&filters, "  FILTER(?emp >= %d)\n", c.EmployeesMin)
-		}
-		if c.EmployeesMax > 0 {
-			fmt.Fprintf(&filters, "  FILTER(?emp <= %d)\n", c.EmployeesMax)
-		}
-	} else {
-		filters.WriteString("  OPTIONAL { ?item wdt:P1128 ?emp }\n")
+	// An unrecorded size or founding year keeps the company; the ICP check decides once it is read.
+	filters.WriteString("  OPTIONAL { ?item wdt:P1128 ?emp }\n")
+	if c.EmployeesMin > 0 {
+		fmt.Fprintf(&filters, "  FILTER(!BOUND(?emp) || ?emp >= %d)\n", c.EmployeesMin)
 	}
-	if c.FoundedMin > 0 || c.FoundedMax > 0 {
-		filters.WriteString("  ?item wdt:P571 ?inc .\n")
-		if c.FoundedMin > 0 {
-			fmt.Fprintf(&filters, "  FILTER(YEAR(?inc) >= %d)\n", c.FoundedMin)
-		}
-		if c.FoundedMax > 0 {
-			fmt.Fprintf(&filters, "  FILTER(YEAR(?inc) <= %d)\n", c.FoundedMax)
-		}
-	} else {
-		filters.WriteString("  OPTIONAL { ?item wdt:P571 ?inc }\n")
+	if c.EmployeesMax > 0 {
+		fmt.Fprintf(&filters, "  FILTER(!BOUND(?emp) || ?emp <= %d)\n", c.EmployeesMax)
+	}
+	filters.WriteString("  OPTIONAL { ?item wdt:P571 ?inc }\n")
+	if c.FoundedMin > 0 {
+		fmt.Fprintf(&filters, "  FILTER(!BOUND(?inc) || YEAR(?inc) >= %d)\n", c.FoundedMin)
+	}
+	if c.FoundedMax > 0 {
+		fmt.Fprintf(&filters, "  FILTER(!BOUND(?inc) || YEAR(?inc) <= %d)\n", c.FoundedMax)
 	}
 	query := `SELECT ?item ?itemLabel ?site ?emp ?inc ?cc ?hqLabel ?industryLabel WHERE {
   SERVICE wikibase:mwapi {

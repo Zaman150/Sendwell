@@ -47,7 +47,17 @@ With a LinkedIn [social account](/guides/social/) connected, or a GraphKit works
 
 ## Search without a location
 
-Location is optional. Leave it empty to search companies anywhere, or pick one country under **No place? Search**: the finder then looks for companies by what you typed (an industry, a kind of business or a word in the name) instead of on a map, and applies your company filters (size and founding year) to the search itself. It searches the company database your instance has loaded (an open dataset of millions of companies with their websites, industries, sizes and founding years), or, when none is loaded, Wikidata and the public register of legal entities. These companies have no map position, so they show in the table and not on the map.
+Location is optional. Leave it empty to search companies anywhere, or pick one country under **No place? Search**: the finder then looks for companies by what you typed (an industry, a kind of business or a word in the name) instead of on a map.
+
+The search runs as a waterfall. It asks each free source in turn and keeps paging through it until leads turn up, then stops once it has found about 25 leads or every source is exhausted:
+
+1. The company database your instance has loaded, when there is one (an open dataset of millions of companies with their websites, industries, sizes and founding years).
+2. OpenStreetMap, country by country: with a country picked, it searches each state, province or region of it in turn. This is the strongest source for local businesses such as dentists, salons or restaurants, and these leads keep their map position.
+3. Wikidata, strongest on larger companies.
+4. The public register of legal entities (GLEIF).
+5. A web search for company websites, through the instance's SearXNG when it runs one and DuckDuckGo or Mojeek otherwise.
+
+Company filters (size and founding year) narrow the database and Wikidata. A company whose size or founding year is not recorded is kept, and the **ICP** column decides once its website is read. Leads from Wikidata, the registers and the web have no map position, so they show in the table and not on the map. A search with a place that finds nothing on the map also searches the web for that place.
 
 **Only companies that are hiring**, when your instance runs the job search, finds companies with open jobs for what you type instead, in your places or anywhere.
 
