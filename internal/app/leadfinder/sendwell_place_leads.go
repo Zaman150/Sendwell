@@ -72,15 +72,7 @@ func (s *Service) placeLeads(ctx context.Context, leads []models.Lead) {
 			sem <- struct{}{}
 			defer func() { <-sem }()
 			parts := strings.Split(k, "|")
-			q := strings.Join(nonEmpty(parts[0], parts[1], CountryName(strings.ToUpper(parts[2])), parts[2]), ", ")
-			res, err := s.geocoder.Search(ctx, q, nil, 1, "en")
-			if err != nil {
-				return
-			}
-			var p models.LatLng
-			if len(res) > 0 {
-				p = res[0].Center
-			}
+			p, _ := s.geocoder.CityCenter(ctx, parts[0], parts[1], parts[2])
 			placeCache.Store(k, p)
 			mu.Lock()
 			for _, i := range todo[k] {

@@ -1,0 +1,258 @@
+package leadfinder
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/warmbly/warmbly/internal/models"
+)
+
+// Sendwell: Photon's public instance rate-limits busy servers. A typed place
+// falls back to OpenStreetMap's Nominatim and then Open-Meteo's geocoder, all
+// free and keyless, and answers are cached so a repeat costs nothing.
+
+const (
+	nominatimURL = "https://nominatim.openstreetmap.org/search"
+	openMeteoURL = "https://geocoding-api.open-meteo.com/v1/search"
+	geocodeTTL   = 6 * time.Hour
+)
+
+type geoCacheEntry struct {
+	res []GeocodeResult
+	at  time.Time
+}
+
+var (
+	geoCache   sync.Map // key -> geoCacheEntry
+	geoCacheN  int
+	geoCacheMu sync.Mutex
+	// Nominatim's policy is at most one request a second.
+	nominatimMu   sync.Mutex
+	nominatimNext time.Time
+)
+
+func geoCacheGet(key string) ([]GeocodeResult, bool) {
+	v, ok := geoCache.Load(key)
+	if !ok {
+		return nil, false
+	}
+	e := v.(geoCacheEntry)
+	if time.Since(e.at) > geocodeTTL {
+		geoCache.Delete(key)
+		return nil, false
+	}
+	return e.res, true
+}
+
+func geoCachePut(key string, res []GeocodeResult) {
+	geoCacheMu.Lock()
+	defer geoCacheMu.Unlock()
+	if geoCacheN > 5000 {
+		geoCache.Range(func(k, _ any) bool { geoCache.Delete(k); return true })
+		geoCacheN = 0
+	}
+	geoCacheN++
+	geoCache.Store(key, geoCacheEntry{res: res, at: time.Now()})
+}
+
+// Search returns up to limit places matching q, nearest bias first when given.
+func (g *Geocoder) Search(ctx context.Context, q string, near *models.LatLng, limit int, lang string) ([]GeocodeResult, error) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return []GeocodeResult{}, nil
+	}
+	key := strings.ToLower(q) + "|" + strconv.Itoa(limit) + "|" + lang
+	if near != nil {
+		key += fmt.Sprintf("|%.1f,%.1f", near.Lat, near.Lng)
+	}
+	if res, ok := geoCacheGet(key); ok {
+		return res, nil
+	}
+	res, err := g.photon(ctx, q, near, limit, lang)
+	if err != nil || len(res) == 0 {
+		if alt, aerr := nominatim(ctx, g.userAgent, q, limit, lang); aerr == nil && len(alt) > 0 {
+			res, err = alt, nil
+		} else if alt, aerr := openMeteo(ctx, q, "", limit, lang); aerr == nil && len(alt) > 0 {
+			res, err = alt, nil
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	geoCachePut(key, res)
+	return res, nil
+}
+
+// CityCenter finds a town for placing a lead: Open-Meteo first, which is made
+// for city lookups, so Photon's limit stays for what people type.
+func (g *Geocoder) CityCenter(ctx context.Context, city, region, countryCode string) (models.LatLng, bool) {
+	key := "city|" + strings.ToLower(city+"|"+region+"|"+countryCode)
+	if res, ok := geoCacheGet(key); ok {
+		if len(res) == 0 {
+			return models.LatLng{}, false
+		}
+		return res[0].Center, true
+	}
+	res, err := openMeteo(ctx, city, countryCode, 1, "en")
+	if err != nil || len(res) == 0 {
+		q := strings.Join(nonEmpty(city, region, CountryName(strings.ToUpper(countryCode)), countryCode), ", ")
+		res, err = g.Search(ctx, q, nil, 1, "en")
+	}
+	if err != nil {
+		return models.LatLng{}, false
+	}
+	if len(res) > 1 {
+		res = res[:1]
+	}
+	geoCachePut(key, res)
+	if len(res) == 0 {
+		return models.LatLng{}, false
+	}
+	return res[0].Center, true
+}
+
+func nominatim(ctx context.Context, ua, q string, limit int, lang string) ([]GeocodeResult, error) {
+	nominatimMu.Lock()
+	wait := time.Until(nominatimNext)
+	nominatimNext = time.Now().Add(max(wait, 0) + 1100*time.Millisecond)
+	nominatimMu.Unlock()
+	if wait > 0 {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+	}
+	v := url.Values{"q": {q}, "format": {"jsonv2"}, "limit": {strconv.Itoa(max(limit, 1))}, "addressdetails": {"1"}}
+	if lang != "" {
+		v.Set("accept-language", lang)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, nominatimURL+"?"+v.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", ua)
+	resp, err := providerHTTP.Do(req)
+	if err != nil {
+		return nil, errors.New("the location search did not answer; try again")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, statusErr(resp.StatusCode)
+	}
+	var body []struct {
+		Lat, Lon    string
+		Name        string   `json:"name"`
+		Type        string   `json:"type"`
+		AddressType string   `json:"addresstype"`
+		BoundingBox []string `json:"boundingbox"`
+		Address     struct {
+			City, Town, Village, State, Country string
+		} `json:"address"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&body); err != nil {
+		return nil, errors.New("the location search sent an answer that could not be read")
+	}
+	var out []GeocodeResult
+	for _, b := range body {
+		lat, e1 := strconv.ParseFloat(b.Lat, 64)
+		lng, e2 := strconv.ParseFloat(b.Lon, 64)
+		if e1 != nil || e2 != nil || b.Name == "" {
+			continue
+		}
+		r := GeocodeResult{Label: b.Name, Kind: firstNonEmpty(b.AddressType, b.Type), Center: models.LatLng{Lat: lat, Lng: lng}}
+		var parts []string
+		for _, p := range []string{firstNonEmpty(b.Address.City, b.Address.Town, b.Address.Village), b.Address.State, b.Address.Country} {
+			if p != "" && p != b.Name {
+				parts = append(parts, p)
+			}
+		}
+		r.Detail = strings.Join(parts, ", ")
+		if len(b.BoundingBox) == 4 {
+			var bb [4]float64
+			ok := true
+			for i, x := range b.BoundingBox {
+				f, err := strconv.ParseFloat(x, 64)
+				if err != nil {
+					ok = false
+					break
+				}
+				bb[i] = f
+			}
+			if ok {
+				r.Bounds = &models.LeadBounds{South: bb[0], North: bb[1], West: bb[2], East: bb[3]}
+			}
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+func openMeteo(ctx context.Context, name, countryCode string, limit int, lang string) ([]GeocodeResult, error) {
+	// Open-Meteo matches a place name, not "City, Region, Country".
+	name = strings.TrimSpace(strings.Split(name, ",")[0])
+	if name == "" {
+		return nil, nil
+	}
+	v := url.Values{"name": {name}, "count": {strconv.Itoa(max(limit, 10))}, "language": {firstNonEmpty(lang, "en")}, "format": {"json"}}
+	if countryCode != "" {
+		v.Set("countryCode", strings.ToUpper(countryCode))
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, openMeteoURL+"?"+v.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := providerHTTP.Do(req)
+	if err != nil {
+		return nil, errors.New("the location search did not answer; try again")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, statusErr(resp.StatusCode)
+	}
+	var body struct {
+		Results []struct {
+			Name        string  `json:"name"`
+			Latitude    float64 `json:"latitude"`
+			Longitude   float64 `json:"longitude"`
+			FeatureCode string  `json:"feature_code"`
+			Admin1      string  `json:"admin1"`
+			Country     string  `json:"country"`
+			CountryCode string  `json:"country_code"`
+		} `json:"results"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&body); err != nil {
+		return nil, errors.New("the location search sent an answer that could not be read")
+	}
+	var out []GeocodeResult
+	for _, r := range body.Results {
+		if countryCode != "" && !strings.EqualFold(r.CountryCode, countryCode) {
+			continue
+		}
+		var parts []string
+		for _, p := range []string{r.Admin1, r.Country} {
+			if p != "" && p != r.Name {
+				parts = append(parts, p)
+			}
+		}
+		kind := "city"
+		if strings.HasPrefix(r.FeatureCode, "ADM") {
+			kind = "region"
+		}
+		out = append(out, GeocodeResult{Label: r.Name, Detail: strings.Join(parts, ", "), Kind: kind,
+			Center: models.LatLng{Lat: r.Latitude, Lng: r.Longitude}})
+		if len(out) >= max(limit, 1) {
+			break
+		}
+	}
+	return out, nil
+}
