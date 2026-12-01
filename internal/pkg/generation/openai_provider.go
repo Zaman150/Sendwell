@@ -44,6 +44,8 @@ type openAIProvider struct {
 	// unless reasoning is explicitly switched off, and name the parameter to
 	// set in the 400. Without it the whole agent loop is unusable on them.
 	reasoningEffortNone atomic.Bool
+	// reasoningRejected: the backend refused reasoning_effort, so it is never sent again.
+	reasoningRejected atomic.Bool
 }
 
 // maxParamAdaptations bounds the compatibility retries in one call. It is the
@@ -209,7 +211,30 @@ type oaiError struct {
 	Message string `json:"message"`
 	Type    string `json:"type"`
 	Param   string `json:"param"`
-	Code    string `json:"code"`
+	// Code is a string on OpenAI and a number on Gemini.
+	Code json.RawMessage `json:"code"`
+	// Status is Gemini's name for the error kind ("INVALID_ARGUMENT").
+	Status string `json:"status"`
+}
+
+// decodeOAI reads a chat-completions answer. Gemini sends errors as a
+// one-element array, which is unwrapped; an unreadable answer is quoted.
+func decodeOAI(raw []byte) (oaiResponse, error) {
+	var parsed oaiResponse
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) > 0 && trimmed[0] == '[' {
+		var list []oaiResponse
+		if err := json.Unmarshal(trimmed, &list); err == nil {
+			if len(list) > 0 {
+				parsed = list[0]
+			}
+			return parsed, nil
+		}
+	}
+	if err := json.Unmarshal(trimmed, &parsed); err != nil {
+		return parsed, fmt.Errorf("openai: decode response: %w: %.200s", err, trimmed)
+	}
+	return parsed, nil
 }
 
 // toolDefsToWire converts the provider-agnostic tool defs to OpenAI tools.
@@ -267,7 +292,7 @@ func (p *openAIProvider) complete(ctx context.Context, model string, maxTokens i
 		if !p.omitTemperature.Load() {
 			reqBody.Temperature = temperature
 		}
-		if p.reasoningEffortNone.Load() {
+		if p.reasoningEffortNone.Load() && !p.reasoningRejected.Load() {
 			reqBody.ReasoningEffort = "none"
 		}
 		if len(tools) > 0 {
@@ -294,9 +319,9 @@ func (p *openAIProvider) complete(ctx context.Context, model string, maxTokens i
 		if err != nil {
 			return nil, err
 		}
-		var parsed oaiResponse
-		if err := json.Unmarshal(raw, &parsed); err != nil {
-			return nil, fmt.Errorf("openai: decode response: %w", err)
+		parsed, err := decodeOAI(raw)
+		if err != nil {
+			return nil, err
 		}
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 			if resp.StatusCode == http.StatusBadRequest && attempt < maxParamAdaptations && p.adaptParams(parsed.Error) {
@@ -333,7 +358,7 @@ func (p *openAIProvider) completeStream(ctx context.Context, model string, maxTo
 		if !p.omitTemperature.Load() {
 			reqBody.Temperature = temperature
 		}
-		if p.reasoningEffortNone.Load() {
+		if p.reasoningEffortNone.Load() && !p.reasoningRejected.Load() {
 			reqBody.ReasoningEffort = "none"
 		}
 		if len(tools) > 0 {
@@ -365,7 +390,7 @@ func (p *openAIProvider) completeStream(ctx context.Context, model string, maxTo
 				return nil, rerr
 			}
 			var parsed oaiResponse
-			_ = json.Unmarshal(raw, &parsed)
+			parsed, _ = decodeOAI(raw)
 			if resp.StatusCode == http.StatusBadRequest && attempt < maxParamAdaptations && p.adaptParams(parsed.Error) {
 				continue
 			}
@@ -382,9 +407,9 @@ func (p *openAIProvider) completeStream(ctx context.Context, model string, maxTo
 			if rerr != nil {
 				return nil, rerr
 			}
-			var parsed oaiResponse
-			if err := json.Unmarshal(raw, &parsed); err != nil {
-				return nil, fmt.Errorf("openai: decode response: %w", err)
+			parsed, err := decodeOAI(raw)
+			if err != nil {
+				return nil, err
 			}
 			if len(parsed.Choices) == 0 {
 				return nil, errors.New("openai: empty completion")
@@ -493,7 +518,14 @@ func (p *openAIProvider) adaptParams(e *oaiError) bool {
 		}
 		p.omitTemperature.Store(true)
 		return true
-	case e.Param == "reasoning_effort":
+	case e.Param == "reasoning_effort" || strings.Contains(e.Message, "reasoning_effort") || strings.Contains(strings.ToLower(e.Message), "thinking"):
+		// Sent and refused: stop sending it. Not sent and asked for: send it.
+		msg := strings.ToLower(e.Message)
+		asksForNone := strings.Contains(msg, "to 'none'") || strings.Contains(msg, `to "none"`)
+		if p.reasoningEffortNone.Load() && !p.reasoningRejected.Load() && !asksForNone {
+			p.reasoningRejected.Store(true)
+			return true
+		}
 		if p.reasoningEffortNone.Load() {
 			return false
 		}
