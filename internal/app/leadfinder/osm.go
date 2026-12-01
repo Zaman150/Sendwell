@@ -111,6 +111,10 @@ func (p *osmProvider) Search(ctx context.Context, q Query) (*Page, error) {
 		return p.searchCountry(ctx, q)
 	}
 	if AreaKM2(q.Area.Bounds) > osmMaxAreaKM2 {
+		// A named state or region is searched by its boundary instead.
+		if strings.TrimSpace(q.Location) != "" {
+			return p.searchNamedRegion(ctx, q)
+		}
 		return nil, ErrAreaTooLarge
 	}
 	ql, err := overpassQuery(q)

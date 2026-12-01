@@ -13,6 +13,8 @@ import type { ICPCompanyFilter } from "../leadgen/api";
 export interface LeadSearchPlan {
     query: string;
     category: string;
+    // The kind of company when query is a job title (a hiring search).
+    company_query?: string;
     locations: string[];
     country: string;
     hiring: boolean;

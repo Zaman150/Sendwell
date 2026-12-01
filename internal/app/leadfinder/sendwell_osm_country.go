@@ -138,3 +138,46 @@ func (p *osmProvider) searchCountry(ctx context.Context, q Query) (*Page, error)
 	}
 	return &Page{Leads: out, NextCursor: next}, nil
 }
+
+// searchNamedRegion searches inside a named state, province or region that is
+// too large for a bounding-box query, by its administrative boundary.
+func (p *osmProvider) searchNamedRegion(ctx context.Context, q Query) (*Page, error) {
+	name := strings.TrimSpace(strings.Split(q.Location, ",")[0])
+	if name == "" {
+		return nil, ErrAreaTooLarge
+	}
+	selectors := genericOSM
+	if q.Category != nil {
+		selectors = q.Category.OSM
+	}
+	words := ""
+	if t := strings.TrimSpace(q.Text); t != "" && q.Category == nil {
+		words = `["name"~"` + overpassString(regexEscape(t)) + `",i]`
+	}
+	if q.Category == nil && words == "" {
+		return nil, errors.New("pick a category or type what to look for")
+	}
+	b := q.Area.Bounds
+	n := overpassString(name)
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "[out:json][timeout:50][bbox:%.6f,%.6f,%.6f,%.6f];\n", b.South, b.West, b.North, b.East)
+	fmt.Fprintf(&sb, "(rel[\"name\"=\"%s\"][\"boundary\"=\"administrative\"];rel[\"name:en\"=\"%s\"][\"boundary\"=\"administrative\"];);\nmap_to_area->.r;\n(\n", n, n)
+	for _, sel := range selectors {
+		fmt.Fprintf(&sb, "  nwr%s[\"name\"]%s(area.r);\n", sel, words)
+	}
+	fmt.Fprintf(&sb, ");\nout center tags %d;\n", osmMaxResults)
+	elements, err := p.hedged(ctx, sb.String())
+	if err != nil {
+		return nil, err
+	}
+	out := make([]models.Lead, 0, len(elements))
+	for _, el := range elements {
+		if l, ok := osmLead(el, q.Category); ok {
+			if l.Region == "" {
+				l.Region = name
+			}
+			out = append(out, l)
+		}
+	}
+	return &Page{Leads: out}, nil
+}

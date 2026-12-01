@@ -307,7 +307,9 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             ? [{ label: location.trim(), area: { kind: "bbox", bounds: view.bounds } }]
             : [];
     const usesJobs = hiring && canHire;
-    const oversized = !usesJobs && mapProvider === "osm" ? searchAreas.find((a) => areaKm2(a.area.bounds) > OSM_MAX_KM2) : undefined;
+    // A named place (a state or province) is searched by its boundary; only a drawn area or the map view can be too large.
+    const oversized =
+        !usesJobs && mapProvider === "osm" && !places.length ? searchAreas.find((a) => areaKm2(a.area.bounds) > OSM_MAX_KM2) : undefined;
     // A typed place nobody picked from the list is looked up when the search runs.
     const typedPlace = !searchAreas.length && location.trim().length >= 2;
     const placeless = !searchAreas.length && !typedPlace;
@@ -522,15 +524,16 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     // A described list fills the form: type, places or country, hiring, and the
     // profile's company filters and decision makers. Nothing is searched yet.
     const applyPlan = async (plan: LeadSearchPlan) => {
-        setQuery(plan.query);
-        setCategory(plan.category);
-        setHiring(plan.hiring && canHire);
+        // Without a job-board source, a hiring plan searches for the kind of company instead.
+        setQuery((plan.hiring && !canHire ? plan.company_query || plan.query : plan.query) ?? "");
+        setCategory(plan.category ?? "");
+        setHiring(!!plan.hiring && canHire);
         setArea(null);
         setSearched(null);
         setLocation("");
         setPlaces([]);
-        setCountry(plan.country);
-        for (const name of plan.locations) {
+        setCountry(plan.country ?? "");
+        for (const name of plan.locations ?? []) {
             try {
                 const [hit] = await geocodeLocation(name, view?.center);
                 if (hit) onPlace(hit);
@@ -542,9 +545,9 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         if (profile) {
             await saveICP.mutateAsync({
                 ...profile,
-                companies: { ...plan.companies, exclude_unknown: profile.companies?.exclude_unknown },
-                decision_makers: plan.decision_makers.length ? plan.decision_makers : (profile.decision_makers ?? []),
-                exclude_titles: plan.exclude_titles.length ? plan.exclude_titles : (profile.exclude_titles ?? []),
+                companies: { ...(plan.companies ?? {}), exclude_unknown: profile.companies?.exclude_unknown },
+                decision_makers: plan.decision_makers?.length ? plan.decision_makers : (profile.decision_makers ?? []),
+                exclude_titles: plan.exclude_titles?.length ? plan.exclude_titles : (profile.exclude_titles ?? []),
             });
         }
     };
