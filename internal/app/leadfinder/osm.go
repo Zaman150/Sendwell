@@ -131,6 +131,18 @@ func (p *osmProvider) Search(ctx context.Context, q Query) (*Page, error) {
 		}
 		elements, err = p.hedged(ctx, ql)
 	}
+	if errors.Is(err, errOverpassBusy) {
+		// Overpass is down or full: Nominatim lists the same OpenStreetMap businesses, fewer at a time.
+		what := strings.TrimSpace(q.Text)
+		if q.Category != nil {
+			what = firstNonEmpty(q.Category.Term, q.Category.Label, what)
+		}
+		if what != "" {
+			if leads, nerr := nominatimPOIs(ctx, p.userAgent, what, q.Area.Bounds, q.Category); nerr == nil && len(leads) > 0 {
+				return &Page{Leads: leads}, nil
+			}
+		}
+	}
 	if err != nil {
 		return nil, err
 	}

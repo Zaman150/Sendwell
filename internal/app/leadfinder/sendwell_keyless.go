@@ -43,6 +43,54 @@ type engine struct {
 type KeylessSearch struct {
 	client  *http.Client
 	engines []*engine
+
+	cacheMu sync.Mutex
+	cache   map[string]keylessHit
+}
+
+type keylessHit struct {
+	res []generation.SearchResult
+	at  time.Time
+}
+
+// keylessCacheTTL keeps an answer for repeat queries in one enrichment session.
+const keylessCacheTTL = 30 * time.Minute
+
+func (k *KeylessSearch) cached(q string) ([]generation.SearchResult, bool) {
+	k.cacheMu.Lock()
+	defer k.cacheMu.Unlock()
+	h, ok := k.cache[q]
+	if !ok || time.Since(h.at) > keylessCacheTTL {
+		return nil, false
+	}
+	return append([]generation.SearchResult(nil), h.res...), true
+}
+
+func (k *KeylessSearch) remember(q string, res []generation.SearchResult) {
+	k.cacheMu.Lock()
+	defer k.cacheMu.Unlock()
+	if k.cache == nil || len(k.cache) > 2000 {
+		k.cache = map[string]keylessHit{}
+	}
+	k.cache[q] = keylessHit{res: res, at: time.Now()}
+}
+
+// order keeps the engines' preference but moves one with a queue longer than
+// two seconds behind those free now, so parallel enrichment spreads across them.
+func (k *KeylessSearch) order() []*engine {
+	now := time.Now()
+	var free, busy []*engine
+	for _, e := range k.engines {
+		e.mu.Lock()
+		backlog := e.next.Sub(now)
+		e.mu.Unlock()
+		if backlog > 2*time.Second {
+			busy = append(busy, e)
+		} else {
+			free = append(free, e)
+		}
+	}
+	return append(free, busy...)
 }
 
 // NewKeylessSearch returns the search, or nil when off.
@@ -69,8 +117,15 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 	if k == nil {
 		return nil, errors.New("keyless search is off")
 	}
+	cacheKey := strings.ToLower(strings.TrimSpace(query))
+	if res, ok := k.cached(cacheKey); ok {
+		if limit > 0 && len(res) > limit {
+			res = res[:limit]
+		}
+		return res, nil
+	}
 	var errs []error
-	for _, e := range k.engines {
+	for _, e := range k.order() {
 		e.mu.Lock()
 		if time.Now().Before(e.pausedTil) {
 			e.mu.Unlock()
@@ -93,6 +148,7 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 		}
 		res, status, err := e.search(ctx, k.client, query)
 		if err == nil && len(res) > 0 {
+			k.remember(cacheKey, res)
 			if limit > 0 && len(res) > limit {
 				res = res[:limit]
 			}

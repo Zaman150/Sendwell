@@ -40,6 +40,7 @@ import AISearchBox, { type LeadSearchPlan } from "@/sendwell/leads/AISearchBox";
 import { useICP, useICPMutations } from "@/sendwell/leadgen/api";
 import SavedSearches from "@/components/app/leads/SavedSearches";
 import SearchPanel, { SearchAction, StepHeading, type SearchField } from "@/components/app/leads/SearchPanel";
+import CompliancePanel from "@/sendwell/leads/CompliancePanel";
 import { geocodeLocation } from "@/lib/api/client/app/leads/leads";
 import { areaKm2, boundsOf, inPolygon } from "@/components/app/leads/geo";
 import { useConfirm } from "@/hooks/context/confirm";
@@ -812,7 +813,10 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                         Load more
                     </button>
                 )}
-                <div className="ml-auto inline-flex rounded-md border border-slate-200 p-0.5">
+                <div className="ml-auto">
+                    <CompliancePanel />
+                </div>
+                <div className="inline-flex rounded-md border border-slate-200 p-0.5">
                     {(
                         [
                             ["map", "Map", MapIcon],

@@ -84,7 +84,7 @@ const ENRICH_WIDTH: Record<EnrichmentId, number> = {
     email: 250,
     verify: 190,
 };
-const DEFAULT_COLUMNS: ColumnId[] = ["website", "phone", "location", "rating", "site", "icp", "size", "revenue", "ctype", "signals", "fit", "people", "email", "verify", "status"];
+const DEFAULT_COLUMNS: ColumnId[] = ["website", "phone", "location", "rating", "site", "icp", "size", "revenue", "signals", "fit", "people", "email", "verify", "status"];
 const STORE_KEY = "sendwell.leadGrid.columns";
 const ROW_NUM_W = 44;
 const AI_W = 220;
@@ -96,7 +96,8 @@ function loadColumns(): ColumnId[] {
     try {
         const raw = localStorage.getItem(STORE_KEY);
         const parsed = raw ? (JSON.parse(raw) as ColumnId[]) : null;
-        if (Array.isArray(parsed) && parsed.length) return parsed;
+        // Company type is no longer a column; a layout saved with it drops it.
+        if (Array.isArray(parsed) && parsed.length) return parsed.filter((c) => (c as string) !== "ctype");
     } catch {
         // Storage can be unavailable (private window); the defaults stand.
     }
