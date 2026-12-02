@@ -32,6 +32,9 @@ var DefaultOverpassURLs = []string{
 	"https://z.overpass-api.de/api/interpreter",
 }
 
+// poiFallback lists businesses when every Overpass mirror is busy.
+var poiFallback = nominatimPOIs
+
 // errOverpassBusy means a mirror is overloaded; the next one is worth trying.
 var errOverpassBusy = errors.New("OpenStreetMap's servers are busy right now; try again in a minute or use another provider")
 
@@ -138,7 +141,7 @@ func (p *osmProvider) Search(ctx context.Context, q Query) (*Page, error) {
 			what = firstNonEmpty(q.Category.Term, q.Category.Label, what)
 		}
 		if what != "" {
-			if leads, nerr := nominatimPOIs(ctx, p.userAgent, what, q.Area.Bounds, q.Category); nerr == nil && len(leads) > 0 {
+			if leads, nerr := poiFallback(ctx, p.userAgent, what, q.Area.Bounds, q.Category); nerr == nil && len(leads) > 0 {
 				return &Page{Leads: leads}, nil
 			}
 		}
