@@ -114,6 +114,9 @@ const AUTO_ENRICH_ROWS = 10;
 const WATERFALL_TARGET = 25;
 // Pages asked of one source before the waterfall moves on (OpenStreetMap pages by state or region).
 const WATERFALL_PAGES = 60;
+// Time one source may keep paging, and the whole waterfall may run, before it settles for what it has.
+const WATERFALL_SOURCE_MS = 30_000;
+const WATERFALL_TOTAL_MS = 90_000;
 
 // A chosen location as a search area: its outline, or about 9 km around a point.
 function placeArea(r: GeocodeResult): LeadArea {
@@ -393,12 +396,15 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         };
         const sourceName = (p: LeadProvider) => friendly[p] ?? config.providers.find((x) => x.id === p)?.name ?? "the next source";
         const unreachable: string[] = [];
+        const waterfallStart = Date.now();
         const failedPlaces: (typeof runs)[number][] = [];
         // One source, paged until it finds something or has nothing left; a failure moves on to the next.
         const runSource = async (target: (typeof runs)[number], untilFound: boolean) => {
             let searchId: string | null = null;
             let fromHere = 0;
+            const startedAt = Date.now();
             for (let page = 0; page < WATERFALL_PAGES; page++) {
+                if (untilFound && page > 0 && (Date.now() - startedAt > WATERFALL_SOURCE_MS || Date.now() - waterfallStart > WATERFALL_TOTAL_MS)) return;
                 try {
                     const res = await search.mutateAsync(
                         searchId
@@ -435,7 +441,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         try {
             for (const target of runs) {
                 if (waterfall) {
-                    if (found.length >= WATERFALL_TARGET) break;
+                    if (found.length >= WATERFALL_TARGET || (found.length > 0 && Date.now() - waterfallStart > WATERFALL_TOTAL_MS)) break;
                     setStep(`Searching ${sourceName(target.provider)}…`);
                 }
                 await runSource(target, waterfall);

@@ -288,7 +288,8 @@ func (w WikidataSource) Search(ctx context.Context, q Query) (*Page, error) {
 		return nil, err
 	}
 	next := ""
-	if n == wikidataPage {
+	// The page held a full set of companies (rows can repeat a company with several values).
+	if n >= wikidataPage {
 		next = strconv.Itoa(offset + wikidataPage)
 	}
 	return &Page{Leads: leads, NextCursor: next}, nil
@@ -311,19 +312,23 @@ func (w *Wikidata) Companies(ctx context.Context, text, country string, c models
 		fmt.Fprintf(&filters, "  ?item wdt:P17 ?cty . ?cty wdt:P297 %s .\n", sparqlString(strings.ToUpper(country)))
 	}
 	// An unrecorded size or founding year keeps the company; the ICP check decides once it is read.
-	filters.WriteString("  OPTIONAL { ?item wdt:P1128 ?emp }\n")
+	if c.EmployeesMin > 0 || c.EmployeesMax > 0 {
+		filters.WriteString("  OPTIONAL { ?item wdt:P1128 ?e0 }\n")
+	}
 	if c.EmployeesMin > 0 {
-		fmt.Fprintf(&filters, "  FILTER(!BOUND(?emp) || ?emp >= %d)\n", c.EmployeesMin)
+		fmt.Fprintf(&filters, "  FILTER(!BOUND(?e0) || ?e0 >= %d)\n", c.EmployeesMin)
 	}
 	if c.EmployeesMax > 0 {
-		fmt.Fprintf(&filters, "  FILTER(!BOUND(?emp) || ?emp <= %d)\n", c.EmployeesMax)
+		fmt.Fprintf(&filters, "  FILTER(!BOUND(?e0) || ?e0 <= %d)\n", c.EmployeesMax)
 	}
-	filters.WriteString("  OPTIONAL { ?item wdt:P571 ?inc }\n")
+	if c.FoundedMin > 0 || c.FoundedMax > 0 {
+		filters.WriteString("  OPTIONAL { ?item wdt:P571 ?f0 }\n")
+	}
 	if c.FoundedMin > 0 {
-		fmt.Fprintf(&filters, "  FILTER(!BOUND(?inc) || YEAR(?inc) >= %d)\n", c.FoundedMin)
+		fmt.Fprintf(&filters, "  FILTER(!BOUND(?f0) || YEAR(?f0) >= %d)\n", c.FoundedMin)
 	}
 	if c.FoundedMax > 0 {
-		fmt.Fprintf(&filters, "  FILTER(!BOUND(?inc) || YEAR(?inc) <= %d)\n", c.FoundedMax)
+		fmt.Fprintf(&filters, "  FILTER(!BOUND(?f0) || YEAR(?f0) <= %d)\n", c.FoundedMax)
 	}
 	// Industries are often named "<word> industry" ("software industry"), so both forms are matched.
 	industry := func(term string) string {
@@ -333,14 +338,21 @@ func (w *Wikidata) Companies(ctx context.Context, text, country string, c models
     ?industry wikibase:apiOutputItem mwapi:item .
   } }`
 	}
-	query := `SELECT DISTINCT ?item ?itemLabel ?site ?emp ?inc ?cc ?hqLabel ?industryLabel WHERE {
-  ` + industry(text) + ` UNION ` + industry(text+" industry") + `
-  ?item wdt:P452 ?industry ; wdt:P856 ?site .
-  FILTER NOT EXISTS { ?item wdt:P576 ?ended }
-` + filters.String() + `  OPTIONAL { ?item wdt:P17 ?c2 . ?c2 wdt:P297 ?cc }
+	// The companies are picked first, in the written order (Wikidata's optimizer
+	// otherwise scans every company with an industry and times out), then described.
+	query := `SELECT ?item ?itemLabel ?site ?emp ?inc ?cc ?hqLabel ?industryLabel WHERE {
+  { SELECT DISTINCT ?item ?site ?industry WHERE {
+    hint:Query hint:optimizer "None" .
+    ` + industry(text) + ` UNION ` + industry(text+" industry") + `
+    ?item wdt:P452 ?industry ; wdt:P856 ?site .
+` + filters.String() + `    FILTER NOT EXISTS { ?item wdt:P576 ?ended }
+  } LIMIT ` + strconv.Itoa(limit) + ` OFFSET ` + strconv.Itoa(offset) + ` }
+  OPTIONAL { ?item wdt:P1128 ?emp }
+  OPTIONAL { ?item wdt:P571 ?inc }
+  OPTIONAL { ?item wdt:P17 ?c2 . ?c2 wdt:P297 ?cc }
   OPTIONAL { ?item wdt:P159 ?hq }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,nl,de,fr,es". }
-} LIMIT ` + strconv.Itoa(limit) + ` OFFSET ` + strconv.Itoa(offset)
+}`
 	var body struct {
 		Results struct {
 			Bindings []map[string]struct {
@@ -411,7 +423,8 @@ func (w *Wikidata) sparql(ctx context.Context, query string, into any) error {
 	req.Header.Set("User-Agent", w.UserAgent)
 	req.Header.Set("Accept", "application/sparql-results+json")
 	client := *w.Client
-	client.Timeout = 50 * time.Second
+	// A query Wikidata cannot answer quickly is not worth holding a search for.
+	client.Timeout = 25 * time.Second
 	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("Wikidata did not answer: %w", err)
