@@ -80,14 +80,6 @@ export const ENRICHMENTS: Enrichment[] = [
         run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
     },
     {
-        id: "ctype",
-        label: "Company type",
-        summary: "Privately held, public, partnership, self-employed, nonprofit, educational or government.",
-        needs: "Website read",
-        steps: ["KvK Handelsregister, when a key is set", "Wikidata by the company's website (free)", "Legal form on the company's own pages (B.V., GmbH, Ltd, Stichting)", "Legal form in register search results"],
-        run: (webSearch) => ({ people: false, verify: false, web_search: webSearch }),
-    },
-    {
         id: "founded",
         label: "Founded",
         summary: "The year the company started.",

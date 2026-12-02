@@ -569,10 +569,11 @@ func (r *leadFinderRepository) SaveEnrichment(ctx context.Context, l *models.Lea
 		UPDATE leads SET
 			email = $3, emails = $4, socials = $5, site = $6, phone = COALESCE(NULLIF($7, ''), phone), enrichment_status = $8,
 			website = COALESCE(NULLIF($9, ''), website), domain = COALESCE(NULLIF($10, ''), domain),
+			rating = COALESCE($11, rating), review_count = COALESCE($12, review_count), maps_url = COALESCE(NULLIF($13, ''), maps_url),
 			enriched_at = NOW(), updated_at = NOW()
 		WHERE organization_id = $1 AND id = $2`,
 		l.OrganizationID, l.ID, l.Email, jsonOr(l.Emails, "[]"), jsonOr(l.Socials, "{}"), jsonOr(l.Site, "{}"),
-		l.Phone, l.EnrichmentStatus, l.Website, l.Domain)
+		l.Phone, l.EnrichmentStatus, l.Website, l.Domain, l.Rating, l.ReviewCount, l.MapsURL)
 	if err != nil {
 		return err
 	}

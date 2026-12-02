@@ -21,7 +21,7 @@ import (
 
 const (
 	enrichChunk       = 24
-	enrichParallel    = 6
+	enrichParallel    = 10
 	enrichVerifyMax   = 3
 	enrichRunTimeout  = 45 * time.Minute
 	enrichLeadTimeout = 50 * time.Second
@@ -212,6 +212,8 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	l.OrganizationID = run.OrganizationID
 	idem := run.ID.String() + ":" + l.ID.String()
 	save := func() error {
+		// The Google rating needs no website, so every enriched lead gets it.
+		s.applyGoogleRating(lctx, run.OrganizationID, l)
 		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), enrichSaveTimeout)
 		defer cancel()
 		if err := s.Repo.SaveEnrichment(sctx, l); err != nil {

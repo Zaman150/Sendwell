@@ -256,3 +256,74 @@ func openMeteo(ctx context.Context, name, countryCode string, limit int, lang st
 	}
 	return out, nil
 }
+
+// nominatimPOIs lists businesses of a kind inside a box through Nominatim, for
+// when every Overpass mirror is busy. Same OpenStreetMap data, at most 50.
+func nominatimPOIs(ctx context.Context, ua, what string, b models.LeadBounds, c *Category) ([]models.Lead, error) {
+	nominatimMu.Lock()
+	wait := time.Until(nominatimNext)
+	nominatimNext = time.Now().Add(max(wait, 0) + 1100*time.Millisecond)
+	nominatimMu.Unlock()
+	if wait > 0 {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+	}
+	v := url.Values{"q": {what}, "format": {"jsonv2"}, "limit": {"50"}, "bounded": {"1"}, "extratags": {"1"}, "addressdetails": {"1"},
+		"viewbox": {fmt.Sprintf("%.6f,%.6f,%.6f,%.6f", b.West, b.North, b.East, b.South)}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, nominatimURL+"?"+v.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", ua)
+	resp, err := providerHTTP.Do(req)
+	if err != nil {
+		return nil, errOverpassBusy
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, errOverpassBusy
+	}
+	var body []struct {
+		OSMType   string `json:"osm_type"`
+		OSMID     int64  `json:"osm_id"`
+		Lat, Lon  string
+		Name      string            `json:"name"`
+		Category  string            `json:"category"`
+		Type      string            `json:"type"`
+		ExtraTags map[string]string `json:"extratags"`
+		Address   map[string]string `json:"address"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&body); err != nil {
+		return nil, errOverpassBusy
+	}
+	out := make([]models.Lead, 0, len(body))
+	for _, r := range body {
+		lat, e1 := strconv.ParseFloat(r.Lat, 64)
+		lng, e2 := strconv.ParseFloat(r.Lon, 64)
+		if e1 != nil || e2 != nil || strings.TrimSpace(r.Name) == "" || r.Category == "boundary" || r.Category == "place" || r.Category == "highway" {
+			continue
+		}
+		tags := map[string]string{"name": r.Name}
+		for k, val := range r.ExtraTags {
+			tags[k] = val
+		}
+		if r.Category != "" && r.Type != "" {
+			tags[r.Category] = r.Type
+		}
+		a := r.Address
+		tags["addr:housenumber"], tags["addr:street"], tags["addr:postcode"] = a["house_number"], a["road"], a["postcode"]
+		tags["addr:city"] = firstNonEmpty(a["city"], a["town"], a["village"], a["suburb"])
+		tags["addr:state"] = a["state"]
+		typ := map[string]string{"node": "node", "way": "way", "relation": "relation"}[r.OSMType]
+		if typ == "" {
+			continue
+		}
+		if l, ok := osmLead(overpassElement{Type: typ, ID: r.OSMID, Lat: lat, Lon: lng, Tags: tags}, c); ok {
+			out = append(out, l)
+		}
+	}
+	return out, nil
+}
