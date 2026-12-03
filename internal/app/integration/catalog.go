@@ -316,6 +316,45 @@ func Catalog() []models.IntegrationCatalogEntry {
 				"Falls back to the built-in check when the service is unavailable",
 			},
 		},
+		{
+			Provider:   models.IntegrationReoon,
+			Name:       "Reoon",
+			Tagline:    "Free mailbox checks every day: 20 a day, up to 600 a month, no card.",
+			Category:   models.IntegrationCategoryVerification,
+			AuthMethod: string(models.IntegrationAuthAPIKey),
+			DocsURL:    "https://emailverifier.reoon.com/",
+			Highlights: []string{
+				"Checks the mailbox itself, from Reoon's servers, so it works where port 25 is blocked",
+				"The free daily allowance renews every day; unknown results cost nothing",
+				"Chains with your other verifiers: the next one answers when it cannot",
+			},
+		},
+		{
+			Provider:   models.IntegrationEmailVerifyIO,
+			Name:       "EmailVerify.io",
+			Tagline:    "100 free mailbox checks a month, no card.",
+			Category:   models.IntegrationCategoryVerification,
+			AuthMethod: string(models.IntegrationAuthAPIKey),
+			DocsURL:    "https://www.emailverify.io/api/",
+			Highlights: []string{
+				"Valid, invalid, catch-all, disposable and role verdicts",
+				"Runs on EmailVerify.io's servers, so a blocked port 25 does not matter",
+				"Chains with your other verifiers: the next one answers when it cannot",
+			},
+		},
+		{
+			Provider:   models.IntegrationHunter,
+			Name:       "Hunter",
+			Tagline:    "Verify addresses with your Hunter account, including its free plan.",
+			Category:   models.IntegrationCategoryVerification,
+			AuthMethod: string(models.IntegrationAuthAPIKey),
+			DocsURL:    "https://hunter.io/api-documentation/v2#email-verifier",
+			Highlights: []string{
+				"The free plan's 50 monthly credits cover about 100 checks",
+				"Failed and disposable checks are not charged",
+				"Chains with your other verifiers: the next one answers when it cannot",
+			},
+		},
 	}
 }
 

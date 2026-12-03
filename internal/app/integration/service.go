@@ -384,10 +384,8 @@ func (s *service) Connect(ctx context.Context, orgID, userID uuid.UUID, provider
 
 	verifier := slices.Contains(models.VerificationProviders, provider)
 	if verifier {
-		// One verifier at a time. Which connection wins would otherwise be
-		// decided by creation order alone, so connecting a second service
-		// would silently move every check onto a different bill.
-		if err := s.refuseSecondVerifier(ctx, orgID); err != nil {
+		// Several verifiers chain in a fixed order; the same one twice would not.
+		if err := s.refuseSecondVerifier(ctx, orgID, provider); err != nil {
 			return nil, err
 		}
 		// A verification key is checked before it is stored: a mistyped key
@@ -433,7 +431,7 @@ func (s *service) Connect(ctx context.Context, orgID, userID uuid.UUID, provider
 	// first check. Two that still cross leave an inert connection on the
 	// Integrations page, never a lost one.
 	if verifier {
-		if err := s.refuseSecondVerifier(ctx, orgID); err != nil {
+		if err := s.refuseSecondVerifier(ctx, orgID, provider); err != nil {
 			return nil, err
 		}
 	}
@@ -1901,7 +1899,7 @@ func buildDisplayFields(provider models.IntegrationProvider, config map[string]a
 		pick("server")
 	case models.IntegrationZapier, models.IntegrationMake, models.IntegrationN8N:
 		// Outbound-via-Warmbly-API providers: minimal display fields.
-	case models.IntegrationMillionVerifier, models.IntegrationCleanMyList:
+	case models.IntegrationMillionVerifier, models.IntegrationCleanMyList, models.IntegrationReoon, models.IntegrationEmailVerifyIO, models.IntegrationHunter:
 		// Credits are filled in at connect time from the provider.
 	case models.IntegrationApollo:
 		// The account the key acts as is filled in by the credential check.
@@ -1921,6 +1919,12 @@ func verificationClient(provider models.IntegrationProvider, key string) (emailv
 		return emailverify.NewMillionVerifier(key, ""), nil
 	case models.IntegrationCleanMyList:
 		return emailverify.NewCleanMyList(key, ""), nil
+	case models.IntegrationReoon:
+		return emailverify.NewReoon(key, ""), nil
+	case models.IntegrationEmailVerifyIO:
+		return emailverify.NewEmailVerifyIO(key, ""), nil
+	case models.IntegrationHunter:
+		return emailverify.NewHunter(key, ""), nil
 	default:
 		return nil, fmt.Errorf("%s does not verify addresses", provider)
 	}
@@ -1953,14 +1957,19 @@ func checkVerificationKey(ctx context.Context, provider models.IntegrationProvid
 	return balance, nil
 }
 
-// refuseSecondVerifier reports the verifier already connected to the workspace,
-// so connecting another one is refused rather than silently taking over.
-func (s *service) refuseSecondVerifier(ctx context.Context, orgID uuid.UUID) error {
-	active, err := s.activeVerificationConnection(ctx, orgID)
-	if err != nil || active == nil {
+// refuseSecondVerifier refuses a second connection to a verifier the workspace
+// already has; different verifiers chain in VerificationProviders order.
+func (s *service) refuseSecondVerifier(ctx context.Context, orgID uuid.UUID, provider models.IntegrationProvider) error {
+	active, err := s.activeVerificationConnections(ctx, orgID)
+	if err != nil {
 		return err
 	}
-	return fmt.Errorf("%s already verifies this workspace's addresses. Disconnect it first", ProviderLabel(active.Provider))
+	for _, c := range active {
+		if c.Provider == provider {
+			return fmt.Errorf("%s is already connected to this workspace", ProviderLabel(provider))
+		}
+	}
+	return nil
 }
 
 // activeVerificationConnection returns the connection that verifies this
@@ -1968,20 +1977,31 @@ func (s *service) refuseSecondVerifier(ctx context.Context, orgID uuid.UUID) err
 // most one, so the first match is the answer. A disconnected or
 // reauth-required connection does not count.
 func (s *service) activeVerificationConnection(ctx context.Context, orgID uuid.UUID) (*models.IntegrationConnection, error) {
+	all, err := s.activeVerificationConnections(ctx, orgID)
+	if err != nil || len(all) == 0 {
+		return nil, err
+	}
+	return &all[0], nil
+}
+
+// activeVerificationConnections are the workspace's usable verifiers, in the
+// order a check tries them.
+func (s *service) activeVerificationConnections(ctx context.Context, orgID uuid.UUID) ([]models.IntegrationConnection, error) {
 	conns, err := s.repo.ListConnections(ctx, orgID)
 	if err != nil {
 		return nil, err
 	}
-	for _, c := range conns {
-		if !slices.Contains(models.VerificationProviders, c.Provider) {
-			continue
+	var out []models.IntegrationConnection
+	for _, p := range models.VerificationProviders {
+		for _, c := range conns {
+			if c.Provider != p || (c.Status != models.IntegrationStatusConnected && c.Status != models.IntegrationStatusDegraded) {
+				continue
+			}
+			out = append(out, c)
+			break
 		}
-		if c.Status != models.IntegrationStatusConnected && c.Status != models.IntegrationStatusDegraded {
-			continue
-		}
-		return &c, nil
 	}
-	return nil, nil
+	return out, nil
 }
 
 // VerificationProviderFor returns the org's connected verification client, or
@@ -1991,6 +2011,31 @@ func (s *service) VerificationProviderFor(ctx context.Context, orgID uuid.UUID) 
 	if err != nil || c == nil {
 		return nil, err
 	}
+	return s.verificationProvider(ctx, c)
+}
+
+// VerificationProvidersFor returns every connected verifier, in the order a
+// check tries them. One whose key cannot be opened is left out.
+func (s *service) VerificationProvidersFor(ctx context.Context, orgID uuid.UUID) ([]*emailverifyapp.Provider, error) {
+	conns, err := s.activeVerificationConnections(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	var out []*emailverifyapp.Provider
+	for i := range conns {
+		p, err := s.verificationProvider(ctx, &conns[i])
+		if err != nil {
+			log.Warn().Err(err).Str("provider", string(conns[i].Provider)).Msg("verification: connection unusable")
+			continue
+		}
+		if p != nil {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+func (s *service) verificationProvider(ctx context.Context, c *models.IntegrationConnection) (*emailverifyapp.Provider, error) {
 	sec, err := s.repo.GetConnectionSecrets(ctx, c.ID)
 	if err != nil {
 		return nil, err

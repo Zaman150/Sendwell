@@ -91,10 +91,13 @@ The active filters show as chips you can clear one at a time or all at once. Sea
 | Calendly, Cal.com | Meetings | minted inbound URL | Track booked, rescheduled, and canceled calls |
 | MillionVerifier | Verification | API key | Check every contact's address through your pay-as-you-go credits instead of the built-in probe |
 | CleanMyList | Verification | API key | Verify contacts using your CleanMyList plan allowance and credits |
+| Reoon | Verification | API key | Free mailbox checks: 20 a day, up to 600 a month, no card |
+| EmailVerify.io | Verification | API key | Free mailbox checks: 100 a month, no card |
+| Hunter | Verification | API key | Verify with your Hunter account; the free plan covers about 100 checks a month |
 
 Slack does more than post: it brings the [AI assistant](/guides/ai-assistant/) into Slack, mirrors [Unibox](/guides/unibox/) replies into a channel where the team can reply, label and draft, and each member links their own Slack account. Its setup and settings have their own guide, [Slack](/guides/slack/).
 
-Only one Verification connection is active at a time; see [one verifier at a time](/guides/integrations/#one-verifier-at-a-time).
+Several Verification connections can be active at once; see [verifiers in a chain](/guides/integrations/#verifiers-in-a-chain).
 
 Three connect styles appear on the catalog cards: `one-click` OAuth, `api_key` for providers without an OAuth app, and `webhook` for a minted inbound URL or a pasted channel URL.
 
@@ -122,9 +125,19 @@ CleanMyList does not expose a balance through its API, so Warmbly omits the cred
 
 An account with nothing left is only visible when a check is refused, so Warmbly stops checking against it for 15 minutes rather than retrying every address. Topping up takes effect on the next pass after that. See the [CleanMyList API documentation](https://www.cleanmylist.io/developers) and [address verification](/guides/deliverability/#address-verification).
 
-### One verifier at a time
+### Connect a free verifier
 
-A workspace uses one verification service. Connecting a second one is refused while the first is connected, because which one ran would otherwise be decided by connection order alone and every check would quietly move to a different bill. Disconnect the current service first, then connect the new one.
+Reoon, EmailVerify.io and Hunter each give a free allowance that renews, with no card. They check the mailbox from their own servers, so they work on an instance whose host blocks outbound port 25 (most cloud hosts do, which leaves the built-in check answering **Unknown**).
+
+1. Create a free account: [Reoon](https://emailverifier.reoon.com/) (20 checks a day, up to 600 a month), [EmailVerify.io](https://www.emailverify.io/) (100 a month) or [Hunter](https://hunter.io/) (50 credits a month, half a credit per check).
+2. Copy the API key from the service's API page.
+3. In Warmbly, open **Integrations**, pick the service, choose **Connect** and paste the key. It is checked against the account's balance before it is saved, which spends nothing.
+
+Reoon runs its full mailbox check (its power mode). A result it cannot decide costs nothing there, and neither does an undecided or disposable result at Hunter.
+
+### Verifiers in a chain
+
+A workspace can connect several verification services, one connection each. Every check asks them in a fixed order: MillionVerifier, CleanMyList, Reoon, EmailVerify.io, then Hunter, and the first one that gives a verdict wins. A service that answers **Unknown**, has used its allowance, or rejects its key is passed over for the next, and the built-in check runs last. Connecting two free services this way adds their allowances together. If every one of them answers **Unknown**, the first of those answers is kept, because it says more than the built-in check could.
 
 </Fold>
 
