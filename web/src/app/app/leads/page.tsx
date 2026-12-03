@@ -45,6 +45,7 @@ import ImportListDialog from "@/sendwell/leads/ImportListDialog";
 import { geocodeLocation } from "@/lib/api/client/app/leads/leads";
 import { areaKm2, boundsOf, inPolygon } from "@/components/app/leads/geo";
 import { useConfirm } from "@/hooks/context/confirm";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSocialStatus } from "@/lib/api/hooks/app/social/useSocial";
 import type { AppError } from "@/lib/api/client/normalizeError";
 import {
@@ -242,6 +243,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const [text, setText] = useState("");
     const [sort, setSort] = useState<LeadSort>("score");
     const [sideOpen, setSideOpen] = useState(false);
+    // One copy of the search panel at a time, so its field ids stay unique.
+    const docked = useMediaQuery("(min-width: 80rem)");
     useEffect(() => {
         if (!sideOpen) return;
         const onKey = (e: KeyboardEvent) => {
@@ -364,9 +367,12 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         if (blocked) {
             setNudge(blocked.field);
             setSideOpen(true);
-            const el = document.getElementById(blocked.field === "type" ? "lead-search-type" : blocked.field === "location" ? "lead-search-location" : "");
-            el?.scrollIntoView({ block: "center", behavior: "smooth" });
-            el?.focus({ preventScroll: true });
+            // The slide-over mounts on the next frame; reach for the field after it.
+            window.setTimeout(() => {
+                const el = document.getElementById(blocked.field === "type" ? "lead-search-type" : blocked.field === "location" ? "lead-search-location" : "");
+                el?.scrollIntoView({ block: "center", behavior: "smooth" });
+                el?.focus({ preventScroll: true });
+            }, 60);
             return;
         }
         setSideOpen(false);
@@ -858,10 +864,10 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             </header>
 
             <div className="relative flex flex-1 min-h-0">
-                <aside className="hidden xl:flex w-[316px] shrink-0 flex-col border-r border-slate-200 bg-white">{sidebar}</aside>
+                {docked && <aside className="flex w-[316px] shrink-0 flex-col border-r border-slate-200 bg-white">{sidebar}</aside>}
                 {/* Narrower screens slide the search over the results instead of squeezing them. */}
                 <AnimatePresence>
-                    {sideOpen && (
+                    {sideOpen && !docked && (
                         <motion.div
                             key="scrim"
                             initial={{ opacity: 0 }}
@@ -872,7 +878,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             className="xl:hidden absolute inset-0 z-30 bg-slate-900/25"
                         />
                     )}
-                    {sideOpen && (
+                    {sideOpen && !docked && (
                         <motion.div
                             key="panel"
                             initial={{ x: -24, opacity: 0 }}
