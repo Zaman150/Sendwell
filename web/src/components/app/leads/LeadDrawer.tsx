@@ -579,7 +579,8 @@ function Overview({
                 {lead.review_count != null && (
                   <span className="text-slate-500">
                     {" "}
-                    from {lead.review_count.toLocaleString()} reviews
+                    from {lead.review_count.toLocaleString()}{" "}
+                    {lead.review_count === 1 ? "review" : "reviews"}
                   </span>
                 )}
                 {lead.site?.rating_source && (
