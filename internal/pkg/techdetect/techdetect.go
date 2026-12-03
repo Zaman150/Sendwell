@@ -139,5 +139,10 @@ func Category(name string) string {
 			return r.category
 		}
 	}
+	for _, r := range dnsRules {
+		if r.name == name {
+			return r.category
+		}
+	}
 	return ""
 }

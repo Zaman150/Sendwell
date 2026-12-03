@@ -359,6 +359,27 @@ func (h *Handler) EnrichLeads(c *gin.Context) {
 	c.JSON(http.StatusAccepted, run)
 }
 
+// ImportLeads stores a list the workspace brings (rows of companies or websites) as leads.
+func (h *Handler) ImportLeads(c *gin.Context) {
+	orgID, userID, ok := h.leadsReady(c)
+	if !ok {
+		return
+	}
+	var req leadfinder.ImportRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		errx.JSON(c, errx.InvalidBody(err))
+		return
+	}
+	out, err := h.LeadFinderService.ImportLeads(c.Request.Context(), orgID, userID, req)
+	if err != nil {
+		leadsFail(c, err, "import")
+		return
+	}
+	h.auditOrg(c, models.AuditActionCreate, models.AuditEntityLeadSearch, &out.Search.ID, nil,
+		map[string]string{"provider": string(models.LeadProviderImport), "imported": strconv.Itoa(out.Imported)})
+	c.JSON(http.StatusOK, out)
+}
+
 // LeadEnrichmentRuns lists the runs still going.
 func (h *Handler) LeadEnrichmentRuns(c *gin.Context) {
 	orgID, _, ok := h.leadsReady(c)

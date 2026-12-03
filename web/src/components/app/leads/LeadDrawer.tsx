@@ -914,6 +914,16 @@ function Notes({ lead }: { lead: Lead }) {
   );
 }
 
+// The job board systems a careers page can link to, as companies know them.
+const JOB_BOARD: Record<string, string> = {
+  greenhouse: "Greenhouse",
+  lever: "Lever",
+  ashby: "Ashby",
+  workable: "Workable",
+  recruitee: "Recruitee",
+  smartrecruiters: "SmartRecruiters",
+};
+
 const SIGNAL_LABEL: Record<string, string> = {
   shopify: "Shopify store",
   woocommerce: "WooCommerce store",
@@ -981,6 +991,7 @@ function BuyingSignals({ site: s }: { site: Lead["site"] }) {
   if (
     s.fit_score == null &&
     !s.buying_signals?.length &&
+    !s.open_roles?.length &&
     facts.length === 0 &&
     !s.no_acquisition_url
   )
@@ -1024,6 +1035,20 @@ function BuyingSignals({ site: s }: { site: Lead["site"] }) {
         <p className="mt-1.5 text-[11.5px] text-slate-500">
           {facts.join(" · ")}
         </p>
+      )}
+      {s.open_roles && s.open_roles.length > 0 && (
+        <div className="mt-2">
+          <p className="text-[11.5px] text-slate-600">
+            Hiring for {s.open_roles.length}
+            {s.open_roles.length >= 25 ? "+" : ""}{" "}
+            {s.open_roles.length === 1 ? "role" : "roles"}
+            {s.job_board ? ` (on ${JOB_BOARD[s.job_board] ?? s.job_board})` : ""}:
+          </p>
+          <p className="mt-0.5 text-[11.5px] leading-snug text-slate-500">
+            {s.open_roles.slice(0, 6).join(" · ")}
+            {s.open_roles.length > 6 ? ` · and ${s.open_roles.length - 6} more` : ""}
+          </p>
+        </div>
       )}
       {s.no_acquisition_url && (
         <p className="mt-1.5 text-[11.5px] text-rose-600">

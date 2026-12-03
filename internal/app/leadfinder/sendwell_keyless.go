@@ -138,6 +138,11 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 		if now := time.Now(); at.Before(now) {
 			at = now
 		}
+		// A slot the caller cannot reach before its deadline is left for one that can.
+		if deadline, ok := ctx.Deadline(); ok && at.Add(keylessMinAnswer).After(deadline) {
+			e.mu.Unlock()
+			continue
+		}
 		gap := e.gap
 		if gap == 0 {
 			gap = 1500 * time.Millisecond
@@ -177,6 +182,9 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 	}
 	return nil, errors.Join(errs...)
 }
+
+// keylessMinAnswer is the least time an engine needs to answer once its slot comes.
+const keylessMinAnswer = 2 * time.Second
 
 // queryNoise are words in a question that any page could contain.
 var queryNoise = toSet("the and for with near company services official website contact about local best top van het een voor der die das les des")

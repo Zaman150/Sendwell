@@ -13,6 +13,8 @@ import type {
     LeadFacets,
     LeadFilter,
     LeadFinderConfig,
+    LeadImportRequest,
+    LeadImportResult,
     LeadPage,
     LeadPatch,
     LeadPerson,
@@ -91,6 +93,10 @@ export async function deleteLeads(sel: LeadSelection): Promise<{ deleted: number
 
 export async function enrichLeads(input: LeadEnrichRequest): Promise<LeadEnrichmentRun> {
     return await Request<LeadEnrichmentRun>({ method: "POST", url: "/leads/enrich", data: input, authorization: true });
+}
+
+export async function importLeads(input: LeadImportRequest): Promise<LeadImportResult> {
+    return await Request<LeadImportResult>({ method: "POST", url: "/leads/import", data: input, authorization: true });
 }
 
 export async function listLeadEnrichments(): Promise<LeadEnrichmentRun[]> {

@@ -41,6 +41,7 @@ import { useICP, useICPMutations } from "@/sendwell/leadgen/api";
 import SavedSearches from "@/components/app/leads/SavedSearches";
 import SearchPanel, { SearchAction, StepHeading, type SearchField } from "@/components/app/leads/SearchPanel";
 import CompliancePanel from "@/sendwell/leads/CompliancePanel";
+import ImportListDialog from "@/sendwell/leads/ImportListDialog";
 import { geocodeLocation } from "@/lib/api/client/app/leads/leads";
 import { areaKm2, boundsOf, inPolygon } from "@/components/app/leads/geo";
 import { useConfirm } from "@/hooks/context/confirm";
@@ -813,7 +814,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                         Load more
                     </button>
                 )}
-                <div className="ml-auto">
+                <div className="ml-auto flex items-center gap-1.5">
+                    <ImportListDialog onImported={openSearch} />
                     <CompliancePanel />
                 </div>
                 <div className="inline-flex rounded-md border border-slate-200 p-0.5">

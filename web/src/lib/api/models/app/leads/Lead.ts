@@ -10,7 +10,9 @@ export type LeadProvider =
   | "jobs"
   | "directory"
   | "gleif"
-  | "wikidata";
+  | "wikidata"
+  // A list the workspace imported itself; never a search source.
+  | "import";
 export type LeadStatus = "new" | "saved" | "contacted" | "dismissed";
 export type LeadEnrichmentStatus =
   | "none"
@@ -84,6 +86,9 @@ export interface LeadSite {
   price_min?: number;
   price_max?: number;
   hiring?: boolean;
+  // Titles on the public job board the site links to, and which board it is.
+  open_roles?: string[];
+  job_board?: string;
   ads_running?: boolean;
   tech?: string[];
   kvk_number?: string;
@@ -442,6 +447,30 @@ export interface LeadEnrichRequest extends LeadSelection {
   people?: boolean;
   // Search the web for a missing site or a blocked site's addresses; on unless false.
   web_search?: boolean;
+}
+
+// One company of an imported list: a name or a website is required.
+export interface LeadImportRow {
+  name?: string;
+  website?: string;
+  city?: string;
+  country?: string;
+  phone?: string;
+  email?: string;
+}
+
+export interface LeadImportRequest {
+  name?: string;
+  rows: LeadImportRow[];
+  enrich?: boolean;
+}
+
+export interface LeadImportResult {
+  search: LeadSearch;
+  imported: number;
+  skipped: number;
+  lead_ids: string[];
+  run?: LeadEnrichmentRun;
 }
 
 export interface LeadEnrichmentRun {

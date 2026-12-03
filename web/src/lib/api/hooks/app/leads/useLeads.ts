@@ -6,6 +6,7 @@ import {
     deleteLeadSearch,
     deleteLeads,
     enrichLeads,
+    importLeads,
     findLeadPersonEmail,
     getLead,
     getLeadFacets,
@@ -170,6 +171,11 @@ export function useDeleteLeads() {
 export function useEnrichLeads() {
     const invalidate = useInvalidateLeads();
     return useMutation({ mutationFn: enrichLeads, onSuccess: () => invalidate() });
+}
+
+export function useImportLeads() {
+    const invalidate = useInvalidateLeads();
+    return useMutation({ mutationFn: importLeads, onSuccess: () => invalidate() });
 }
 
 export function useAddLeadsToContacts() {
