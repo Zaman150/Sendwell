@@ -28,6 +28,8 @@ var Catalog = []Def{
 	{"high_prices", "High prices", "Typical product price of 150 or more."},
 	{"ads_running", "Running ads", "Ads are live in the Meta Ad Library."},
 	{"hiring", "Hiring", "The site has a jobs or careers page."},
+	{"recent_news", "Recent news", "Posted on its own blog or news feed in the last 90 days."},
+	{"raised_funding", "Raised funding", "Announced a funding round on its own news feed in the last year."},
 	{"no_online_booking", "No online booking", "No booking or scheduling tool on the site."},
 	{"missing_reviews", "Few reviews", "Fewer than 5 reviews on the map listing."},
 	{"outdated_site", "Outdated site", "Old copyright year, no HTTPS or not mobile friendly."},
@@ -56,6 +58,9 @@ type Facts struct {
 	// MedianPrice is the store's typical price; 0 when unknown.
 	MedianPrice float64
 	Hiring      bool
+	// RecentNews and RaisedFunding come from the company's own news feed.
+	RecentNews    bool
+	RaisedFunding bool
 	// ReviewCount is nil when the listing carries no reviews field.
 	ReviewCount *int
 	// AdsRunning is nil when the Ad Library was not asked.
@@ -103,6 +108,12 @@ func Detect(f Facts) []string {
 	}
 	if f.Hiring {
 		set["hiring"] = true
+	}
+	if f.RecentNews {
+		set["recent_news"] = true
+	}
+	if f.RaisedFunding {
+		set["raised_funding"] = true
 	}
 	if len(f.SiteSignals) > 0 && !has(f.SiteSignals, "Online booking") {
 		set["no_online_booking"] = true

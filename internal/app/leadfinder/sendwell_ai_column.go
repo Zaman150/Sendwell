@@ -64,6 +64,9 @@ func (s *Service) RunAIColumn(ctx context.Context, orgID uuid.UUID, columnID str
 	if col == nil {
 		return nil, errx.NewWithIdentifier(errx.NotFound, "ai_column_not_found", "that AI column does not exist")
 	}
+	if col.Kind == models.ColumnKindFormula {
+		return nil, errx.NewWithIdentifier(errx.BadRequest, "invalid_ai_column", "a formula column is computed in the table; there is nothing to run")
+	}
 	leads, err := s.Repo.LeadsByIDs(ctx, orgID, ids)
 	if err != nil {
 		return nil, err

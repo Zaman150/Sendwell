@@ -220,8 +220,20 @@ func validAIColumns(in []models.ICPAIColumn) ([]models.ICPAIColumn, *errx.Error)
 	seen := map[string]bool{}
 	for _, c := range in {
 		c.Name, c.Prompt = clip(c.Name, 40), clip(c.Prompt, 1000)
-		if c.Name == "" || c.Prompt == "" {
-			return nil, errx.NewWithIdentifier(errx.BadRequest, "invalid_ai_column", "an AI column needs a name and a question")
+		c.Formula, c.RunIf = clip(c.Formula, 500), clip(c.RunIf, 500)
+		switch c.Kind {
+		case "", models.ColumnKindAI:
+			c.Kind, c.Formula = "", ""
+			if c.Name == "" || c.Prompt == "" {
+				return nil, errx.NewWithIdentifier(errx.BadRequest, "invalid_ai_column", "an AI column needs a name and a question")
+			}
+		case models.ColumnKindFormula:
+			c.Prompt, c.RunIf = "", ""
+			if c.Name == "" || c.Formula == "" {
+				return nil, errx.NewWithIdentifier(errx.BadRequest, "invalid_ai_column", "a formula column needs a name and a formula")
+			}
+		default:
+			return nil, errx.NewWithIdentifier(errx.BadRequest, "invalid_ai_column", "a column is an AI question or a formula")
 		}
 		switch c.Format {
 		case "":

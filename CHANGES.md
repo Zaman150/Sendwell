@@ -4,6 +4,24 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 25: formulas, conditions, scheduled refresh, news and registers
+
+- **Formula columns** in the lead finder's table, computed from each lead's
+  fields in the dashboard (`if`, `contains`, `concat`, comparisons and more),
+  stored with the AI columns.
+- **Only run if** on AI columns: rows where the condition is false are
+  skipped and never sent to the AI.
+- **Scheduled refresh** of saved searches, daily, weekly or monthly
+  (migration `000438`): new companies are added, up to 50 enriched, and the
+  search's creator is notified.
+- **Recent news** and **Raised funding** signals from the company's own RSS or
+  Atom feed, with the latest posts in the lead drawer.
+- The company database loads official registers too: Norway's
+  Enhetsregisteret, the UK's Companies House and France's SIRENE (zip archives
+  supported), leaving closed companies out.
+- The Import list dialog's messages now show (they used a toast library the
+  dashboard does not render).
+
 ## Phase 24: bring your own list, open roles, DNS tech, faster enrichment
 
 - **Import list** in the lead finder (`POST /leads/import`, migration

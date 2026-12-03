@@ -645,6 +645,7 @@ The [lead finder](/guides/lead-finder/) endpoints answer with their own codes.
 | `lead_search_exhausted` | 400 | `POST /leads/search` asked for the next page of a search that has no more results |
 | `lead_provider_not_connected` | 400 | The chosen source needs an API key and neither the workspace nor the instance has one (connect it under Integrations), or it is a source the operator runs as a container (`gmaps_sidecar`, `searxng`, `jobs`) and this instance does not |
 | `lead_search_country` | 400 | `POST /leads/search` named a `country` that is not a known ISO code or country name |
+| `lead_search_refresh` | 400 | `PATCH /leads/searches/:id` gave a `refresh` that is not `daily`, `weekly`, `monthly` or `off`, or asked an imported list to refresh |
 | `lead_import_empty` | 400 | `POST /leads/import` had no rows, or no row named a company, a website or a company email |
 | `lead_import_too_large` | 400 | `POST /leads/import` had more than 2,000 rows |
 | `invalid_lead_ids` | 400 | `POST /leads/ai-column` named no leads or more than 25 |

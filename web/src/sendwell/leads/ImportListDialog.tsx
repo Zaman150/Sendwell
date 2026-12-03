@@ -2,7 +2,7 @@
 // enrichment then runs on them like on a search.
 import { useMemo, useRef, useState } from "react";
 import { FileUpIcon, Loader2Icon, UploadIcon } from "lucide-react";
-import { toast } from "sonner";
+import toast from "react-hot-toast/headless";
 import LeadDialog from "@/components/app/leads/LeadDialog";
 import { Toggle } from "@/components/app/campaigns/preferences/components/CampaignPreferenceBoolBox";
 import { Label, TextInput } from "@/components/ui/field";
@@ -52,7 +52,7 @@ const looksLikeSite = (v: string) => /^(https?:\/\/)?(www\.)?[a-z0-9-]+(\.[a-z0-
 
 // parseList turns pasted text or a CSV into rows: with a header row each column
 // is matched to a field; without one, a website, an email or a company name per line.
-export function parseList(text: string): LeadImportRow[] {
+function parseList(text: string): LeadImportRow[] {
     const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
     if (lines.length === 0) return [];
     const first = lines[0];

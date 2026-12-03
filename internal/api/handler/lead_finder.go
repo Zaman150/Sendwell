@@ -501,12 +501,14 @@ func (h *Handler) UpdateLeadSearch(c *gin.Context) {
 	var in struct {
 		Name  *string `json:"name"`
 		Saved *bool   `json:"saved"`
+		// Refresh re-runs a saved search: daily, weekly, monthly or off.
+		Refresh *string `json:"refresh"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
 		errx.JSON(c, errx.InvalidBody(err))
 		return
 	}
-	out, err := h.LeadFinderService.UpdateSearch(c.Request.Context(), orgID, id, in.Name, in.Saved)
+	out, err := h.LeadFinderService.UpdateSearch(c.Request.Context(), orgID, id, in.Name, in.Saved, in.Refresh)
 	if err != nil {
 		leadsFail(c, err, "update search")
 		return

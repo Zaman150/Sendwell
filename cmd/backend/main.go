@@ -2770,6 +2770,7 @@ func main() {
 			leadFinderSuppress, _ := advancedRepository.(leadfinder.DomainSuppressor)
 			leadFinderServiceForHandler = leadfinder.NewService(leadfinder.Deps{
 				Suppress: leadFinderSuppress,
+				Notifier: leadFinderNotifier(notificationService),
 				Profile: func(ctx context.Context, orgID uuid.UUID) (buyingsignals.Profile, bool) {
 					if icpService == nil {
 						return buyingsignals.Profile{}, false
@@ -2873,6 +2874,7 @@ func main() {
 				},
 			})
 			go jobrun.Loop(ctx, "lead_enrichment_runs", time.Minute, true, leadFinderServiceForHandler.RunPendingEnrichment)
+			go jobrun.Loop(ctx, "lead_search_refresh", 15*time.Minute, true, leadFinderServiceForHandler.RunDueRefreshes)
 			icpService = &icp.Service{Store: repository.NewICPRepository(primaryDB.Pool), Notes: organizationService, Reader: leadFinderServiceForHandler, AI: aiProvider,
 				Rematch: leadFinderServiceForHandler.RematchICP}
 			if socialServiceForHandler != nil {
@@ -3605,4 +3607,12 @@ func dangerZoneBilling(svc stripe.StripeService) dangerzone.BillingLookup {
 		return nil
 	}
 	return svc
+}
+
+// leadFinderNotifier is the notification service as the lead finder's notifier, nil when there is none.
+func leadFinderNotifier(n notification.Service) leadfinder.Notifier {
+	if n == nil {
+		return nil
+	}
+	return n
 }

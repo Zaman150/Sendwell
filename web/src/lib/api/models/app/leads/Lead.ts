@@ -89,6 +89,8 @@ export interface LeadSite {
   // Titles on the public job board the site links to, and which board it is.
   open_roles?: string[];
   job_board?: string;
+  // The latest posts from the company's own blog or press feed.
+  news?: { title: string; url?: string; date: string }[];
   ads_running?: boolean;
   tech?: string[];
   kvk_number?: string;
@@ -279,6 +281,15 @@ export interface LeadPoint {
   in_contacts: boolean;
 }
 
+export type LeadSearchRefresh = "daily" | "weekly" | "monthly";
+
+// What a saved search's PATCH changes; refresh "off" stops a schedule.
+export interface LeadSearchPatch {
+  name?: string;
+  saved?: boolean;
+  refresh?: LeadSearchRefresh | "off";
+}
+
 export interface LeadSearch {
   id: string;
   created_by_user_id: string | null;
@@ -291,6 +302,9 @@ export interface LeadSearch {
   country?: string;
   area: LeadArea;
   saved: boolean;
+  // Re-runs the saved search on a schedule; "" is never.
+  refresh_interval?: LeadSearchRefresh | "";
+  next_refresh_at?: string | null;
   result_count: number;
   pages_fetched: number;
   has_more: boolean;

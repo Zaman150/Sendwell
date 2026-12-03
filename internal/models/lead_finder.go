@@ -172,6 +172,8 @@ type LeadSite struct {
 	// which system it is (greenhouse, lever, ashby, workable, recruitee, smartrecruiters).
 	OpenRoles []string `json:"open_roles,omitempty"`
 	JobBoard  string   `json:"job_board,omitempty"`
+	// News is the latest posts from the feed the company's own site publishes.
+	News []LeadNews `json:"news,omitempty"`
 	// Tech is the technologies the home page shows (techdetect names).
 	Tech       []string `json:"tech,omitempty"`
 	AdsRunning *bool    `json:"ads_running,omitempty"`
@@ -249,6 +251,13 @@ type LeadPhoneCheck struct {
 	Country string `json:"country,omitempty"`
 	// LineType is mobile, fixed, fixed_or_mobile, voip, toll_free, premium, business or unknown.
 	LineType string `json:"line_type,omitempty"`
+}
+
+// LeadNews is one dated post from a company's own blog or press feed.
+type LeadNews struct {
+	Title string    `json:"title"`
+	URL   string    `json:"url,omitempty"`
+	Date  time.Time `json:"date"`
 }
 
 // LeadSocialProfile is what a business's public Facebook page or Instagram
@@ -414,16 +423,19 @@ type LeadSearch struct {
 	Category        string       `json:"category"`
 	LocationLabel   string       `json:"location_label"`
 	// Country is an ISO code a location-free search is limited to; empty is everywhere.
-	Country      string    `json:"country"`
-	Area         LeadArea  `json:"area"`
-	Saved        bool      `json:"saved"`
-	ResultCount  int       `json:"result_count"`
-	PagesFetched int       `json:"pages_fetched"`
-	HasMore      bool      `json:"has_more"`
-	NextCursor   string    `json:"-"`
-	LastRunAt    time.Time `json:"last_run_at"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	Country string   `json:"country"`
+	Area    LeadArea `json:"area"`
+	Saved   bool     `json:"saved"`
+	// RefreshInterval re-runs a saved search: daily, weekly, monthly or "" for never.
+	RefreshInterval string     `json:"refresh_interval"`
+	NextRefreshAt   *time.Time `json:"next_refresh_at"`
+	ResultCount     int        `json:"result_count"`
+	PagesFetched    int        `json:"pages_fetched"`
+	HasMore         bool       `json:"has_more"`
+	NextCursor      string     `json:"-"`
+	LastRunAt       time.Time  `json:"last_run_at"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
 // LeadEnrichmentRun is one background pass reading leads' websites.

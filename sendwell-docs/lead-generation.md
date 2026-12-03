@@ -107,6 +107,22 @@ a download link), then load it either way:
 docker compose -p warmbly exec backend warmblyctl companies import --file /data/blobs/free_company_dataset.csv.gz
 ```
 
+Official registers load the same way, from their published bulk files, and
+leave out companies that have closed, gone bankrupt or are winding up:
+
+- **Norway, Enhetsregisteret** (NLOD): the link
+  `https://data.brreg.no/enhetsregisteret/api/enheter/lastned/csv` gives every
+  company with its website, head count, industry, town and founding date.
+- **UK, Companies House** (OGL): the BasicCompanyData `.zip` from
+  download.companieshouse.gov.uk, with SIC industry, post town and
+  incorporation date (no websites).
+- **France, SIRENE** (Licence Ouverte): the StockUniteLegale `.zip` from
+  data.gouv.fr, with NAF activity, head count band and creation date.
+
+A `.zip` is saved to a temporary file and its largest CSV read; each register
+is detected from its header and stored as its own source (`brreg`,
+`companies_house`, `sirene`) with its country filled in.
+
 "Only this country" in the panel, or `--country NL`, loads one country only,
 which keeps the table small. Any other
 dataset with a `name` column works too (`website` or `domain`, `industry`,
@@ -221,6 +237,8 @@ without any AI call:
 | Outdated site | Old copyright year, no HTTPS or not mobile friendly |
 | No analytics | No analytics or ad pixel |
 | Running ads | Meta Ad Library, when `META_AD_LIBRARY_TOKEN` is set |
+| Recent news | A post in the last 90 days on the company's own RSS or Atom feed |
+| Raised funding | A funding round announced in that feed in the last year |
 
 The **fit score** (0 to 100) adds up to 30 for an industry match, 20 for a
 region match and 50 for the share of your chosen signals the company shows. A
@@ -492,3 +510,23 @@ the markup cannot show (`internal/pkg/techdetect/dns.go`): the mailbox provider
 (Google Workspace, Microsoft 365, Zoho), and the services in its SPF record or
 verified on it (HubSpot, Salesforce, Zendesk, Mailchimp, SendGrid, Atlassian
 and others), including for sites that block readers.
+
+## Formula columns, conditions and scheduled refresh
+
+- **Formula columns** sit with the AI columns (`ai_columns` entries with
+  `kind: "formula"` and a `formula`), so they need no storage of their own and
+  travel with the workspace. They are evaluated in the dashboard by a small
+  parser in `web/src/sendwell/leads/formula.ts` (no `eval`): fields such as
+  `fit`, `employees`, `tech`, `signals`, `open_roles`, `has_email`,
+  operators, `if`, `contains`, `concat` and the rest, and `ai("Column")` for
+  an AI column's answer.
+- **Only run if** (`run_if` on an AI column) uses the same language; the grid
+  sends only rows where it is true and shows the rest as skipped.
+- **Scheduled refresh** (migration `000438`, `lead_searches.refresh_interval`
+  and `next_refresh_at`): `PATCH /leads/searches/:id` with `refresh` set to
+  `daily`, `weekly`, `monthly` or `off`. A backend loop
+  (`lead_search_refresh`, every 15 minutes) claims due searches with `FOR
+  UPDATE SKIP LOCKED`, re-runs their first page, enriches up to 50 new leads
+  and notifies the search's creator under Team activity.
+- **News** comes from the company's own feed only (`site.news`); GDELT was
+  tried and refuses automated callers too often to rely on.

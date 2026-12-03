@@ -34,6 +34,11 @@ export interface ICPAIColumn {
     name: string;
     prompt: string;
     format: AIColumnFormat;
+    // "formula" computes the value in the table from the lead's fields; missing is an AI question.
+    kind?: "ai" | "formula";
+    formula?: string;
+    // An AI column skips rows where this condition over the lead's fields is false.
+    run_if?: string;
 }
 
 export type CompanyType = "private" | "public" | "partnership" | "self_employed" | "nonprofit" | "educational" | "government";

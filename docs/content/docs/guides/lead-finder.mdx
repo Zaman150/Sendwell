@@ -177,7 +177,11 @@ The list is a table with a column per enrichment, filled cell by cell: website r
 
 When a company's careers page links to its job board on Greenhouse, Lever, Ashby, Workable, Recruitee or SmartRecruiters, reading the site also lists its open roles (up to 25 titles) from that board's public listing, shown under **Fit and buying signals** in the lead's details, and marks the company as hiring.
 
-**AI column** adds a column that answers a question you write about every company, such as "Do they sell to other businesses?", as short text, yes or no, or a number. The instance's AI reads each company's listing and website to answer, and answers "Unknown" when they do not say. A workspace can have up to 10. AI usage is charged to your [balance](/guides/ai-credits/) like other AI work, and costs nothing when the instance runs a local model.
+When a company's own site publishes a news or blog feed (RSS or Atom, linked from its home page, or the standard feed of a WordPress site or of its blog section), its latest posts from the past year show under **Fit and buying signals** with their dates and links. A post in the last 90 days adds the **Recent news** signal, and a headline announcing a funding round in the last year adds **Raised funding**. No news service is used, so this costs nothing and covers only what the company publishes itself.
+
+**AI column** adds a column that answers a question you write about every company, such as "Do they sell to other businesses?", as short text, yes or no, or a number. The instance's AI reads each company's listing and website to answer, and answers "Unknown" when they do not say. An AI column can have an **Only run if** condition, such as `fit >= 60 and has_website`: rows where it is false show **Skipped** and are never sent to the AI, so a column only spends on leads worth it. A workspace can have up to 10 AI and formula columns. AI usage is charged to your [balance](/guides/ai-credits/) like other AI work, and costs nothing when the instance runs a local model.
+
+A **formula** column, chosen in the same panel, computes a value from what is already known about each lead, like a spreadsheet formula: `if(fit >= 70 and has_email, "Call first", "Later")`, `concat(first(name), " in ", city)` or `contains(tech, "Shopify") and reviews < 20`. It reads the lead's name, contact details, place, category, rating, reviews, reach score, fit, company facts, tech, buying signals, tags, people, open roles and news, and an AI column's answer as `ai("Column name")`. Formulas are worked out in the table as it is shown, instantly and at no cost; a formula that cannot be read says why under the field as you type it.
 
 The Facebook page and Instagram business profile linked from a company's website are read when the instance has Meta's API access set up, adding followers and any email, phone or website they publish. **People on LinkedIn** in a lead's details opens the LinkedIn search for that company.
 
@@ -212,6 +216,8 @@ The header shows which search the list is scoped to. Clear it to see every lead 
 ## Saved searches
 
 Every search is listed under the search form, the latest few first with the rest a click away. Bookmark one to keep it under **Saved** at the top, rename it, or open it to see its leads and area again. Deleting a search keeps its leads.
+
+A saved search can also run again on its own: open its menu and pick **Refresh daily**, **weekly** or **monthly** (an imported list has nothing to search again). Each run asks the source for its first page again, adds the companies the search had not found before, reads up to 50 of their websites, and sends you a notification under **Team activity** saying how many are new. A refresh is charged like any other search page, and **Stop refreshing** in the same menu ends the schedule. Through the API, `PATCH /leads/searches/:id` takes `refresh` as `daily`, `weekly`, `monthly` or `off`.
 
 ## Add to contacts
 

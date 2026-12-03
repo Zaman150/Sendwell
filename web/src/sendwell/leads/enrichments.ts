@@ -223,6 +223,8 @@ const SIGNAL_LABEL: Record<string, string> = {
     missing_reviews: "Few reviews",
     outdated_site: "Outdated site",
     no_analytics: "No analytics",
+    recent_news: "Recent news",
+    raised_funding: "Raised funding",
 };
 
 export function signalLabel(s: string): string {
