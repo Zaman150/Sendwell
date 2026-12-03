@@ -89,6 +89,10 @@ account click here back top next previous page submit send message name first la
 where when mission vision values history story approach philosophy leadership staff board directors founders
 management partners associates doctors providers hygienists members owner founder director manager ceo president
 chief officer partner principal dentist doctor attorney lawyer agent broker chef stylist therapist trainer coach
+dentists endodontist endodontists endodontics orthodontist orthodontists periodontist periodontics prosthodontics
+invisalign braces aligners surgery surgeon oral mouth reconstruction crowns veneers bridges dentures sedation
+extraction extractions wisdom hygiene smile smiles sleep apnea tmj botox fillers laser therapy treatment treatments
+procedures procedure technology tooth teeth fairy chat frequently asked questions faq faqs testimonial resources
 specialist assistant receptionist coordinator administrator technician nurse consultant advisor engineer designer
 see open closed holiday holidays special wine beer drinks cocktails tickets visit visitors shipping returns faq faqs
 help support resources library portal download downloads video videos photo photos community sponsors donate

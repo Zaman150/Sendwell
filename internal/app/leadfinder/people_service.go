@@ -303,6 +303,7 @@ func (s *Service) enrichPeople(ctx context.Context, run *models.LeadEnrichmentRu
 	if err != nil {
 		return 0, err
 	}
+	found = withoutPlaceNames(found, l.City)
 	people, stale := mergeFound(existing[l.ID], found)
 	for _, p := range stale {
 		if _, err := s.Repo.DeletePerson(ctx, run.OrganizationID, l.ID, p.ID); err != nil {
@@ -603,4 +604,20 @@ func (s *Service) RefundWorkEmail(ctx context.Context, orgID uuid.UUID, key stri
 	if _, err := s.Credits.RefundCharge(context.WithoutCancel(ctx), orgID, key, "lead_person_email_refund"); err != nil {
 		log.Warn().Err(err).Msg("leadfinder: could not refund an unused work email search")
 	}
+}
+
+// withoutPlaceNames drops "people" named after the business's own town, which
+// are service headings ("Invisalign Dallas", "San Antonio Endodontist").
+func withoutPlaceNames(found []FoundPerson, city string) []FoundPerson {
+	c := " " + folded(city) + " "
+	if len(strings.TrimSpace(c)) < 3 {
+		return found
+	}
+	out := found[:0]
+	for _, p := range found {
+		if !strings.Contains(" "+folded(p.Name)+" ", c) {
+			out = append(out, p)
+		}
+	}
+	return out
 }
