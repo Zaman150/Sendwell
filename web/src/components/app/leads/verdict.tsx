@@ -8,7 +8,20 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
     dismissed: "Dismissed",
 };
 
+// An address the mailbox check could not settle (its domain does take mail), that the
+// business publishes on its own site under its own domain.
+export function likelyValid(e?: LeadEmail): boolean {
+    return !!e && e.status === "unknown" && (e.source === "website" || e.source === "search") && e.domain_match;
+}
+
+// Why an address reads as likely valid, for a tooltip.
+export function likelyHint(e?: LeadEmail): string {
+    const where = e?.source === "search" ? "Shown on a page about the company" : "Published on the company's own website";
+    return `${where}, on its own domain, and the domain takes mail. The mailbox itself was not checked.`;
+}
+
 export function emailVerdict(e?: LeadEmail): { label: string; tone: string; icon: React.ReactNode } {
+    if (likelyValid(e)) return { label: "Likely valid", tone: "text-sky-700", icon: <CircleCheckIcon className="size-3" /> };
     switch (e?.status) {
         case "valid":
             return { label: "Valid", tone: "text-emerald-700", icon: <CircleCheckIcon className="size-3" /> };

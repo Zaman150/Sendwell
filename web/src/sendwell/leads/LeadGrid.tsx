@@ -26,7 +26,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { PopoverMenu, PopoverMenuContent, PopoverMenuItem, PopoverMenuLabel, PopoverMenuSeparator, PopoverMenuTrigger } from "@/components/ui/popover-menu";
 import { StatusBadge } from "@/components/app/leads/badges";
-import { emailVerdict } from "@/components/app/leads/verdict";
+import { emailVerdict, likelyHint, likelyValid } from "@/components/app/leads/verdict";
 import { useEnrichLeads } from "@/lib/api/hooks/app/leads/useLeads";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { Lead, LeadFinderConfig, LeadSelection, LeadSort } from "@/lib/api/models/app/leads/Lead";
@@ -937,11 +937,20 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
         case "verify": {
             const e = primaryEmail(lead);
             const v = emailVerdict(e);
-            const label = v.label === "Valid" ? "Verified" : e?.status === "unknown" ? "Unknown" : e?.status === "risky" && e.sub_status === "catch_all" ? "Catch-all" : v.label;
-            const tone =
-                v.label === "Valid" ? "bg-emerald-50 text-emerald-700" : v.label === "Risky" ? "bg-amber-50 text-amber-700" : v.label === "Invalid" ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-600";
+            const likely = likelyValid(e);
+            const label = likely ? "Likely valid" : v.label === "Valid" ? "Verified" : e?.status === "unknown" ? "Unknown" : e?.status === "risky" && e.sub_status === "catch_all" ? "Catch-all" : v.label;
+            const tone = likely
+                ? "bg-sky-50 text-sky-700"
+                : v.label === "Valid"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : v.label === "Risky"
+                    ? "bg-amber-50 text-amber-700"
+                    : v.label === "Invalid"
+                      ? "bg-rose-50 text-rose-700"
+                      : "bg-slate-100 text-slate-600";
+            const why = likely ? likelyHint(e) : e?.status === "unknown" ? "The mail server could not be asked about this mailbox, and nothing else confirms it." : e?.sub_status || undefined;
             return (
-                <span className={cn("inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10.5px] font-medium", tone)} title={e?.sub_status || undefined}>
+                <span className={cn("inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10.5px] font-medium", tone)} title={why}>
                     {v.icon}
                     {label}
                 </span>
