@@ -308,8 +308,9 @@ func (w *Wikidata) Companies(ctx context.Context, text, country string, c models
 		return nil, 0, errors.New("Wikidata is turned off on this instance")
 	}
 	var filters strings.Builder
+	// The code is matched at any rank: the Netherlands' "NL" is not truthy, the Kingdom's is.
 	if country != "" {
-		fmt.Fprintf(&filters, "  ?item wdt:P17 ?cty . ?cty wdt:P297 %s .\n", sparqlString(strings.ToUpper(country)))
+		fmt.Fprintf(&filters, "  ?item wdt:P17 ?cty . ?cty p:P297/ps:P297 %s .\n", sparqlString(strings.ToUpper(country)))
 	}
 	// An unrecorded size or founding year keeps the company; the ICP check decides once it is read.
 	if c.EmployeesMin > 0 || c.EmployeesMax > 0 {
@@ -349,7 +350,7 @@ func (w *Wikidata) Companies(ctx context.Context, text, country string, c models
   } LIMIT ` + strconv.Itoa(limit) + ` OFFSET ` + strconv.Itoa(offset) + ` }
   OPTIONAL { ?item wdt:P1128 ?emp }
   OPTIONAL { ?item wdt:P571 ?inc }
-  OPTIONAL { ?item wdt:P17 ?c2 . ?c2 wdt:P297 ?cc }
+  OPTIONAL { ?item wdt:P17 ?c2 . ?c2 p:P297/ps:P297 ?cc }
   OPTIONAL { ?item wdt:P159 ?hq }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,nl,de,fr,es". }
 }`

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/warmbly/warmbly/internal/models"
+	"unicode"
 )
 
 // Sidecar sources run as separate containers the operator starts; each is
@@ -232,7 +233,65 @@ var skipHosts = []string{"google.", "facebook.com", "instagram.com", "linkedin.c
 	"bizapedia.", "manta.com", "reddit.com", "quora.com", "medium.com", "tiktok.com", "pinterest.", "funda.nl", "jameda.", "gelbeseiten."}
 
 // listTitle marks a result that is a list of companies rather than a company.
-var listTitle = regexp.MustCompile(`(?i)^(top ?\d+|the \d+ best|\d+ best|best |beste |de beste|overzicht|lijst|list of|directory|vergelijk|compare )`)
+var listTitle = regexp.MustCompile(`(?i)^(top ?\d+|the \d+ best|\d+ best|best |beste |de beste|overzicht|lijst|list of|directory|vergelijk|compare |alle |all the )`)
+
+// listWords mark a list page wherever they sit in its title.
+var listWords = regexp.MustCompile(`(?i)(overzicht|overview|directory|\blijst\b|\blist of\b|vergelijk|comparison|\branking\b|verzeichnis|annuaire|\bgids\b)`)
+
+// listHosts are words a directory's own domain is made of.
+var listHosts = []string{"overzicht", "index", "gids", "directory", "vergelijk", "ranking", "top10", "lijst"}
+
+// fillerWords carry no name in a page title ("Dakdekker in Utrecht").
+var fillerWords = toSet("in de het een van voor uw je the a an of for your and en und der die das le la les et y el los")
+
+// webLeadName names a web result: its title's first part, or its domain when
+// that part is only the searched words and the place.
+func webLeadName(title, domain, term, where string) string {
+	name := strings.TrimSpace(strings.SplitN(strings.SplitN(title, " | ", 2)[0], " - ", 2)[0])
+	known := toSet(strings.ToLower(term + " " + where))
+	for _, w := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if !known[w] && !fillerWords[w] {
+			return firstNonEmpty(name, domain)
+		}
+	}
+	label := domain
+	if i := strings.Index(label, "."); i > 0 {
+		label = label[:i]
+	}
+	return titleWords(strings.NewReplacer("-", " ", "_", " ").Replace(label))
+}
+
+// listResult reports whether a web result lists companies of the kind searched
+// rather than being one: by its title, its host, or the kind in the plural.
+func listResult(title, host, term string) bool {
+	title = strings.TrimSpace(title)
+	if listTitle.MatchString(title) || listWords.MatchString(title) {
+		return true
+	}
+	host = strings.ToLower(host)
+	for _, w := range listHosts {
+		if strings.Contains(host, w) {
+			return true
+		}
+	}
+	words := strings.Fields(strings.ToLower(term))
+	if len(words) == 0 || len(words[len(words)-1]) < 4 {
+		return false
+	}
+	kind := words[len(words)-1]
+	plurals := []string{kind + "s", kind + "en"}
+	if strings.HasSuffix(kind, "y") {
+		plurals = append(plurals, strings.TrimSuffix(kind, "y")+"ies")
+	}
+	for _, w := range strings.FieldsFunc(strings.ToLower(title), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		for _, pl := range plurals {
+			if w == pl {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 	text := queryText(q)
@@ -288,12 +347,12 @@ func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 				skip = true
 			}
 		}
-		if skip || domain == "" || listTitle.MatchString(strings.TrimSpace(r.Title)) {
+		if skip || domain == "" || listResult(r.Title, u.Hostname(), queryText(q)) {
 			continue
 		}
 		seen[domain] = true
-		name := strings.TrimSpace(strings.SplitN(strings.SplitN(r.Title, " | ", 2)[0], " - ", 2)[0])
-		leads = append(leads, models.Lead{Provider: models.LeadProviderSearXNG, ExternalID: domain, Name: firstNonEmpty(name, domain),
+		name := webLeadName(r.Title, domain, queryText(q), firstNonEmpty(strings.Split(q.Location, ",")[0], CountryName(q.Country)))
+		leads = append(leads, models.Lead{Provider: models.LeadProviderSearXNG, ExternalID: domain, Name: name,
 			Website: u.Scheme + "://" + u.Host + "/", Domain: domain, Description: r.Content, Latitude: c.Lat, Longitude: c.Lng})
 	}
 	next := ""

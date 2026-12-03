@@ -19,6 +19,7 @@ import (
 
 	"github.com/warmbly/warmbly/internal/config"
 	"github.com/warmbly/warmbly/internal/pkg/safehttp"
+	"regexp"
 )
 
 const (
@@ -65,6 +66,17 @@ func Blocked(status int) bool {
 		return true
 	}
 	return false
+}
+
+// challengeMarks are what bot-protection interstitials show in place of a site.
+var challengeMarks = regexp.MustCompile(`(?i)vercel security checkpoint|<title>\s*just a moment\.\.\.|attention required! \| cloudflare|cf-browser-verification|/cdn-cgi/challenge-platform/|ddos-guard|checking your browser before accessing|captcha-delivery\.com|_incapsula_resource|pardon our interruption|/\.well-known/sgcaptcha`)
+
+// Challenge reports whether html is a bot check rather than the site itself.
+func Challenge(html string) bool {
+	if len(html) > 16<<10 {
+		html = html[:16<<10]
+	}
+	return challengeMarks.MatchString(html)
 }
 
 // New builds the readers in order, skipping any missing what it needs. It
@@ -259,6 +271,9 @@ func bearer(req *http.Request, key string) {
 func landed(ctx context.Context, name, html, final, target string) (*Page, error) {
 	if strings.TrimSpace(html) == "" {
 		return nil, fmt.Errorf("%s: the reader returned an empty page", name)
+	}
+	if Challenge(html) {
+		return nil, fmt.Errorf("%s: the site answered the reader with a bot check", name)
 	}
 	if final == "" {
 		final = target

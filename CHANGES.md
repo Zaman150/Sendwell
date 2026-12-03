@@ -4,6 +4,34 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 23: lead finder QA fixes
+
+- OpenStreetMap: a busy Overpass now falls back to Nominatim for state and
+  country searches as well as city ones, inside a 35 second Overpass budget so
+  the fallback has time to answer. Pins named only for their kind ("Dentist")
+  are left out.
+- Location search puts countries, states, counties and cities named exactly
+  what was typed first ("Texas" is the US state, not a Queensland district).
+- Wikidata matches a country's ISO code at any rank, so the Netherlands (whose
+  "NL" is not the truthy value) returns its companies: 64 software companies
+  instead of 1.
+- Web search: list and directory pages are recognised by more title words, by
+  their host and by the searched kind in the plural; the keyless phrasings no
+  longer ask for "best" or "directory" pages; a result whose title is only the
+  searched words and the place is named after its domain.
+- The keyless search drops quotes (DuckDuckGo challenged and Yahoo found
+  nothing for them, leaving Bing's unrelated pages) and skips an engine whose
+  results share no word with the question, so a listing without a website
+  finds it again.
+- A listing's website is confirmed on a slightly different spelling of the
+  name when the page carries both its street and its postcode; postcodes match
+  with or without a space, and streets without their house number.
+- Bot checks (Vercel, Cloudflare and similar) are never read as the site, so
+  no person or address is taken from one; migration `000436` removes the ones
+  already taken.
+- Enrichment progress is saved as leads finish, every two seconds at most,
+  instead of once per 24.
+
 ## Phase 22: describe your leads
 
 - **Describe your leads** at the top of the lead finder: a sentence about the

@@ -96,7 +96,7 @@ volunteer subscribe newsletter latest featured popular best top quality professi
 certified licensed insured trusted local award winning years experience dds dmd md phd esq cpa inhaber
 geschäftsführer impressum datenschutz kontakt startseite über uns leistungen termin praxis kanzlei zum zur profil
 mehr weiter lesen jetzt hier unser unsere ihr ihre alle neu anrufen buchen online-termin zahnarzt zahnärztin
-google ads maps analytics consent pixel hotjar matomo recaptcha cloudflare vimeo wordpress shopify wix squarespace
+google ads maps analytics consent pixel hotjar matomo recaptcha cloudflare vimeo wordpress shopify wix squarespace vercel netlify checkpoint security verification captcha challenge
 nuestro nuestra equipo ver más leer notre équipe voir plus lire nostro chi siamo scopri`)
 
 func toSet(words string) map[string]bool {
