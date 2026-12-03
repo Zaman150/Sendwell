@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"html"
 	"io"
 	"net/http"
@@ -117,7 +118,9 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 	if k == nil {
 		return nil, errors.New("keyless search is off")
 	}
-	cacheKey := strings.ToLower(strings.TrimSpace(query))
+	// These engines challenge or find nothing for quoted phrases; the relevance check keeps the answer on topic.
+	query = strings.Join(strings.Fields(strings.ReplaceAll(query, `"`, " ")), " ")
+	cacheKey := strings.ToLower(query)
 	if res, ok := k.cached(cacheKey); ok {
 		if limit > 0 && len(res) > limit {
 			res = res[:limit]
@@ -147,6 +150,10 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 		case <-time.After(time.Until(at)):
 		}
 		res, status, err := e.search(ctx, k.client, query)
+		if err == nil && len(res) > 0 && !relevantTo(query, res) {
+			// A soft-blocked engine answers with popular pages that share no word with the question.
+			err = fmt.Errorf("%s answered with unrelated pages", e.name)
+		}
 		if err == nil && len(res) > 0 {
 			k.remember(cacheKey, res)
 			if limit > 0 && len(res) > limit {
@@ -169,6 +176,37 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 		}
 	}
 	return nil, errors.Join(errs...)
+}
+
+// queryNoise are words in a question that any page could contain.
+var queryNoise = toSet("the and for with near company services official website contact about local best top van het een voor der die das les des")
+
+// relevantTo reports whether any result shares at least two of the query's
+// words (one when it has one), counting words run together in a domain.
+func relevantTo(query string, res []generation.SearchResult) bool {
+	var words []string
+	for _, w := range strings.Fields(folded(query)) {
+		if len(w) >= 3 && !queryNoise[w] && !strings.Contains(w, ":") {
+			words = append(words, w)
+		}
+	}
+	if len(words) == 0 {
+		return true
+	}
+	need := min(2, len(words))
+	for _, r := range res {
+		hay := strings.ReplaceAll(folded(r.Title+" "+r.Snippet+" "+r.URL), " ", "")
+		n := 0
+		for _, w := range words {
+			if strings.Contains(hay, w) {
+				n++
+			}
+		}
+		if n >= need {
+			return true
+		}
+	}
+	return false
 }
 
 func keylessGet(ctx context.Context, c *http.Client, method, u string, body io.Reader) (string, int, error) {

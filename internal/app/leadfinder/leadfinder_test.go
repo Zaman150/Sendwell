@@ -210,7 +210,7 @@ func TestOSMFallsThroughBusyMirrors(t *testing.T) {
 	if _, err := NewOSM(refused.URL+","+ok.URL, "test").Search(context.Background(), q); err == nil || errors.Is(err, errOverpassBusy) {
 		t.Fatalf("a refused query must not fall through to the next mirror: %v", err)
 	}
-	poiFallback = func(context.Context, string, string, models.LeadBounds, *Category) ([]models.Lead, error) {
+	poiFallback = func(context.Context, string, string, models.LeadBounds, string, *Category) ([]models.Lead, error) {
 		return nil, nil
 	}
 	defer func() { poiFallback = nominatimPOIs }()

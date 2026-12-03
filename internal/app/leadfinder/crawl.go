@@ -398,6 +398,13 @@ func (c *Crawler) fetch(ctx context.Context, target string, rules *robotsRules, 
 	if err != nil {
 		return nil, errors.New("the website stopped mid-page")
 	}
+	// A bot check served with 200 is the site turning us away, not its content.
+	if webread.Challenge(string(body)) {
+		if c.fallback != nil {
+			return c.read(ctx, target, http.StatusForbidden)
+		}
+		return nil, &blockedError{status: http.StatusForbidden}
+	}
 	p := parsePage(string(body))
 	p.url = resp.Request.URL
 	return p, nil

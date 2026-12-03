@@ -20,11 +20,13 @@ import (
 )
 
 const (
-	enrichChunk       = 24
-	enrichParallel    = 10
-	enrichVerifyMax   = 3
-	enrichRunTimeout  = 45 * time.Minute
-	enrichLeadTimeout = 50 * time.Second
+	enrichChunk    = 24
+	enrichParallel = 10
+	// enrichProgressEvery spaces progress writes while a chunk is still going.
+	enrichProgressEvery = 2 * time.Second
+	enrichVerifyMax     = 3
+	enrichRunTimeout    = 45 * time.Minute
+	enrichLeadTimeout   = 50 * time.Second
 	// enrichLeadSlowTimeout leaves room for a reader service and web searches.
 	enrichLeadSlowTimeout = 2 * time.Minute
 	// enrichSearchTimeout bounds one web search so it cannot eat a lead's budget.
@@ -154,17 +156,30 @@ func (s *Service) enrich(ctx context.Context, run *models.LeadEnrichmentRun) err
 			mu      sync.Mutex
 			wg      sync.WaitGroup
 			stopErr error
+			// Progress moves with the leads finished in order, so a resumed run starts where none is unfinished.
+			start, done, prefix = run.Processed, make([]bool, len(leads)), 0
+			savedAt             = time.Now()
 		)
 		sem := make(chan struct{}, enrichParallel)
 		for i := range leads {
 			wg.Add(1)
 			sem <- struct{}{}
-			go func(l *models.Lead) {
+			go func(i int, l *models.Lead) {
 				defer wg.Done()
 				defer func() { <-sem }()
 				out, found, charged, err := s.enrichLead(ctx, run, tools, l)
 				mu.Lock()
 				defer mu.Unlock()
+				done[i] = true
+				for prefix < len(done) && done[prefix] {
+					prefix++
+				}
+				if start+prefix > run.Processed && time.Since(savedAt) > enrichProgressEvery {
+					run.Processed, savedAt = start+prefix, time.Now()
+					if perr := s.Repo.UpdateEnrichmentProgress(ctx, run); perr != nil {
+						log.Warn().Err(perr).Str("run", run.ID.String()).Msg("leadfinder: could not save enrichment progress")
+					}
+				}
 				run.PeopleFound += found
 				run.ChargedMicro += charged
 				switch {
@@ -178,7 +193,7 @@ func (s *Service) enrich(ctx context.Context, run *models.LeadEnrichmentRun) err
 				if err == nil && l.Email != "" {
 					run.EmailsFound++
 				}
-			}(&leads[i])
+			}(i, &leads[i])
 		}
 		wg.Wait()
 		// A lead deleted since the run started counts as processed.

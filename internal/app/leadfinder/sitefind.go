@@ -172,15 +172,33 @@ func confirmsBusiness(p *page, l *models.Lead) bool {
 		return false
 	}
 	text := " " + folded(p.title+" "+strings.Join(p.segments, " ")) + " "
-	if !strings.Contains(text, " "+name+" ") {
-		return false
-	}
-	for _, place := range []string{l.City, l.Street, l.Postcode} {
-		if f := folded(place); len(f) >= 3 && strings.Contains(text, " "+f+" ") {
-			return true
+	// Postcodes are written with and without a space ("1063 JN", "1063JN").
+	pc := strings.ReplaceAll(folded(l.Postcode), " ", "")
+	postcode := len(pc) >= 4 && strings.Contains(strings.ReplaceAll(text, " ", ""), pc)
+	// The street's name, without the number written before or after it.
+	var streetWords []string
+	for _, w := range strings.Fields(folded(l.Street)) {
+		if !strings.ContainsAny(w, "0123456789") {
+			streetWords = append(streetWords, w)
 		}
 	}
-	return false
+	f := strings.Join(streetWords, " ")
+	street := len(f) >= 3 && strings.Contains(text, " "+f+" ")
+	if strings.Contains(text, " "+name+" ") {
+		city := folded(l.City)
+		return postcode || street || (len(city) >= 3 && strings.Contains(text, " "+city+" "))
+	}
+	// A name spelled a little differently still counts on a page carrying the business's own street and postcode.
+	if !postcode || !street {
+		return false
+	}
+	tokens, hits := nameTokens(l.Name), 0
+	for _, t := range tokens {
+		if len(t) >= 4 && strings.Contains(text, " "+t+" ") {
+			hits++
+		}
+	}
+	return hits > 0 && hits*2 >= len(tokens)
 }
 
 var phoneRun = regexp.MustCompile(`\+?\d[\d\s().\-/]{6,}\d`)

@@ -20,6 +20,8 @@ const (
 	osmMaxAreaKM2 = 2500
 	// osmHedgeAfter is how long a silent mirror gets before the next one is asked too.
 	osmHedgeAfter = 10 * time.Second
+	// osmOverpassBudget leaves the rest of a search's time for the Nominatim fallback.
+	osmOverpassBudget = 35 * time.Second
 )
 
 // DefaultOverpassURLs are public Overpass mirrors, asked in order, the next as soon as one is busy or slow. They are
@@ -110,6 +112,19 @@ type overpassElement struct {
 }
 
 func (p *osmProvider) Search(ctx context.Context, q Query) (*Page, error) {
+	octx, cancel := context.WithTimeout(ctx, osmOverpassBudget)
+	defer cancel()
+	page, err := p.searchOverpass(octx, q)
+	if errors.Is(err, errOverpassBusy) && ctx.Err() == nil {
+		// Overpass is down or full: Nominatim lists the same OpenStreetMap businesses, fewer at a time.
+		if fb, ferr := p.busyFallback(ctx, q); ferr == nil {
+			return fb, nil
+		}
+	}
+	return page, err
+}
+
+func (p *osmProvider) searchOverpass(ctx context.Context, q Query) (*Page, error) {
 	if countryMode(q) {
 		return p.searchCountry(ctx, q)
 	}
@@ -134,18 +149,6 @@ func (p *osmProvider) Search(ctx context.Context, q Query) (*Page, error) {
 		}
 		elements, err = p.hedged(ctx, ql)
 	}
-	if errors.Is(err, errOverpassBusy) {
-		// Overpass is down or full: Nominatim lists the same OpenStreetMap businesses, fewer at a time.
-		what := strings.TrimSpace(q.Text)
-		if q.Category != nil {
-			what = firstNonEmpty(q.Category.Term, q.Category.Label, what)
-		}
-		if what != "" {
-			if leads, nerr := poiFallback(ctx, p.userAgent, what, q.Area.Bounds, q.Category); nerr == nil && len(leads) > 0 {
-				return &Page{Leads: leads}, nil
-			}
-		}
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -156,6 +159,37 @@ func (p *osmProvider) Search(ctx context.Context, q Query) (*Page, error) {
 		}
 	}
 	return &Page{Leads: out}, nil
+}
+
+// busyFallback answers the first page of a search from Nominatim, inside the
+// searched box or, for a whole country, inside that country.
+func (p *osmProvider) busyFallback(ctx context.Context, q Query) (*Page, error) {
+	what := strings.TrimSpace(q.Text)
+	if q.Category != nil {
+		what = firstNonEmpty(q.Category.Term, q.Category.Label, what)
+	}
+	if what == "" || q.Cursor != "" {
+		return nil, errOverpassBusy
+	}
+	b, cc := q.Area.Bounds, ""
+	if countryMode(q) {
+		cc = strings.ToLower(q.Country)
+		res, err := nominatim(ctx, p.userAgent, CountryName(q.Country), 1, "en")
+		if err != nil || len(res) == 0 || res[0].Bounds == nil {
+			return nil, errOverpassBusy
+		}
+		b = *res[0].Bounds
+	}
+	leads, err := poiFallback(ctx, p.userAgent, what, b, cc, q.Category)
+	if err != nil || len(leads) == 0 {
+		return nil, errOverpassBusy
+	}
+	for i := range leads {
+		if leads[i].Country == "" && cc != "" {
+			leads[i].Country = strings.ToUpper(cc)
+		}
+	}
+	return &Page{Leads: leads}, nil
 }
 
 // hedged asks the mirrors in order, starting the next as soon as one is busy
@@ -250,7 +284,7 @@ var osmKinds = []string{"healthcare", "craft", "office", "shop", "amenity", "tou
 func osmLead(el overpassElement, c *Category) (models.Lead, bool) {
 	t := el.Tags
 	name := strings.TrimSpace(t["name"])
-	if name == "" {
+	if name == "" || genericName(name, c) {
 		return models.Lead{}, false
 	}
 	lat, lng := el.Lat, el.Lon
@@ -333,4 +367,20 @@ func emailDomainMatches(email, domain string) bool {
 	}
 	host := email[at+1:]
 	return host == domain || strings.HasSuffix(host, "."+domain)
+}
+
+// genericName reports a place named only for its kind ("Dentist", "Bakery"),
+// which says nothing about which business it is.
+func genericName(name string, c *Category) bool {
+	if c == nil {
+		return false
+	}
+	n := strings.ToLower(strings.TrimSpace(name))
+	for _, w := range []string{c.Term, c.Label, c.ID} {
+		w = strings.ToLower(strings.ReplaceAll(w, "_", " "))
+		if w != "" && (n == w || n == w+"s" || n == strings.TrimSuffix(w, "s")) {
+			return true
+		}
+	}
+	return false
 }

@@ -17,8 +17,8 @@ type KeylessWebSource struct{ K *KeylessSearch }
 
 func (k KeylessWebSource) ID() models.LeadProvider { return models.LeadProviderSearXNG }
 
-// keylessPhrasings are the ways one page each asks for the same companies.
-var keylessPhrasings = []string{"%s", "%s company", "best %s", "%s near me", "%s directory", "local %s", "%s services", "top %s"}
+// keylessPhrasings ask for companies' own sites, one page each; "best" or "directory" wording brings list pages.
+var keylessPhrasings = []string{"%s", "%s company", "%s contact", "local %s", "%s services", "%s official website", "%s about us", "%s near me"}
 
 func (k KeylessWebSource) Search(ctx context.Context, q Query) (*Page, error) {
 	text := queryText(q)
@@ -51,7 +51,7 @@ func (k KeylessWebSource) Search(ctx context.Context, q Query) (*Page, error) {
 			continue
 		}
 		domain := registrable(u.Hostname())
-		skip := domain == "" || seen[domain] || listTitle.MatchString(strings.TrimSpace(r.Title))
+		skip := domain == "" || seen[domain] || listResult(r.Title, u.Hostname(), text)
 		for _, h := range skipHosts {
 			if strings.Contains(u.Hostname(), h) {
 				skip = true
@@ -61,8 +61,8 @@ func (k KeylessWebSource) Search(ctx context.Context, q Query) (*Page, error) {
 			continue
 		}
 		seen[domain] = true
-		name := strings.TrimSpace(strings.SplitN(strings.SplitN(r.Title, " | ", 2)[0], " - ", 2)[0])
-		leads = append(leads, models.Lead{Provider: models.LeadProviderSearXNG, ExternalID: domain, Name: firstNonEmpty(name, domain),
+		name := webLeadName(r.Title, domain, text, firstNonEmpty(strings.Split(q.Location, ",")[0], CountryName(q.Country)))
+		leads = append(leads, models.Lead{Provider: models.LeadProviderSearXNG, ExternalID: domain, Name: name,
 			Website: u.Scheme + "://" + u.Host + "/", Domain: domain, Description: r.Snippet, Latitude: c.Lat, Longitude: c.Lng,
 			Country: strings.ToUpper(q.Country), Socials: map[string]string{}})
 	}

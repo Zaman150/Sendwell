@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/warmbly/warmbly/internal/models"
+	"sort"
 )
 
 // Sendwell: Photon's public instance rate-limits busy servers. A typed place
@@ -78,6 +79,9 @@ func (g *Geocoder) Search(ctx context.Context, q string, near *models.LatLng, li
 		return res, nil
 	}
 	res, err := g.photon(ctx, q, near, limit, lang)
+	if err == nil {
+		res = majorFirst(q, res)
+	}
 	if err != nil || len(res) == 0 {
 		if alt, aerr := nominatim(ctx, g.userAgent, q, limit, lang); aerr == nil && len(alt) > 0 {
 			res, err = alt, nil
@@ -90,6 +94,17 @@ func (g *Geocoder) Search(ctx context.Context, q string, near *models.LatLng, li
 	}
 	geoCachePut(key, res)
 	return res, nil
+}
+
+// majorKinds are the places someone typing just a name usually means.
+var majorKinds = map[string]bool{"country": true, "state": true, "region": true, "province": true, "county": true, "city": true}
+
+// majorFirst moves a country, state, county or city named exactly q ahead of
+// smaller places sharing its name ("Texas" the state, not a Queensland district).
+func majorFirst(q string, res []GeocodeResult) []GeocodeResult {
+	major := func(r GeocodeResult) bool { return strings.EqualFold(r.Label, q) && majorKinds[r.Kind] }
+	sort.SliceStable(res, func(i, j int) bool { return major(res[i]) && !major(res[j]) })
+	return res
 }
 
 // CityCenter finds a town for placing a lead: Open-Meteo first, which is made
@@ -257,9 +272,10 @@ func openMeteo(ctx context.Context, name, countryCode string, limit int, lang st
 	return out, nil
 }
 
-// nominatimPOIs lists businesses of a kind inside a box through Nominatim, for
-// when every Overpass mirror is busy. Same OpenStreetMap data, at most 50.
-func nominatimPOIs(ctx context.Context, ua, what string, b models.LeadBounds, c *Category) ([]models.Lead, error) {
+// nominatimPOIs lists businesses of a kind inside a box, and in country cc when
+// set, through Nominatim, for when every Overpass mirror is busy. Same
+// OpenStreetMap data, at most 50.
+func nominatimPOIs(ctx context.Context, ua, what string, b models.LeadBounds, cc string, c *Category) ([]models.Lead, error) {
 	nominatimMu.Lock()
 	wait := time.Until(nominatimNext)
 	nominatimNext = time.Now().Add(max(wait, 0) + 1100*time.Millisecond)
@@ -273,6 +289,9 @@ func nominatimPOIs(ctx context.Context, ua, what string, b models.LeadBounds, c 
 	}
 	v := url.Values{"q": {what}, "format": {"jsonv2"}, "limit": {"50"}, "bounded": {"1"}, "extratags": {"1"}, "addressdetails": {"1"},
 		"viewbox": {fmt.Sprintf("%.6f,%.6f,%.6f,%.6f", b.West, b.North, b.East, b.South)}}
+	if cc != "" {
+		v.Set("countrycodes", cc)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, nominatimURL+"?"+v.Encode(), nil)
 	if err != nil {
 		return nil, err

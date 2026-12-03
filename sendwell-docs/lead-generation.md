@@ -47,7 +47,9 @@ provider (`POST /leads/plan`); nothing runs until **Find leads**.
 - **Type of company.** A category, or words such as "vegan bakery".
 - **Location.** One or more cities, towns or regions, each searched within its
   own outline. No map is needed. OpenStreetMap searches up to 2,500 km² at a
-  time, so for a large region add its cities instead.
+  time; a state or province picked from the list is searched inside its own
+  boundary. When every public Overpass server is busy, a city, state or
+  country search answers its first page (up to 50) from Nominatim instead.
 - **Company filters.** Clay's Find Companies filters: employees (1-10 up to
   10K+), annual revenue (under $500K up to $1B+), company type, founded years
   and technologies used. Pick neighbouring bands for a wider range. Saved to the
@@ -355,7 +357,10 @@ and kept only when the page names the business:
 2. Web search: the configured search, else a built-in search over DuckDuckGo's
    and Mojeek's result pages (the engines the MIT-licensed ddgs metasearch
    library reads without a key). An engine that challenges is left alone for
-   ten minutes and the other is used.
+   ten minutes and the other is used. Quotes are dropped before asking (these
+   engines challenge or find nothing for a quoted phrase), and an engine whose
+   results share no word with the question (a soft block that answers with
+   popular pages) is skipped like one that refused.
 3. Domains built from the name.
 
 The same search finds addresses at the domain ("@domain") and, for a lead with
