@@ -31,6 +31,9 @@ git.
   already taken.
 - Enrichment progress is saved as leads finish, every two seconds at most,
   instead of once per 24.
+- Page headings are no longer read as people: service and FAQ words ("Oral
+  Surgery", "Frequently Asked Questions") are not names, and a name containing
+  the business's own town ("Invisalign Dallas") is dropped.
 
 ## Phase 22: describe your leads
 
