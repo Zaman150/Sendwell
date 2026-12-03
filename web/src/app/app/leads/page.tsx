@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast/headless";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
     CheckIcon,
     FocusIcon,
@@ -12,7 +12,7 @@ import {
     MapIcon,
     MapPinnedIcon,
     MinusIcon,
-    PanelLeftIcon,
+    SearchIcon,
     PentagonIcon,
     PlusIcon,
     RotateCw,
@@ -242,6 +242,15 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const [text, setText] = useState("");
     const [sort, setSort] = useState<LeadSort>("score");
     const [sideOpen, setSideOpen] = useState(false);
+    useEffect(() => {
+        if (!sideOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            // A popover inside the panel takes Escape first.
+            if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("[data-floating]")) setSideOpen(false);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [sideOpen]);
 
     // Selection and detail.
     const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -360,6 +369,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             el?.focus({ preventScroll: true });
             return;
         }
+        setSideOpen(false);
         let targets: { label: string; area?: LeadArea }[] = placeless && placelessProviders.length ? [] : searchAreas;
         if (!targets.length && typedPlace) {
             try {
@@ -681,7 +691,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     // One column, no switching: the search form, then every past search under it.
     const sidebar = (
         <div className="flex h-full flex-col">
-            <div className="md:hidden shrink-0 h-11 px-3 flex items-center border-b border-slate-200">
+            <div className="xl:hidden shrink-0 h-11 px-3 flex items-center border-b border-slate-200">
                 <span className="text-[13px] font-semibold text-slate-900">Find businesses</span>
                 <button
                     type="button"
@@ -779,17 +789,23 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                 <button
                     type="button"
                     aria-label="Find businesses"
-                    onClick={() => setSideOpen(true)}
-                    className="md:hidden size-7 rounded-md text-slate-600 hover:bg-slate-100 inline-flex items-center justify-center"
+                    aria-expanded={sideOpen}
+                    onClick={() => setSideOpen((o) => !o)}
+                    className={cn(
+                        "xl:hidden h-7 px-2 rounded-md border inline-flex items-center gap-1.5 text-[12px] font-medium",
+                        sideOpen ? "border-sky-300 bg-sky-50 text-sky-700" : "border-slate-200 text-slate-700 hover:bg-slate-50",
+                    )}
                 >
-                    <PanelLeftIcon className="size-4" />
+                    <SearchIcon className="size-3.5" />
+                    <span className="sm:hidden">Find</span>
+                    <span className="hidden sm:inline">Find businesses</span>
                 </button>
-                <MapPinnedIcon className="hidden md:block size-4 text-sky-600" />
-                <h1 className="text-[13.5px] font-semibold text-slate-900">Lead finder</h1>
-                <div className="h-4 w-px bg-slate-200" />
+                <MapPinnedIcon className="hidden xl:block size-4 text-sky-600" />
+                <h1 className="hidden sm:block whitespace-nowrap text-[13.5px] font-semibold text-slate-900">Lead finder</h1>
+                <div className="hidden sm:block h-4 w-px bg-slate-200" />
                 {currentSearch ? (
                     <span className="min-w-0 inline-flex h-6 items-center gap-1 rounded-md bg-sky-50 pl-2 pr-1 text-[12px] text-sky-800">
-                        <span className="truncate max-w-[220px]">{currentSearch.name}</span>
+                        <span className="truncate max-w-[110px] sm:max-w-[220px]">{currentSearch.name}</span>
                         <button
                             type="button"
                             aria-label="Show every lead"
@@ -801,7 +817,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                         </button>
                     </span>
                 ) : (
-                    <span className="text-[12px] text-slate-500">All leads</span>
+                    <span className="whitespace-nowrap text-[12px] text-slate-500">All leads</span>
                 )}
                 {currentSearch?.has_more && (
                     <button
@@ -842,8 +858,33 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             </header>
 
             <div className="relative flex flex-1 min-h-0">
-                <aside className="hidden md:flex w-[316px] shrink-0 flex-col border-r border-slate-200 bg-white">{sidebar}</aside>
-                {sideOpen && <div className="md:hidden absolute inset-0 z-30 bg-white">{sidebar}</div>}
+                <aside className="hidden xl:flex w-[316px] shrink-0 flex-col border-r border-slate-200 bg-white">{sidebar}</aside>
+                {/* Narrower screens slide the search over the results instead of squeezing them. */}
+                <AnimatePresence>
+                    {sideOpen && (
+                        <motion.div
+                            key="scrim"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.18 }}
+                            onMouseDown={() => setSideOpen(false)}
+                            className="xl:hidden absolute inset-0 z-30 bg-slate-900/25"
+                        />
+                    )}
+                    {sideOpen && (
+                        <motion.div
+                            key="panel"
+                            initial={{ x: -24, opacity: 0 }}
+                            animate={{ x: 0, opacity: 1 }}
+                            exit={{ x: -24, opacity: 0 }}
+                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                            className="xl:hidden absolute inset-y-0 left-0 z-30 w-full sm:w-[380px] bg-white shadow-[12px_0_32px_-16px_rgba(15,23,42,0.35)] sm:border-r sm:border-slate-200"
+                        >
+                            {sidebar}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
 
                 <div className="relative flex min-w-0 flex-1 flex-col">
                     <LeadFilterBar text={text} onText={setText} value={refine} onChange={setRefine} facets={facets.data} />
@@ -1120,7 +1161,7 @@ function Legend({ colorBy, layer, count, truncated }: { colorBy: ColorBy; layer:
 
 function EmptyHint() {
     const steps = [
-        ["Say what you want", "Describe your leads in a sentence, or pick a kind of company on the left."],
+        ["Say what you want", "Describe your leads in a sentence, or pick a kind of company in Find businesses."],
         ["Say where", "A city, a whole country, an area you draw, or nowhere to search everywhere. Then press Find leads."],
         ["Get the details", "The first 10 are enriched for you: website, phone, people and checked emails. Press Run on a column for the rest."],
         ["Use them", "Select rows to add them to contacts or a campaign, or export them."],
