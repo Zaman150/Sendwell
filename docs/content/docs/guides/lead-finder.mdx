@@ -177,7 +177,15 @@ The Facebook page and Instagram business profile linked from a company's website
 
 ### Google rating
 
-**Find people and emails** also fills a lead's **Rating** and review count from Google when the listing had none, for example a business found on OpenStreetMap. It asks Google's Places API when your workspace or instance has a Google Maps Platform key, a single small lookup per business. Without one, it uses the open-source Google Maps scraper (gosom/google-maps-scraper) when your operator runs it. Scraping Google Maps may breach Google's terms; the Places API is the sanctioned route.
+**Find people and emails** also fills a lead's **Rating** and review count when the listing had none, for example a business found on OpenStreetMap. The sources are tried in order and the first that has a rating wins:
+
+1. Google's Places API, when your workspace or instance has a Google Maps Platform key (billed by Google past its free monthly quota).
+2. Google Maps read without a key: one request per business, paced, and paused for a while when Google answers with anything but results. It costs nothing.
+3. The open-source Google Maps scraper (gosom/google-maps-scraper), when your operator runs it.
+4. The business's Facebook page rating, when the Facebook Graph API is configured.
+5. The schema.org rating the business's own website publishes.
+
+The lead drawer says where the rating came from (on Google, on Facebook or on its website). Without a key every source is free. Reading Google Maps without the API, directly or through the scraper, may breach Google's terms; the Places API is the sanctioned route.
 
 ### Compliance
 

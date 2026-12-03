@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,17 +16,36 @@ import (
 	"github.com/warmbly/warmbly/internal/models"
 )
 
-// Sendwell: a lead's Google rating and review count. Google's Places API is
-// the official source and is asked first when a key is set; otherwise the
-// gosom/google-maps-scraper sidecar, when the operator runs one, looks the
-// business up. Without either, the rating stays as the listing gave it.
+// Sendwell: a lead's rating and review count. The sources are tried in
+// order and the first answer wins: Google Places when a key is set, then the
+// free ones, which cost nothing: Google Maps read without a key, the
+// gosom/google-maps-scraper sidecar when the operator runs one, the business's
+// Facebook page when the Graph API is configured, and the schema.org rating
+// its own site publishes.
 
 const googleRatingMask = "places.displayName,places.rating,places.userRatingCount,places.googleMapsUri,places.location"
 
-// applyGoogleRating fills a missing rating from Google.
-func (s *Service) applyGoogleRating(ctx context.Context, orgID uuid.UUID, l *models.Lead) {
+// Where a lead's rating came from.
+const (
+	ratingSourceGoogle   = "google"
+	ratingSourceFacebook = "facebook"
+	ratingSourceWebsite  = "website"
+)
+
+// googleMapsLookup is the keyless Maps lookup, swappable in tests.
+var googleMapsLookup = googleMapsRating
+
+// applyRating fills a missing rating from the first source that has one.
+func (s *Service) applyRating(ctx context.Context, orgID uuid.UUID, l *models.Lead, site *CrawlResult) {
 	if l.Rating != nil || strings.TrimSpace(l.Name) == "" {
 		return
+	}
+	set := func(rating float64, count *int, link, source string) {
+		l.Rating, l.ReviewCount = &rating, count
+		l.Site.RatingSource = source
+		if link != "" && (l.MapsURL == "" || strings.Contains(l.MapsURL, "openstreetmap.org")) {
+			l.MapsURL = link
+		}
 	}
 	key := s.workspaceKey(ctx, orgID, models.LeadProviderGooglePlaces, s.connections(ctx, orgID))
 	if key == "" {
@@ -32,21 +53,91 @@ func (s *Service) applyGoogleRating(ctx context.Context, orgID uuid.UUID, l *mod
 	}
 	if key != "" {
 		if rating, count, link, ok := placesRating(ctx, key, l); ok {
-			l.Rating, l.ReviewCount = &rating, count
-			if l.MapsURL == "" || strings.Contains(l.MapsURL, "openstreetmap.org") {
-				l.MapsURL = link
-			}
+			set(rating, count, link, ratingSourceGoogle)
+			return
 		}
+	}
+	if rating, count, link, ok := googleMapsLookup(ctx, l); ok {
+		set(rating, count, link, ratingSourceGoogle)
 		return
 	}
 	if g, ok := s.sidecar(models.LeadProviderGMapsSidecar).(*GMapsSidecar); ok && g != nil {
-		if r := g.lookup(ctx, l); r != nil {
-			l.Rating, l.ReviewCount = r.Rating, r.ReviewCount
-			if l.MapsURL == "" || strings.Contains(l.MapsURL, "openstreetmap.org") {
-				l.MapsURL = r.MapsURL
+		if r := g.lookup(ctx, l); r != nil && r.Rating != nil {
+			set(*r.Rating, r.ReviewCount, r.MapsURL, ratingSourceGoogle)
+			return
+		}
+	}
+	if s.Facebook != nil && l.Socials["facebook"] != "" {
+		if rating, count, ok := s.Facebook.Rating(ctx, l.Socials["facebook"]); ok {
+			set(rating, count, "", ratingSourceFacebook)
+			return
+		}
+	}
+	if site != nil && site.Rating != nil {
+		set(*site.Rating, site.ReviewCount, "", ratingSourceWebsite)
+	}
+}
+
+// schemaRating reads the first schema.org aggregateRating in a page's JSON-LD.
+func schemaRating(blocks []string) (*float64, *int) {
+	var rating *float64
+	var count *int
+	visited := 0
+	var walk func(v any, depth int)
+	walk = func(v any, depth int) {
+		if rating != nil || depth > 8 || visited > 400 {
+			return
+		}
+		visited++
+		switch x := v.(type) {
+		case []any:
+			for _, e := range x {
+				walk(e, depth+1)
+			}
+		case map[string]any:
+			if ar, ok := x["aggregateRating"].(map[string]any); ok {
+				best := schemaNumber(ar["bestRating"])
+				if best <= 0 {
+					best = 5
+				}
+				if v := schemaNumber(ar["ratingValue"]); v > 0 && v <= best {
+					r := math.Round(v/best*50) / 10
+					rating = &r
+					n := int(schemaNumber(ar["ratingCount"]))
+					if n <= 0 {
+						n = int(schemaNumber(ar["reviewCount"]))
+					}
+					if n > 0 {
+						count = &n
+					}
+					return
+				}
+			}
+			for k, e := range x {
+				if k != "@context" {
+					walk(e, depth+1)
+				}
 			}
 		}
 	}
+	for _, b := range blocks {
+		var v any
+		if json.Unmarshal([]byte(strings.TrimSpace(b)), &v) == nil {
+			walk(v, 0)
+		}
+	}
+	return rating, count
+}
+
+func schemaNumber(v any) float64 {
+	switch x := v.(type) {
+	case float64:
+		return x
+	case string:
+		f, _ := strconv.ParseFloat(strings.TrimSpace(strings.ReplaceAll(x, ",", ".")), 64)
+		return f
+	}
+	return 0
 }
 
 // placesRating asks Places Text Search for the business near where it is.

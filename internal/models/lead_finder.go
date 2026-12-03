@@ -176,6 +176,8 @@ type LeadSite struct {
 	// the official APIs are configured.
 	Facebook  *LeadSocialProfile `json:"facebook,omitempty"`
 	Instagram *LeadSocialProfile `json:"instagram,omitempty"`
+	// RatingSource is where the lead's rating came from: google, facebook or website.
+	RatingSource string `json:"rating_source,omitempty"`
 	// AI holds the answers to the workspace's AI columns, by column id.
 	AI map[string]LeadAIAnswer `json:"ai,omitempty"`
 	// Firmographics are the company facts the ideal customer profile filters on.
