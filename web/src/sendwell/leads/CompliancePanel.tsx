@@ -134,8 +134,8 @@ const POINTS: Point[] = [
     step: "Optional",
     title: "Two optional parts carry more risk",
     summary:
-      "The Google Maps scraper and the keyless web search. Prefer the official APIs.",
-    body: "The Google Maps scraper (gosom/google-maps-scraper) only runs when your operator starts it, and scraping Google Maps may breach Google's terms; the Places API is the sanctioned way to get Google ratings. The built-in keyless web search reads public search result pages, which search engines' terms may not allow; for strict use, set an official search API (Brave, Serper or Tavily) under Settings.",
+      "Keyless Google Maps ratings and the keyless web search. Prefer the official APIs.",
+    body: "Without a Places key, a lead's Google rating is read from Google Maps without the API (and through gosom/google-maps-scraper when your operator runs it), which may breach Google's terms; the Places API is the sanctioned way to get Google ratings. Facebook and website ratings come from the Graph API and the site's own published data. The built-in keyless web search reads public search result pages, which search engines' terms may not allow; for strict use, set an official search API (Brave, Serper or Tavily) under Settings.",
     sources: [
       {
         label: "Google Maps terms",

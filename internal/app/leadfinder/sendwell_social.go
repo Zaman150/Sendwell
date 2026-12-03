@@ -197,6 +197,24 @@ func (f *FacebookPages) Page(ctx context.Context, pageURL string) (models.LeadSo
 	return out, true
 }
 
+// Rating reads a page's star rating and how many ratings it rests on. It is a
+// request of its own: a token without access to ratings fails only this one.
+func (f *FacebookPages) Rating(ctx context.Context, pageURL string) (float64, *int, bool) {
+	id := facebookPageID(pageURL)
+	if f == nil || id == "" {
+		return 0, nil, false
+	}
+	var p struct {
+		Rating *float64 `json:"overall_star_rating"`
+		Count  *int     `json:"rating_count"`
+	}
+	q := url.Values{"fields": {"overall_star_rating,rating_count"}}
+	if !f.g.get(ctx, "/"+url.PathEscape(id), q, &p) || p.Rating == nil || *p.Rating <= 0 || *p.Rating > 5 {
+		return 0, nil, false
+	}
+	return *p.Rating, p.Count, true
+}
+
 // Profile reads a public Instagram business or creator profile. ok is false
 // when it could not (a personal account is not visible to Business Discovery).
 func (ig *InstagramBusiness) Profile(ctx context.Context, profileURL string) (models.LeadSocialProfile, bool) {

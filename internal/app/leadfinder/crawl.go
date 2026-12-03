@@ -56,6 +56,9 @@ type CrawlResult struct {
 	// Pages is each page read, with its visible text, for the signal
 	// detectors and the ICP learner. Not stored.
 	Pages []ReadPage
+	// Rating is the schema.org aggregate rating the site publishes, if any.
+	Rating      *float64
+	ReviewCount *int
 }
 
 // Crawler reads a business's own public pages, the way a visitor would: the
@@ -204,6 +207,9 @@ func (c *Crawler) Crawl(ctx context.Context, website string) (*CrawlResult, erro
 			}
 		}
 		found = append(found, extractPeople(p)...)
+		if res.Rating == nil {
+			res.Rating, res.ReviewCount = schemaRating(p.jsonld)
+		}
 		for _, ph := range p.phones {
 			if !phoneSeen[ph] && len(res.Site.Phones) < 3 {
 				phoneSeen[ph] = true

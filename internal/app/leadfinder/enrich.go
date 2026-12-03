@@ -211,9 +211,11 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	defer cancel()
 	l.OrganizationID = run.OrganizationID
 	idem := run.ID.String() + ":" + l.ID.String()
+	// The rating the business's own site publishes, the last free source tried.
+	var site *CrawlResult
 	save := func() error {
-		// The Google rating needs no website, so every enriched lead gets it.
-		s.applyGoogleRating(lctx, run.OrganizationID, l)
+		// The rating needs no website, so every enriched lead gets one when a source has it.
+		s.applyRating(lctx, run.OrganizationID, l, site)
 		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), enrichSaveTimeout)
 		defer cancel()
 		if err := s.Repo.SaveEnrichment(sctx, l); err != nil {
@@ -291,6 +293,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		now := time.Now()
 		res = &CrawlResult{Site: models.LeadSite{Error: err.Error(), Unread: models.LeadSiteUnreachable, CheckedAt: &now}}
 	}
+	site = res
 	// A site that could not be read, or published no address, may have one
 	// shown on pages about it.
 	// The domain the site lands on after redirects is the one its addresses use.
@@ -313,6 +316,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	}
 	l.Site.AcceptsAll = prev.AcceptsAll
 	l.Site.Facebook, l.Site.Instagram, l.Site.AI = prev.Facebook, prev.Instagram, prev.AI
+	l.Site.RatingSource = prev.RatingSource
 	// Known company facts outlive a read that finds fewer (a site down for a moment).
 	l.Site.Firmographics = prev.Firmographics
 	l.Site.FoundWebsite = found
