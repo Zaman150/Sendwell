@@ -14,6 +14,7 @@ import (
 
 	"github.com/warmbly/warmbly/internal/models"
 	"github.com/warmbly/warmbly/internal/pkg/buyingsignals"
+	"github.com/warmbly/warmbly/internal/pkg/techdetect"
 )
 
 // ProfileSource is the workspace's ideal customer profile as the fit score reads it.
@@ -122,14 +123,25 @@ func hiringPage(pages []ReadPage) bool {
 // applyBuyingSignals adds the catalog, hiring, ads and fit score facts to a
 // lead after its site was read.
 func (s *Service) applyBuyingSignals(ctx context.Context, crawler *Crawler, l *models.Lead, res *CrawlResult) {
+	// DNS shows the mailbox provider and sending tools even when the site turns readers away.
+	fromDNS := dnsTech(ctx, l.Domain)
 	if !res.Site.Reachable {
+		l.Site.Tech = techdetect.Merge(techLimit, l.Site.Tech, fromDNS)
 		s.applyFirmographics(ctx, l, res, nil)
 		return
 	}
-	l.Site.Tech = detectTech(res.HomeHTML)
+	l.Site.Tech = techdetect.Merge(techLimit, detectTech(res.HomeHTML), fromDNS)
 	f := buyingsignals.Facts{Platform: l.Site.Platform, SiteSignals: l.Site.Signals, CatalogSize: -1,
 		Hiring: hiringPage(res.Pages) || l.Provider == models.LeadProviderJobs, ReviewCount: l.ReviewCount}
 	f.Tech = l.Site.Tech
+	// Open roles on a public job board are the hiring signal with evidence behind it.
+	l.Site.OpenRoles, l.Site.JobBoard = nil, ""
+	if b, ok := findBoard(res); ok {
+		if roles := atsRoles(ctx, b); len(roles) > 0 {
+			l.Site.OpenRoles, l.Site.JobBoard = roles, b.kind
+			f.Hiring = true
+		}
+	}
 	if strings.EqualFold(l.Site.Platform, "Shopify") {
 		size, prices := crawler.shopifyCatalog(ctx, firstNonEmpty(l.Site.FinalURL, l.Website))
 		f.CatalogSize, f.MedianPrice = size, median(prices)

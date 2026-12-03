@@ -14,6 +14,7 @@ const GLYPH: Record<LeadProvider, string> = {
     directory: "directory",
     gleif: "gleif",
     wikidata: "wikidata",
+    import: "directory",
 };
 
 export default function SourceLogo({ provider, name, size = 5 }: { provider: LeadProvider; name: string; size?: GlyphSize }) {

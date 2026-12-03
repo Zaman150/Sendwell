@@ -166,12 +166,23 @@ func factsMissing(f *models.LeadFirmographics) bool {
 	return f == nil || f.EmployeesSource == "" || f.EmployeesSource == firmoTeamPage || f.Founded == 0 || f.CompanyType == ""
 }
 
+// factWords ask for size and founding in the words the company's country writes them in.
+func factWords(country string) string {
+	switch strings.ToUpper(country) {
+	case "NL", "BE":
+		return "medewerkers OR opgericht OR kvk OR employees"
+	case "DE", "AT", "CH":
+		return "Mitarbeiter OR gegründet OR employees"
+	}
+	return "employees OR founded"
+}
+
 // companyQueries are the searches about a company and its people: its
 // LinkedIn page and staff, and registers that name its legal form.
 func companyQueries(l *models.Lead) (facts, people string) {
 	name := `"` + strings.TrimSpace(l.Name) + `"`
 	where := strings.TrimSpace(l.City)
-	facts = strings.TrimSpace(name + " " + where + " employees OR medewerkers OR opgericht OR founded OR kvk")
+	facts = strings.TrimSpace(name + " " + where + " " + factWords(l.Country))
 	people = "site:linkedin.com/in " + name
 	return facts, people
 }

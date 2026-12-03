@@ -41,6 +41,12 @@ Press **Find leads**, pinned at the bottom of the search panel. A place you type
 
 Only businesses inside the area you searched are kept. When a source has more results than one page, **Load more** fetches the next page of the same search.
 
+## Import a list you already have
+
+**Import list** in the lead finder's header takes a list you already have, so every enrichment runs on it like on a search. Paste a CSV with a header row (company, website, city, country, phone and email are recognised, in English, Dutch, German, French and Spanish), or one website, email or company name per line, or choose a CSV file. Up to 2,000 rows go in at a time. A row needs a company name, a website or a company email address (a personal Gmail or Outlook address does not name a company); rows naming the same website are imported once.
+
+The list is saved as its own search, named as you choose, so you can filter, enrich, export or add it to contacts later. **Find people and emails right away**, on by default, starts reading each company's website straight after the import, finding a missing website from the company's name and town. Through the API this is `POST /leads/import` with `rows` and, optionally, `name` and `enrich`.
+
 ## Search LinkedIn
 
 With a LinkedIn [social account](/guides/social/) connected, or a GraphKit workspace linked, the lead finder also searches people on LinkedIn, Sales Navigator and Recruiter instead of businesses on a map. Each result shows the contact it matches, its campaigns and whether you have messaged them, and results can be added to segments, categories and campaigns. Adding them can look up each person's work email with the same person email search, charged only for an address that verifies. Lead search runs on LinkedIn only; Instagram, WhatsApp, Telegram and Facebook accounts are not used for it. See [search LinkedIn for leads](/guides/social/#search-linkedin-for-leads).
@@ -167,7 +173,9 @@ Each company is then a **Match** or **Outside** (with the reason, such as "5 emp
 
 ## The table and its columns
 
-The list is a table with a column per enrichment, filled cell by cell: website read, ICP match, company size, annual revenue, company type, founded, phone check (valid or not, international format and whether it is a mobile or landline), social profiles, buying signals, tech stack, fit score, decision makers, work email and email verification. A search enriches only its first 10 leads by itself (read the website, find the decision makers, check their addresses), as a sample you can judge before spending more; turn that off under the decision makers. Run the rest yourself: a cell on its own, or a whole column on its empty rows, the first 10 rows or the selected rows from its header. **Add enrichment** shows what each column needs, where it looks and what it costs.
+The list is a table with a column per enrichment, filled cell by cell: website read, ICP match, company size, annual revenue, company type, founded, phone check (valid or not, international format and whether it is a mobile or landline), social profiles, buying signals, tech stack (from the site's markup, and from the domain's DNS records, which name its mailbox provider and the services allowed to send as it, such as Microsoft 365, HubSpot or Zendesk, even when the site turns readers away), fit score, decision makers, work email and email verification. A search enriches only its first 10 leads by itself (read the website, find the decision makers, check their addresses), as a sample you can judge before spending more; turn that off under the decision makers. Run the rest yourself: a cell on its own, or a whole column on its empty rows, the first 10 rows or the selected rows from its header. **Add enrichment** shows what each column needs, where it looks and what it costs.
+
+When a company's careers page links to its job board on Greenhouse, Lever, Ashby, Workable, Recruitee or SmartRecruiters, reading the site also lists its open roles (up to 25 titles) from that board's public listing, shown under **Fit and buying signals** in the lead's details, and marks the company as hiring.
 
 **AI column** adds a column that answers a question you write about every company, such as "Do they sell to other businesses?", as short text, yes or no, or a number. The instance's AI reads each company's listing and website to answer, and answers "Unknown" when they do not say. A workspace can have up to 10. AI usage is charged to your [balance](/guides/ai-credits/) like other AI work, and costs nothing when the instance runs a local model.
 

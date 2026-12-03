@@ -472,3 +472,23 @@ email and the contact's audit trail read these.
 | `INSTAGRAM_ACCESS_TOKEN`, `INSTAGRAM_BUSINESS_ACCOUNT_ID` | Turn on Instagram business profile reading (Business Discovery) |
 | `LEAD_FINDER_HARVESTER_URL`, `LEAD_FINDER_HARVESTER_API_KEY` | Turn on theHarvester in the email waterfall |
 | `LEAD_FINDER_M365_CHECK` | `on` turns on the Microsoft 365 OneDrive address check |
+
+## Import your own list
+
+**Import list** in the lead finder's header (`POST /leads/import`) turns a list
+the workspace already has into leads: pasted CSV with a header row, one website,
+email or company per line, or a CSV file, up to 2,000 rows. Rows are stored
+under the `import` provider and one saved search, deduplicated by domain (or by
+name, town and country without one), placed on the map by town, and enriched
+straight away unless turned off. This is Clay's "bring your own table" step.
+
+## Open roles and DNS tech
+
+Reading a site also follows a careers link to a Greenhouse, Lever, Ashby,
+Workable, Recruitee or SmartRecruiters board and lists the open roles from
+that board's public, keyless API (`site.open_roles`, `site.job_board`), which
+sets the hiring signal with evidence. The domain's MX and TXT records add tech
+the markup cannot show (`internal/pkg/techdetect/dns.go`): the mailbox provider
+(Google Workspace, Microsoft 365, Zoho), and the services in its SPF record or
+verified on it (HubSpot, Salesforce, Zendesk, Mailchimp, SendGrid, Atlassian
+and others), including for sites that block readers.

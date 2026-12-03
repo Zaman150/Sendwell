@@ -44,8 +44,15 @@ const (
 var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper, LeadProviderGMapsSidecar, LeadProviderSearXNG, LeadProviderJobs,
 	LeadProviderDirectory, LeadProviderGLEIF, LeadProviderWikidata}
 
+// LeadProviderImport is a list the workspace brought itself (Sendwell); it is
+// never offered as a search source.
+const LeadProviderImport LeadProvider = "import"
+
 // Valid reports whether the value is one the database accepts.
 func (p LeadProvider) Valid() bool {
+	if p == LeadProviderImport {
+		return true
+	}
 	for _, v := range LeadProviders {
 		if p == v {
 			return true
@@ -161,6 +168,10 @@ type LeadSite struct {
 	PriceMin    float64 `json:"price_min,omitempty"`
 	PriceMax    float64 `json:"price_max,omitempty"`
 	Hiring      bool    `json:"hiring,omitempty"`
+	// OpenRoles are the titles on the job board the site links to, and JobBoard
+	// which system it is (greenhouse, lever, ashby, workable, recruitee, smartrecruiters).
+	OpenRoles []string `json:"open_roles,omitempty"`
+	JobBoard  string   `json:"job_board,omitempty"`
 	// Tech is the technologies the home page shows (techdetect names).
 	Tech       []string `json:"tech,omitempty"`
 	AdsRunning *bool    `json:"ads_running,omitempty"`

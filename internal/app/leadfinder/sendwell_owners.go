@@ -38,10 +38,12 @@ func looksLikeName(name string) bool {
 func ownerQueries(l *models.Lead) []string {
 	name := `"` + strings.TrimSpace(l.Name) + `"`
 	where := strings.TrimSpace(firstNonEmpty(l.City, l.Region))
-	return []string{
-		strings.TrimSpace(name + " " + where + " owner"),
-		strings.TrimSpace("site:bbb.org " + name + " " + where),
+	qs := []string{strings.TrimSpace(name + " " + where + " owner")}
+	// The BBB only covers the US and Canada.
+	if c := strings.ToUpper(l.Country); c == "US" || c == "CA" || c == "" {
+		qs = append(qs, strings.TrimSpace("site:bbb.org "+name+" "+where))
 	}
+	return qs
 }
 
 // ownersFromText finds "Name, Owner" and "Owner: Name" in text about the business.

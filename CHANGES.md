@@ -4,6 +4,23 @@ Sendwell is a modified fork of Warmbly (Apache-2.0). This file lists every
 significant change made in the fork, newest first. Upstream's own history is in
 git.
 
+## Phase 24: bring your own list, open roles, DNS tech, faster enrichment
+
+- **Import list** in the lead finder (`POST /leads/import`, migration
+  `000437` adds the `import` provider): a pasted CSV, a column of websites or
+  emails, or a CSV file of up to 2,000 rows becomes a saved search of leads,
+  enriched straight away unless turned off.
+- Open roles from the company's Greenhouse, Lever, Ashby, Workable, Recruitee
+  or SmartRecruiters board (public APIs, no key) set the hiring signal and show
+  in the lead drawer.
+- Tech stack from DNS: the mailbox provider from MX, and SPF includes and
+  verification records for HubSpot, Salesforce, Zendesk, Mailchimp and others.
+- Enrichment is faster: the keyless search never reserves an engine slot its
+  caller cannot reach before its deadline (10 leads without a website went from
+  all hitting the 2 minute limit to 39 to 96 seconds, with no search timing
+  out), the company-size search uses the country's own words, and the BBB is
+  only searched for US and Canadian companies.
+
 ## Phase 23: lead finder QA fixes
 
 - OpenStreetMap: a busy Overpass now falls back to Nominatim for state and

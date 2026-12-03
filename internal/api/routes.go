@@ -1151,6 +1151,7 @@ func Run(
 				leads.PATCH("", bulkLeads, h.UpdateLeads)
 				leads.DELETE("", bulkLeads, h.DeleteLeads)
 				leads.POST("/enrich", bulkLeads, h.EnrichLeads)
+				leads.POST("/import", bulkLeads, h.ImportLeads)
 				leads.GET("/enrichments", viewLeads, h.LeadEnrichmentRuns)
 				leads.GET("/enrichments/:id", viewLeads, h.LeadEnrichmentRun)
 				leads.POST("/contacts", bulkLeads, h.AddLeadsToContacts)
