@@ -132,7 +132,7 @@ func (h *Handler) AuthConfig(c *gin.Context) {
 	providers := h.AuthService.FederatedProviders()
 
 	registration := h.AuthService.RegistrationMode(c.Request.Context())
-	websocketURL := h.websocketEndpoint()
+	websocketURL := h.websocketEndpoint(c)
 
 	c.JSON(http.StatusOK, DeploymentAuthConfig{
 		Captcha:           config.CaptchaProvider() != "none",

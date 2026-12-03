@@ -39,7 +39,7 @@ func (h *Handler) GenerateWebsocket(c *gin.Context) {
 	}
 
 	wsURL := token
-	endpoint := h.websocketEndpoint()
+	endpoint := h.websocketEndpoint(c)
 	if endpoint != "" {
 		u, err := url.Parse(endpoint)
 		if err != nil {
@@ -63,16 +63,62 @@ func (h *Handler) GenerateWebsocket(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-func (h *Handler) websocketEndpoint() string {
+func (h *Handler) websocketEndpoint(c *gin.Context) string {
+	endpoint := config.WebsocketURL()
 	if h.WebsocketURI != "" {
-		return config.NormalizeWebsocketURL(h.WebsocketURI)
+		endpoint = config.NormalizeWebsocketURL(h.WebsocketURI)
 	}
-	return config.WebsocketURL()
+	// A realtime address naming this backend makes every connect proxy to itself.
+	if endpoint != "" && pointsAtSelf(endpoint, c) {
+		return ""
+	}
+	return endpoint
+}
+
+// pointsAtSelf reports a URL whose host is this backend's own address. Ports
+// are compared only when both sides name one, since a proxy drops the default.
+func pointsAtSelf(endpoint string, c *gin.Context) bool {
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Host == "" {
+		return true
+	}
+	var own []string
+	if c != nil && c.Request != nil {
+		own = append(own, c.Request.Host, c.GetHeader("X-Forwarded-Host"))
+	}
+	if pub, err := url.Parse(os.Getenv("API_PUBLIC_URL")); err == nil {
+		own = append(own, pub.Host)
+	}
+	for _, h := range own {
+		if sameHost(u.Host, h) {
+			return true
+		}
+	}
+	return false
+}
+
+func sameHost(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	ah, ap := splitHostPort(a)
+	bh, bp := splitHostPort(b)
+	if !strings.EqualFold(ah, bh) {
+		return false
+	}
+	return ap == "" || bp == "" || ap == bp
+}
+
+func splitHostPort(hostport string) (string, string) {
+	if h, p, err := net.SplitHostPort(hostport); err == nil {
+		return h, p
+	}
+	return strings.Trim(hostport, "[]"), ""
 }
 
 // Browser connections use the API origin already permitted by the dashboard CSP.
 func (h *Handler) ProxyWebsocket(c *gin.Context) {
-	endpoint := h.websocketEndpoint()
+	endpoint := h.websocketEndpoint(c)
 	if endpoint == "" {
 		c.Status(http.StatusServiceUnavailable)
 		return

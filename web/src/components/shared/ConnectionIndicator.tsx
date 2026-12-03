@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils'
 
 export function ConnectionIndicator() {
   const { status, quality } = useConnectionStatus()
+  // No realtime service on this instance: lists poll, and a red dot would only alarm.
+  if (status === 'unavailable') return null
 
   return (
     <div className="flex items-center gap-2">

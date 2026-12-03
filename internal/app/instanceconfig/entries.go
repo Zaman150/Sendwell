@@ -269,6 +269,12 @@ var table = []Entry{
 		DocsAnchor: docsProxy,
 		Resolve:    envValue("TRUSTED_PROXIES"),
 	},
+	{
+		Key: "TRUSTED_CLIENT_IP_HEADER", Group: GroupAddresses, RuntimeChangeable: ChangeBootOnly,
+		Effect:     "A header the hosting platform's edge always sets to the visitor's address, such as X-Real-IP on Railway. Empty reads the address from the connection and TRUSTED_PROXIES.",
+		DocsAnchor: docsProxy,
+		Resolve:    envValue("TRUSTED_CLIENT_IP_HEADER"),
+	},
 
 	// Database, cache and GeoIP.
 	{
