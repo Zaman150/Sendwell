@@ -49,11 +49,16 @@ const (
 	// Verification
 	IntegrationMillionVerifier IntegrationProvider = "millionverifier"
 	IntegrationCleanMyList     IntegrationProvider = "cleanmylist"
+	// Free recurring allowances, for hosts that cannot reach port 25.
+	IntegrationReoon         IntegrationProvider = "reoon"
+	IntegrationEmailVerifyIO IntegrationProvider = "emailverifyio"
+	IntegrationHunter        IntegrationProvider = "hunter"
 )
 
 // VerificationProviders are the providers that verify contact addresses. A
-// connection to one of these makes a built-in verdict worth re-checking.
-var VerificationProviders = []IntegrationProvider{IntegrationMillionVerifier, IntegrationCleanMyList}
+// connection to one of these makes a built-in verdict worth re-checking. A
+// check tries the connected ones in this order until one gives a verdict.
+var VerificationProviders = []IntegrationProvider{IntegrationMillionVerifier, IntegrationCleanMyList, IntegrationReoon, IntegrationEmailVerifyIO, IntegrationHunter}
 
 // AllIntegrationProviders lists every provider the dashboard exposes. The
 // order here is the catalog order users see.
@@ -78,6 +83,9 @@ var AllIntegrationProviders = []IntegrationProvider{
 	IntegrationJina,
 	IntegrationMillionVerifier,
 	IntegrationCleanMyList,
+	IntegrationReoon,
+	IntegrationEmailVerifyIO,
+	IntegrationHunter,
 }
 
 func IsValidIntegrationProvider(s string) bool {

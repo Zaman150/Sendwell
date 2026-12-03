@@ -46,6 +46,11 @@ type ProviderSource interface {
 	ClearVerificationProviderError(ctx context.Context, connectionID uuid.UUID)
 }
 
+// multiProviderSource can hand back every verifier a workspace connected.
+type multiProviderSource interface {
+	VerificationProvidersFor(ctx context.Context, orgID uuid.UUID) ([]*Provider, error)
+}
+
 // Service verifies contact email addresses before they are ever sent to.
 type Service interface {
 	// VerifyAddress verifies an arbitrary address for an organization without
@@ -213,17 +218,61 @@ func (s *service) providerFor(ctx context.Context, orgID uuid.UUID) *Provider {
 	return nil
 }
 
-func (s *service) VerifyAddress(ctx context.Context, orgID uuid.UUID, email string) emailverify.Result {
-	if p := s.providerFor(ctx, orgID); p != nil {
+// providersFor is every verifier a check may use, in order: the org's own
+// connections, else the operator's instance-wide key.
+func (s *service) providersFor(ctx context.Context, orgID uuid.UUID) []*Provider {
+	m, ok := s.providers.(multiProviderSource)
+	if !ok {
+		if p := s.providerFor(ctx, orgID); p != nil {
+			return []*Provider{p}
+		}
+		return nil
+	}
+	ps, err := m.VerificationProvidersFor(ctx, orgID)
+	if err != nil {
+		log.Warn().Err(err).Str("organization_id", orgID.String()).Msg("verification: could not resolve providers; using built-in")
+	}
+	if len(ps) == 0 && s.platform != nil {
+		ps = []*Provider{{Name: emailverify.ProviderMillionVerifier, Label: "MillionVerifier", Client: s.platform}}
+	}
+	return ps
+}
+
+// checkChain asks each verifier in turn until one gives a verdict, then the
+// built-in check. A provider's "unknown" is kept when nothing does better.
+// skipDown passes over a provider with a live recorded failure, for batches.
+func (s *service) checkChain(ctx context.Context, orgID uuid.UUID, ps []*Provider, email string, skipDown bool) emailverify.Result {
+	var fallback *emailverify.Result
+	for _, p := range ps {
+		if ctx.Err() != nil {
+			break
+		}
+		if skipDown && s.providerDown(p) {
+			continue
+		}
 		startedAt := time.Now()
 		res, err := p.Client.Check(ctx, email)
-		if err == nil {
-			s.noteProviderOK(ctx, p, startedAt)
+		if err != nil {
+			s.noteProviderError(ctx, p, err)
+			continue
+		}
+		s.noteProviderOK(ctx, p, startedAt)
+		if res.Status != emailverify.StatusUnknown {
 			return res
 		}
-		s.noteProviderError(ctx, p, err)
+		if fallback == nil {
+			fallback = &res
+		}
 	}
-	return s.verifyBuiltin(ctx, orgID, email)
+	res := s.verifyBuiltin(ctx, orgID, email)
+	if fallback != nil && (res.Deferred || res.Status == emailverify.StatusUnknown) {
+		return *fallback
+	}
+	return res
+}
+
+func (s *service) VerifyAddress(ctx context.Context, orgID uuid.UUID, email string) emailverify.Result {
+	return s.checkChain(ctx, orgID, s.providersFor(ctx, orgID), email, false)
 }
 
 // verifyBuiltin runs the in-house verifier under the org's self-check breaker.
@@ -392,28 +441,20 @@ func (s *service) VerifyPending(ctx context.Context, limit int) (int, *errx.Erro
 // verifyOrgBatch checks one org's candidates with its verifier, in parallel
 // up to the verifier's concurrency, and persists every verdict.
 func (s *service) verifyOrgBatch(ctx context.Context, orgID uuid.UUID, cands []repository.VerificationCandidate) int {
-	verify := func(ctx context.Context, email string) emailverify.Result { return s.verifyBuiltin(ctx, orgID, email) }
-	workers := config.VerificationProbeConcurrency
-	if p := s.providerFor(ctx, orgID); p != nil {
+	var usable []*Provider
+	for _, p := range s.providersFor(ctx, orgID) {
 		if _, err := s.providerUsable(ctx, p); err != nil {
-			log.Warn().Err(err).Str("organization_id", orgID.String()).Msg("verification: paid provider unusable; using built-in check")
-		} else {
-			workers = config.VerificationProviderConcurrency
-			verify = func(ctx context.Context, email string) emailverify.Result {
-				if s.providerDown(p) {
-					return s.verifyBuiltin(ctx, orgID, email)
-				}
-				startedAt := time.Now()
-				res, err := p.Client.Check(ctx, email)
-				if err != nil {
-					s.noteProviderError(ctx, p, err)
-					// Fall back for this address so the pass still makes progress.
-					return s.verifyBuiltin(ctx, orgID, email)
-				}
-				s.noteProviderOK(ctx, p, startedAt)
-				return res
-			}
+			log.Warn().Err(err).Str("organization_id", orgID.String()).Str("provider", p.Name).Msg("verification: provider unusable; trying the next")
+			continue
 		}
+		usable = append(usable, p)
+	}
+	workers := config.VerificationProbeConcurrency
+	if len(usable) > 0 {
+		workers = config.VerificationProviderConcurrency
+	}
+	verify := func(ctx context.Context, email string) emailverify.Result {
+		return s.checkChain(ctx, orgID, usable, email, true)
 	}
 
 	var (
@@ -521,14 +562,16 @@ func (s *service) Request(ctx context.Context, orgID uuid.UUID, req models.Conta
 // provider is being passed over when it is.
 func (s *service) verifierFor(ctx context.Context, orgID uuid.UUID) (name, label, problem string) {
 	name, label = emailverify.ProviderBuiltin, emailverify.ProviderLabel(emailverify.ProviderBuiltin)
-	p := s.providerFor(ctx, orgID)
-	if p == nil {
-		return name, label, ""
+	for _, p := range s.providersFor(ctx, orgID) {
+		if _, err := s.providerUsable(ctx, p); err != nil {
+			if problem == "" {
+				problem = providerErrorText(p.Label, err)
+			}
+			continue
+		}
+		return p.Name, p.Label, ""
 	}
-	if _, err := s.providerUsable(ctx, p); err != nil {
-		return name, label, providerErrorText(p.Label, err)
-	}
-	return p.Name, p.Label, ""
+	return name, label, problem
 }
 
 func (s *service) Overview(ctx context.Context, orgID uuid.UUID) (*models.VerificationOverview, *errx.Error) {

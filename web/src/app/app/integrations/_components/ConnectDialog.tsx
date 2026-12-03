@@ -97,6 +97,33 @@ const FIELDS_BY_PROVIDER: Record<string, FieldDef[]> = {
             helper: "App → API keys in CleanMyList. Verify your account email first. Connecting is free; checks use your plan allowance, then credits.",
         },
     ],
+    reoon: [
+        {
+            key: "api_key",
+            label: "Reoon API key",
+            type: "password",
+            required: true,
+            helper: "Sign up free at emailverifier.reoon.com, then API & Integrations → API key. 20 free checks a day; unknown results are not charged.",
+        },
+    ],
+    emailverifyio: [
+        {
+            key: "api_key",
+            label: "EmailVerify.io API key",
+            type: "password",
+            required: true,
+            helper: "Sign up free at emailverify.io, then API → API key. 100 free checks a month, no card.",
+        },
+    ],
+    hunter: [
+        {
+            key: "api_key",
+            label: "Hunter API key",
+            type: "password",
+            required: true,
+            helper: "Sign up free at hunter.io, then API → API keys. The free plan's 50 credits a month cover about 100 checks.",
+        },
+    ],
     millionverifier: [
         {
             key: "api_key",
