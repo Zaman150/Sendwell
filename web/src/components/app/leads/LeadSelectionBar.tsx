@@ -79,20 +79,22 @@ export default function LeadSelectionBar({
                     animate={{ y: 0, opacity: 1 }}
                     exit={{ y: 16, opacity: 0 }}
                     transition={{ duration: 0.16 }}
-                    className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center max-w-[calc(100vw-16px)] flex-wrap justify-center md:max-w-none md:flex-nowrap gap-1.5 rounded-md border border-slate-200 bg-white shadow-[0_6px_20px_-4px_rgba(15,23,42,0.12),0_2px_4px_rgba(15,23,42,0.04)] px-2 py-1.5"
+                    className="fixed bottom-3 inset-x-2 md:inset-x-auto md:bottom-4 md:left-1/2 md:-translate-x-1/2 z-30 flex items-center flex-wrap justify-center md:flex-nowrap gap-1 rounded-md border border-slate-200 bg-white shadow-[0_6px_20px_-4px_rgba(15,23,42,0.12),0_2px_4px_rgba(15,23,42,0.04)] px-2 py-1.5"
                 >
                     <div className="inline-flex items-center gap-1.5 px-2 h-7 rounded bg-sky-50 text-sky-700 text-[12px] font-medium">
                         <CheckIcon className="size-3" />
-                        <span>{count.toLocaleString()} selected</span>
+                        <span className="whitespace-nowrap">{count.toLocaleString()} selected</span>
                     </div>
                     <Action onClick={onEnrich} disabled={enriching} title={enrichCost > 0 ? `${fmtUsdCost(enrichCost)} for each website read; unreachable sites are refunded` : undefined}>
                         {enriching ? <Loader2Icon className="size-3.5 animate-spin" /> : <SparklesIcon className="size-3.5" />}
-                        Find people and emails
+                        <span className="sm:hidden">Enrich</span>
+                        <span className="hidden sm:inline">Find people and emails</span>
                     </Action>
                     {webSearch && <WebSearchOption choice={webSearch} side="top" />}
                     <Action onClick={onAddToContacts}>
                         <UserPlusIcon className="size-3.5" />
-                        Add to contacts
+                        <span className="sm:hidden">Contacts</span>
+                        <span className="hidden sm:inline">Add to contacts</span>
                     </Action>
                     <Action onClick={onExport}>
                         <DownloadIcon className="size-3.5" />
@@ -159,7 +161,7 @@ function Action({ onClick, disabled, title, children }: { onClick: () => void; d
             onClick={onClick}
             disabled={disabled}
             title={title}
-            className="h-7 px-2.5 rounded-md text-[12px] font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="h-7 px-2 sm:px-2.5 rounded-md text-[12px] font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
         >
             {children}
         </button>

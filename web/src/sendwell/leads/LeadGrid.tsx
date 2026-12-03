@@ -10,6 +10,7 @@ import {
     Columns3Icon,
     GlobeIcon,
     Loader2Icon,
+    MailIcon,
     MinusIcon,
     PhoneIcon,
     PlayIcon,
@@ -27,6 +28,7 @@ import { PopoverMenu, PopoverMenuContent, PopoverMenuItem, PopoverMenuLabel, Pop
 import { StatusBadge } from "@/components/app/leads/badges";
 import { emailVerdict } from "@/components/app/leads/verdict";
 import { useEnrichLeads } from "@/lib/api/hooks/app/leads/useLeads";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { Lead, LeadFinderConfig, LeadSelection, LeadSort } from "@/lib/api/models/app/leads/Lead";
 import type { AppError } from "@/lib/api/client/normalizeError";
 import buildError from "@/lib/helper/buildError";
@@ -180,6 +182,8 @@ export default function LeadGrid({
     const [aiRunning, setAiRunning] = useState<Set<string>>(() => new Set());
     const scroller = useRef<HTMLDivElement>(null);
     const sentinel = useRef<HTMLDivElement>(null);
+    // Phones get a list of cards: a spreadsheet narrower than its first column is unreadable.
+    const wide = useMediaQuery("(min-width: 40rem)");
 
     useEffect(() => {
         const el = sentinel.current;
@@ -252,7 +256,7 @@ export default function LeadGrid({
     return (
         <div className="relative flex h-full min-h-0 flex-col bg-white">
             <div className="shrink-0 h-10 px-3 flex items-center gap-2 border-b border-slate-200">
-                <span className="text-[12px] text-slate-500 tabular-nums">
+                <span className="whitespace-nowrap text-[12px] text-slate-500 tabular-nums">
                     {loading ? "Loading…" : `${total.toLocaleString()} row${total === 1 ? "" : "s"}`}
                     {selectedCount > 0 && <span className="text-slate-900"> · {selectedCount.toLocaleString()} selected</span>}
                 </span>
@@ -270,9 +274,9 @@ export default function LeadGrid({
                 <div className="ml-auto flex items-center gap-1.5">
                     <PopoverMenu align="end">
                         <PopoverMenuTrigger asChild>
-                            <button type="button" className="h-7 px-2 rounded-md text-[12px] text-slate-600 hover:text-slate-900 hover:bg-slate-100 inline-flex items-center gap-1.5">
+                            <button type="button" title="Sort" aria-label="Sort" className="h-7 px-2 rounded-md text-[12px] text-slate-600 hover:text-slate-900 hover:bg-slate-100 inline-flex items-center gap-1.5">
                                 <ArrowDownWideNarrowIcon className="size-3.5" />
-                                <span className="hidden sm:inline">{SORTS.find((s) => s.id === sort)?.label}</span>
+                                <span className="hidden lg:inline whitespace-nowrap">{SORTS.find((s) => s.id === sort)?.label}</span>
                             </button>
                         </PopoverMenuTrigger>
                         <PopoverMenuContent minWidth={190}>
@@ -285,9 +289,9 @@ export default function LeadGrid({
                     </PopoverMenu>
                     <PopoverMenu align="end">
                         <PopoverMenuTrigger asChild>
-                            <button type="button" className="h-7 px-2 rounded-md text-[12px] text-slate-600 hover:text-slate-900 hover:bg-slate-100 inline-flex items-center gap-1.5">
+                            <button type="button" title="Columns" aria-label="Columns" className="h-7 px-2 rounded-md text-[12px] text-slate-600 hover:text-slate-900 hover:bg-slate-100 inline-flex items-center gap-1.5">
                                 <Columns3Icon className="size-3.5" />
-                                <span className="hidden sm:inline">Columns</span>
+                                <span className="hidden lg:inline">Columns</span>
                             </button>
                         </PopoverMenuTrigger>
                         <PopoverMenuContent minWidth={220}>
@@ -319,18 +323,21 @@ export default function LeadGrid({
                     <button
                         type="button"
                         onClick={() => setAiPanel({ open: true, editing: null })}
+                        title="AI column"
+                        aria-label="AI column"
                         className="h-7 px-2.5 rounded-md border border-violet-200 bg-violet-50 text-violet-700 text-[12px] font-semibold inline-flex items-center gap-1.5 hover:bg-violet-100"
                     >
                         <SparklesIcon className="size-3.5" />
-                        <span className="hidden sm:inline">AI column</span>
+                        <span className="hidden lg:inline whitespace-nowrap">AI column</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => setPanel({ open: true, focus: null })}
-                        className="h-7 px-2.5 rounded-md bg-sky-600 text-white text-[12px] font-semibold inline-flex items-center gap-1.5 hover:bg-sky-700"
+                        className="h-7 px-2.5 rounded-md bg-sky-600 text-white text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap hover:bg-sky-700"
                     >
                         <ZapIcon className="size-3.5" />
-                        Add enrichment
+                        <span className="sm:hidden">Enrich</span>
+                        <span className="hidden sm:inline">Add enrichment</span>
                     </button>
                 </div>
             </div>
@@ -348,7 +355,20 @@ export default function LeadGrid({
                 ) : error ? (
                     <Empty title="Leads did not load" detail={error} onRetry={onRetry} />
                 ) : leads.length === 0 ? (
-                    <Empty title="No leads here yet" detail="Follow the steps on the left: what kind of company, where, then Find leads. If you filtered the table, loosen the filters above." />
+                    <Empty title="No leads here yet" detail="Open Find businesses, say what kind of company and where, then press Find leads. If you filtered the table, loosen the filters above." />
+                ) : !wide ? (
+                    <div role="list" aria-label="Leads" className={cn(selectedCount > 0 && "pb-28")}>
+                        {leads.map((l) => (
+                            <LeadCard
+                                key={l.id}
+                                lead={l}
+                                checked={allMatching || selected.has(l.id)}
+                                active={l.id === activeId}
+                                onToggle={() => onToggle(l.id, false)}
+                                onOpen={() => onOpen(l.id)}
+                            />
+                        ))}
+                    </div>
                 ) : (
                     <div role="table" aria-label="Leads" className="min-w-max text-[12px]">
                         <div role="row" className="sticky top-0 z-20 grid border-b border-slate-200 bg-slate-50" style={{ gridTemplateColumns: template }}>
@@ -579,8 +599,8 @@ function GridRow({
             style={{ gridTemplateColumns: template }}
         >
             <div role="cell" onClick={(e) => e.stopPropagation()} className={cn("sticky left-0 z-10 h-9 flex items-center justify-center gap-1 border-r border-slate-100", bg)}>
-                {!checked && <span className="w-4 text-right text-[10.5px] tabular-nums text-slate-400 group-hover:hidden">{index}</span>}
-                <span className="hidden group-hover:inline-flex">
+                {!checked && <span className="w-4 text-right text-[10.5px] tabular-nums text-slate-400 group-hover:hidden [@media(hover:none)]:hidden">{index}</span>}
+                <span className={cn("hidden group-hover:inline-flex", !checked && "[@media(hover:none)]:inline-flex")}>
                     <Checkbox aria-label={`Select ${lead.name}`} checked={checked} onChange={() => undefined} onClick={(e) => onToggle((e as React.MouseEvent).shiftKey)} />
                 </span>
                 {checked && (
@@ -624,6 +644,59 @@ function GridRow({
                 </div>
             ))}
             <div role="cell" className="h-9" />
+        </div>
+    );
+}
+
+function LeadCard({ lead, checked, active, onToggle, onOpen }: { lead: Lead; checked: boolean; active: boolean; onToggle: () => void; onOpen: () => void }) {
+    const where = [lead.category, lead.city].filter(Boolean).join(" · ");
+    return (
+        <div
+            role="listitem"
+            onClick={onOpen}
+            data-active={active || undefined}
+            className={cn("flex cursor-pointer gap-3 border-b border-slate-100 px-3 py-3 active:bg-slate-50", active ? "bg-sky-50" : checked ? "bg-sky-50/60" : "bg-white")}
+        >
+            <span onClick={(e) => e.stopPropagation()} className="pt-0.5">
+                <Checkbox aria-label={`Select ${lead.name}`} checked={checked} onChange={onToggle} />
+            </span>
+            <div className="min-w-0 flex-1">
+                <div className="flex items-start gap-2">
+                    <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-medium text-slate-900">{lead.name}</span>
+                        {where && <span className="block truncate text-[12px] text-slate-500">{where}</span>}
+                    </span>
+                    {lead.contact_id && <UserCheckIcon aria-label="Already a contact" className="mt-0.5 size-3.5 shrink-0 text-emerald-600" />}
+                    {lead.status !== "new" && <StatusBadge status={lead.status} />}
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-600">
+                    {lead.email ? (
+                        <span className="inline-flex min-w-0 max-w-full items-center gap-1">
+                            <MailIcon className="size-3 shrink-0 text-slate-400" />
+                            <span className="truncate">{lead.email}</span>
+                        </span>
+                    ) : (
+                        lead.domain && (
+                            <span className="inline-flex min-w-0 max-w-full items-center gap-1">
+                                <GlobeIcon className="size-3 shrink-0 text-slate-400" />
+                                <span className="truncate">{lead.domain}</span>
+                            </span>
+                        )
+                    )}
+                    {lead.phone && (
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                            <PhoneIcon className="size-3 shrink-0 text-slate-400" />
+                            {lead.phone}
+                        </span>
+                    )}
+                    {lead.rating != null && (
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                            <StarIcon className="size-3 shrink-0 fill-amber-400 text-amber-400" />
+                            {lead.rating.toFixed(1)}
+                        </span>
+                    )}
+                </div>
+            </div>
         </div>
     );
 }
