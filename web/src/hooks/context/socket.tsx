@@ -26,6 +26,8 @@ interface SocketContextValue {
     // Connection state
     isConnected: boolean;
     reconnectAttempt: number;
+    // The instance runs no realtime service, so nothing will ever connect.
+    unavailable?: boolean;
     error?: boolean;
     message?: string;
 

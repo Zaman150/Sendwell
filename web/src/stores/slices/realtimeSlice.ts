@@ -3,7 +3,8 @@ import type { StateCreator } from 'zustand'
 export type ConnectionQuality = 'good' | 'degraded' | 'poor' | 'disconnected'
 
 export interface RealtimeSlice {
-  connectionStatus: 'connected' | 'connecting' | 'disconnected'
+  // unavailable: the instance runs no realtime service; lists poll instead.
+  connectionStatus: 'connected' | 'connecting' | 'disconnected' | 'unavailable'
   reconnectAttempt: number
   connectionQuality: ConnectionQuality
   joinedChannels: string[]
@@ -15,7 +16,7 @@ export interface RealtimeSlice {
    */
   wsLatencyMs: number | null
 
-  setConnectionStatus: (status: 'connected' | 'connecting' | 'disconnected') => void
+  setConnectionStatus: (status: RealtimeSlice['connectionStatus']) => void
   setReconnectAttempt: (attempt: number) => void
   setConnectionQuality: (quality: ConnectionQuality) => void
   addJoinedChannel: (channel: string) => void

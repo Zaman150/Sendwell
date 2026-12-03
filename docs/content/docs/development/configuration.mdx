@@ -206,12 +206,15 @@ On Warmbly Cloud the [portal service](#portal-service) is a Cloudflare Worker on
 | Variable | What it does | Default | Restart needed |
 |---|---|---|---|
 | `TRUSTED_PROXIES` | Comma separated CIDRs allowed to set `X-Forwarded-For` | empty (trust nothing) | yes |
+| `TRUSTED_CLIENT_IP_HEADER` | A header your hosting platform's edge always sets to the visitor's address, read as the client address instead of `X-Forwarded-For` | empty | yes |
 
 Empty is correct for a directly exposed backend. Behind a reverse proxy it is not: with no trusted CIDR, Warmbly records the proxy's address as the client address, and the per IP login limiter, session records, audit rows and API key IP allowlists all read the wrong address. Set it to the CIDR your proxy connects from:
 
 ```bash
 TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12
 ```
+
+Some platforms put their own edge in front of the service and set one header to the visitor's address on every request, so the forwarding chain never ends at a range you can name. Railway sets `X-Real-IP`; there, set `TRUSTED_CLIENT_IP_HEADER=X-Real-IP` instead. Only set it when every request reaches the backend through that edge: a client that can reach the backend directly could send the header itself.
 
 ### TLS listeners
 

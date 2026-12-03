@@ -14,7 +14,7 @@ const DEGRADED_LATENCY_MS = 500
 const POOR_LATENCY_MS = 2000
 
 export function RealtimeManager({ children }: { children: React.ReactNode }) {
-  const { isConnected, reconnectAttempt, joinChannel, leaveChannel } = useSocket()
+  const { isConnected, reconnectAttempt, unavailable, joinChannel, leaveChannel } = useSocket()
   const { user } = useUserProfile()
   const currentOrg = useAppStore((s) => s.currentOrganization)
   const setConnectionStatus = useAppStore((s) => s.setConnectionStatus)
@@ -65,6 +65,9 @@ export function RealtimeManager({ children }: { children: React.ReactNode }) {
       setConnectionStatus('connected')
       setConnectionQuality('good')
       setReconnectAttempt(0)
+    } else if (unavailable) {
+      setConnectionStatus('unavailable')
+      setConnectionQuality('disconnected')
     } else if (reconnectAttempt > 0) {
       setConnectionStatus('connecting')
       setConnectionQuality('poor')
@@ -73,7 +76,7 @@ export function RealtimeManager({ children }: { children: React.ReactNode }) {
       setConnectionStatus('disconnected')
       setConnectionQuality('disconnected')
     }
-  }, [isConnected, reconnectAttempt, setConnectionStatus, setConnectionQuality, setReconnectAttempt])
+  }, [isConnected, reconnectAttempt, unavailable, setConnectionStatus, setConnectionQuality, setReconnectAttempt])
 
   // Auto-join user channel. Topic uses the user UUID, not the email —
   // the realtime channel handler is `def join("user:" <> user_id, ...)`

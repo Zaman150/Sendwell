@@ -56,6 +56,11 @@ func Run(
 	} else {
 		_ = r.SetTrustedProxies(nil)
 	}
+	// A platform whose edge always overwrites one header with the visitor's
+	// address (Railway's X-Real-IP) can name it; only safe behind that edge.
+	if header := strings.TrimSpace(os.Getenv("TRUSTED_CLIENT_IP_HEADER")); header != "" {
+		r.TrustedPlatform = header
+	}
 
 	// Registered before every route, including the public ones below, so the
 	// headers reach the OAuth bouncer pages and /public as well as the API.

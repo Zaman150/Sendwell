@@ -62,6 +62,7 @@ export default function SocketProvider({
     // Connection state
     const [isConnected, setIsConnected] = useState(false);
     const [reconnectAttempt, setReconnectAttempt] = useState(0);
+    const [unavailable, setUnavailable] = useState(false);
     const reconnectAttemptRef = useRef(0);
 
     // Refs
@@ -627,6 +628,12 @@ export default function SocketProvider({
 
         try {
             const urlData = await getSocket(reconnectAttemptRef.current % 2 === 0);
+            // An instance with no realtime service mints a ticket with nowhere to
+            // use it; retrying cannot change that, so stop until the next load.
+            if (!/^wss?:\/\//i.test(urlData.url)) {
+                setUnavailable(true);
+                return;
+            }
             // Phoenix vsn=1.0.0 — our sendRaw / joinChannel paths emit the
             // V1 object format ({topic, event, payload, ref}), not the
             // V2 array format. Sending vsn=2.0.0 made the realtime server
@@ -837,6 +844,7 @@ export default function SocketProvider({
         () => ({
             isConnected,
             reconnectAttempt,
+            unavailable,
             joinChannel,
             leaveChannel,
             getChannelState,
@@ -849,6 +857,7 @@ export default function SocketProvider({
         [
             isConnected,
             reconnectAttempt,
+            unavailable,
             joinChannel,
             leaveChannel,
             getChannelState,
