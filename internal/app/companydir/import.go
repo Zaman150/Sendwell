@@ -40,6 +40,8 @@ type Options struct {
 	Country string
 	// Limit stops after this many companies; 0 is all.
 	Limit int
+	// WebsitesOnly skips companies with no website, which enrichment cannot read.
+	WebsitesOnly bool
 }
 
 // Result is how an import went.
@@ -119,7 +121,7 @@ func Import(ctx context.Context, repo Importer, r io.Reader, name string, opts O
 	}
 	add := func(get func(string) string) error {
 		co, ok := Row(source, get)
-		if !ok || (only != "" && co.CountryCode != only) {
+		if !ok || (only != "" && co.CountryCode != only) || (opts.WebsitesOnly && co.Domain == "") {
 			res.Skipped++
 			return nil
 		}

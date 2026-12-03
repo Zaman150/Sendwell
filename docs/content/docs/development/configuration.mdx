@@ -921,6 +921,10 @@ The [lead finder](/guides/lead-finder/) works with nothing set: OpenStreetMap th
 | `LEAD_FINDER_JOBS_URL`, `LEAD_FINDER_JOBS_API_KEY` | A jobspy-api container and its key. Turns on the **Hiring companies** source | unset |
 | `LEAD_FINDER_JOBS_SITES` | The job boards it searches, separated by commas | `indeed,linkedin,glassdoor,google` |
 | `LEAD_FINDER_JOBS_HOURS_OLD` | How recent a posting must be, in hours; `0` is any age | `336` (two weeks) |
+| `COMPANY_DIRECTORY_IMPORT_URL` | A public http(s) link to a company dataset (CSV or JSON lines, optionally `.gz` or `.zip`, or a company register such as Norway's `https://data.brreg.no/enhetsregisteret/api/enheter/lastned/csv`). Loaded into the company directory in the background at startup, only while the directory is empty, so a restart downloads nothing again. For an instance whose admin panel is not set up | unset |
+| `COMPANY_DIRECTORY_IMPORT_LIMIT` | Stop that import after this many companies; `0` is all. Keep it inside your database's free space: a whole national register is around a million rows | `0` |
+| `COMPANY_DIRECTORY_IMPORT_WEBSITES_ONLY` | Set to `true` to keep only companies that list a website, the ones enrichment can read | off |
+| `COMPANY_DIRECTORY_IMPORT_COUNTRY`, `COMPANY_DIRECTORY_IMPORT_SOURCE` | Keep only one country (ISO code or name), and name the dataset; a register names itself when this is empty | unset |
 
 A workspace's own key, connected under Integrations, always takes precedence over the instance's and costs no credits.
 
