@@ -79,4 +79,16 @@ type ICPAIColumn struct {
 	Name   string `json:"name"`
 	Prompt string `json:"prompt"`
 	Format string `json:"format"`
+	// Kind is "ai" (the default) for a question the AI answers, or "formula"
+	// for a value the table computes from the lead's fields.
+	Kind    string `json:"kind,omitempty"`
+	Formula string `json:"formula,omitempty"`
+	// RunIf is a condition over the lead's fields; an AI column skips rows where it is false.
+	RunIf string `json:"run_if,omitempty"`
 }
+
+// AI column kinds.
+const (
+	ColumnKindAI      = "ai"
+	ColumnKindFormula = "formula"
+)

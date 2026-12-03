@@ -21,7 +21,7 @@ import {
     updateLeadSearch,
     updateLeads,
 } from "@/lib/api/client/app/leads/leads";
-import type { Lead, LeadEnrichmentRun, LeadFilter, LeadPatch, LeadPerson, LeadPersonInput, LeadPoint, LeadSearch, LeadSort } from "@/lib/api/models/app/leads/Lead";
+import type { Lead, LeadEnrichmentRun, LeadFilter, LeadPatch, LeadPerson, LeadPersonInput, LeadPoint, LeadSearch, LeadSearchPatch, LeadSort } from "@/lib/api/models/app/leads/Lead";
 
 // Everything under ["leads"] is refreshed by the realtime spine on entity_type "lead".
 export const LEADS_KEY = ["leads"] as const;
@@ -192,12 +192,17 @@ export function useAddLeadsToContacts() {
 export function useUpdateLeadSearch() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: ({ id, patch }: { id: string; patch: { name?: string; saved?: boolean } }) => updateLeadSearch(id, patch),
+        mutationFn: ({ id, patch }: { id: string; patch: LeadSearchPatch }) => updateLeadSearch(id, patch),
         onMutate: async ({ id, patch }) => {
             const key = leadSearchesQuery.queryKey;
             await qc.cancelQueries({ queryKey: key });
             const prev = qc.getQueryData<LeadSearch[]>(key);
-            if (prev) qc.setQueryData<LeadSearch[]>(key, prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+            const { refresh, ...rest } = patch;
+            const next = (s: LeadSearch): LeadSearch =>
+                refresh === undefined
+                    ? { ...s, ...rest }
+                    : { ...s, ...rest, refresh_interval: refresh === "off" ? "" : refresh, saved: refresh === "off" ? (rest.saved ?? s.saved) : true };
+            if (prev) qc.setQueryData<LeadSearch[]>(key, prev.map((s) => (s.id === id ? next(s) : s)));
             return { prev };
         },
         onError: (_e, _v, ctx) => {

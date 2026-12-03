@@ -939,6 +939,8 @@ const SIGNAL_LABEL: Record<string, string> = {
   missing_reviews: "Few reviews",
   outdated_site: "Outdated site",
   no_analytics: "No analytics",
+  recent_news: "Recent news",
+  raised_funding: "Raised funding",
 };
 
 // Sendwell: company size, revenue, type and founded, each with its source, and the ICP match.
@@ -992,6 +994,7 @@ function BuyingSignals({ site: s }: { site: Lead["site"] }) {
     s.fit_score == null &&
     !s.buying_signals?.length &&
     !s.open_roles?.length &&
+    !s.news?.length &&
     facts.length === 0 &&
     !s.no_acquisition_url
   )
@@ -1048,6 +1051,27 @@ function BuyingSignals({ site: s }: { site: Lead["site"] }) {
             {s.open_roles.slice(0, 6).join(" · ")}
             {s.open_roles.length > 6 ? ` · and ${s.open_roles.length - 6} more` : ""}
           </p>
+        </div>
+      )}
+      {s.news && s.news.length > 0 && (
+        <div className="mt-2">
+          <p className="text-[11.5px] text-slate-600">Recent news from their own site:</p>
+          <ul className="mt-0.5 space-y-0.5">
+            {s.news.slice(0, 3).map((n) => (
+              <li key={n.url || n.title} className="text-[11.5px] leading-snug text-slate-500">
+                <span className="tabular-nums text-slate-400">
+                  {new Date(n.date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                </span>{" "}
+                {n.url ? (
+                  <a href={n.url} target="_blank" rel="noopener noreferrer" className="hover:text-slate-800 hover:underline">
+                    {n.title}
+                  </a>
+                ) : (
+                  n.title
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {s.no_acquisition_url && (

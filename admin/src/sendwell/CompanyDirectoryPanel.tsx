@@ -97,8 +97,10 @@ export function CompanyDirectoryPanel() {
             <div className="text-sm font-semibold">Company database</div>
             <p className="mt-0.5 text-xs text-muted-foreground">
                 What the lead finder searches when a search has no location: companies by industry, country, size and founding year.
-                Load People Data Labs&apos; free company dataset (download it from peopledatalabs.com; they email a link) or any CSV or
-                JSON lines file with a name column. Importing the same dataset again updates it in place.
+                Load People Data Labs&apos; free company dataset (download it from peopledatalabs.com; they email a link), an official
+                register (Norway&apos;s Enhetsregisteret CSV, the UK&apos;s Companies House BasicCompanyData zip, France&apos;s SIRENE
+                StockUniteLegale zip; closed companies are left out), or any CSV or JSON lines file with a name column. Importing the
+                same dataset again updates it in place.
             </p>
 
             <div className="mt-3 rounded-md bg-muted/50 p-3 text-xs">

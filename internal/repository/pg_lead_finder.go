@@ -79,7 +79,11 @@ type LeadFinderRepository interface {
 	GetSearch(ctx context.Context, orgID, id uuid.UUID) (*models.LeadSearch, error)
 	ListSearches(ctx context.Context, orgID uuid.UUID, savedOnly bool, limit int) ([]models.LeadSearch, error)
 	RecordSearchPage(ctx context.Context, s *models.LeadSearch) error
-	UpdateSearch(ctx context.Context, orgID, id uuid.UUID, name *string, saved *bool) (*models.LeadSearch, error)
+	UpdateSearch(ctx context.Context, orgID, id uuid.UUID, name *string, saved *bool, refresh *string) (*models.LeadSearch, error)
+	// ClaimDueRefreshes takes saved searches due to re-run and schedules their next run.
+	ClaimDueRefreshes(ctx context.Context, limit int) ([]models.LeadSearch, error)
+	// SearchLeadIDs are the leads a search has found so far.
+	SearchLeadIDs(ctx context.Context, searchID uuid.UUID) (map[uuid.UUID]bool, error)
 	DeleteSearch(ctx context.Context, orgID, id uuid.UUID) (bool, error)
 
 	CreateEnrichmentRun(ctx context.Context, run *models.LeadEnrichmentRun) error
@@ -627,14 +631,15 @@ func (r *leadFinderRepository) SuppressedEmails(ctx context.Context, orgID uuid.
 // --- searches ---------------------------------------------------------------
 
 const leadSearchColumns = `id, organization_id, created_by_user_id, name, provider, query, category, location_label,
-	country, area, saved, result_count, pages_fetched, next_cursor, last_run_at, created_at, updated_at`
+	country, area, saved, result_count, pages_fetched, next_cursor, last_run_at, created_at, updated_at,
+	refresh_interval, next_refresh_at`
 
 func scanLeadSearch(row pgx.Row) (models.LeadSearch, error) {
 	var s models.LeadSearch
 	var area []byte
 	err := row.Scan(&s.ID, &s.OrganizationID, &s.CreatedByUserID, &s.Name, &s.Provider, &s.Query, &s.Category,
 		&s.LocationLabel, &s.Country, &area, &s.Saved, &s.ResultCount, &s.PagesFetched, &s.NextCursor, &s.LastRunAt,
-		&s.CreatedAt, &s.UpdatedAt)
+		&s.CreatedAt, &s.UpdatedAt, &s.RefreshInterval, &s.NextRefreshAt)
 	if err != nil {
 		return s, err
 	}
@@ -699,10 +704,19 @@ func (r *leadFinderRepository) RecordSearchPage(ctx context.Context, s *models.L
 	return r.db.QueryRow(ctx, `SELECT result_count FROM lead_searches WHERE id = $1`, s.ID).Scan(&s.ResultCount)
 }
 
-func (r *leadFinderRepository) UpdateSearch(ctx context.Context, orgID, id uuid.UUID, name *string, saved *bool) (*models.LeadSearch, error) {
+// refreshEvery is the interval a refresh setting stands for, in SQL.
+const refreshEvery = `CASE %s WHEN 'daily' THEN INTERVAL '1 day' WHEN 'weekly' THEN INTERVAL '7 days' ELSE INTERVAL '1 month' END`
+
+func (r *leadFinderRepository) UpdateSearch(ctx context.Context, orgID, id uuid.UUID, name *string, saved *bool, refresh *string) (*models.LeadSearch, error) {
+	// A scheduled search is a saved one; turning a refresh on saves it and makes it due now.
 	s, err := scanLeadSearch(r.db.QueryRow(ctx, `
-		UPDATE lead_searches SET name = COALESCE($3, name), saved = COALESCE($4, saved), updated_at = NOW()
-		WHERE organization_id = $1 AND id = $2 RETURNING `+leadSearchColumns, orgID, id, name, saved))
+		UPDATE lead_searches SET name = COALESCE($3, name),
+			saved = CASE WHEN COALESCE($5, refresh_interval) <> '' THEN TRUE ELSE COALESCE($4, saved) END,
+			refresh_interval = COALESCE($5, refresh_interval),
+			next_refresh_at = CASE WHEN $5::text IS NULL THEN next_refresh_at WHEN $5 = '' THEN NULL
+				ELSE NOW() + `+fmt.Sprintf(refreshEvery, "$5")+` END,
+			updated_at = NOW()
+		WHERE organization_id = $1 AND id = $2 RETURNING `+leadSearchColumns, orgID, id, name, saved, refresh))
 	if isNoRows(err) {
 		return nil, ErrLeadSearchNotFound
 	}
@@ -710,6 +724,46 @@ func (r *leadFinderRepository) UpdateSearch(ctx context.Context, orgID, id uuid.
 		return nil, err
 	}
 	return &s, nil
+}
+
+func (r *leadFinderRepository) ClaimDueRefreshes(ctx context.Context, limit int) ([]models.LeadSearch, error) {
+	rows, err := r.db.Query(ctx, `
+		UPDATE lead_searches s SET next_refresh_at = NOW() + `+fmt.Sprintf(refreshEvery, "s.refresh_interval")+`
+		WHERE s.id IN (
+			SELECT id FROM lead_searches
+			WHERE refresh_interval <> '' AND next_refresh_at <= NOW()
+			ORDER BY next_refresh_at LIMIT $1 FOR UPDATE SKIP LOCKED)
+		RETURNING `+leadSearchColumns, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []models.LeadSearch
+	for rows.Next() {
+		s, err := scanLeadSearch(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+func (r *leadFinderRepository) SearchLeadIDs(ctx context.Context, searchID uuid.UUID) (map[uuid.UUID]bool, error) {
+	rows, err := r.db.Query(ctx, `SELECT lead_id FROM lead_search_hits WHERE search_id = $1`, searchID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[uuid.UUID]bool{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
 }
 
 func (r *leadFinderRepository) DeleteSearch(ctx context.Context, orgID, id uuid.UUID) (bool, error) {

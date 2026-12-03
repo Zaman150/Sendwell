@@ -134,6 +134,9 @@ func (s *Service) applyBuyingSignals(ctx context.Context, crawler *Crawler, l *m
 	f := buyingsignals.Facts{Platform: l.Site.Platform, SiteSignals: l.Site.Signals, CatalogSize: -1,
 		Hiring: hiringPage(res.Pages) || l.Provider == models.LeadProviderJobs, ReviewCount: l.ReviewCount}
 	f.Tech = l.Site.Tech
+	// The company's own feed is its recent news, and a funding round when a post announces one.
+	l.Site.News = crawler.readNews(ctx, firstNonEmpty(l.Site.FinalURL, l.Website), res.HomeHTML, l.Site.Platform)
+	f.RecentNews, f.RaisedFunding = newsSignals(l.Site.News, crawler.now())
 	// Open roles on a public job board are the hiring signal with evidence behind it.
 	l.Site.OpenRoles, l.Site.JobBoard = nil, ""
 	if b, ok := findBoard(res); ok {

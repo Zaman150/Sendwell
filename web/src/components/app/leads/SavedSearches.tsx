@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import toast from "react-hot-toast/headless";
-import { BookmarkIcon, ChevronDownIcon, HistoryIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { BookmarkIcon, CheckIcon, ChevronDownIcon, HistoryIcon, MoreHorizontalIcon, PencilIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { PopoverMenu, PopoverMenuContent, PopoverMenuItem, PopoverMenuSeparator, PopoverMenuTrigger } from "@/components/ui/popover-menu";
 import { useConfirm } from "@/hooks/context/confirm";
 import type { AppError } from "@/lib/api/client/normalizeError";
 import { useDeleteLeadSearch, useLeadSearches, useUpdateLeadSearch } from "@/lib/api/hooks/app/leads/useLeads";
-import type { LeadFinderConfig, LeadSearch } from "@/lib/api/models/app/leads/Lead";
+import type { LeadFinderConfig, LeadSearch, LeadSearchRefresh } from "@/lib/api/models/app/leads/Lead";
 import buildError from "@/lib/helper/buildError";
 import timeAgo from "@/lib/helper/timeAgo";
 import { cn } from "@/lib/utils";
@@ -108,6 +108,12 @@ function Section({
     );
 }
 
+const REFRESH: { value: LeadSearchRefresh; label: string }[] = [
+    { value: "daily", label: "Refresh daily" },
+    { value: "weekly", label: "Refresh weekly" },
+    { value: "monthly", label: "Refresh monthly" },
+];
+
 function SearchRow({ search, config, active, onOpen, onDelete }: { search: LeadSearch; config: LeadFinderConfig; active: boolean; onOpen: () => void; onDelete: () => void }) {
     const update = useUpdateLeadSearch();
     const remove = useDeleteLeadSearch();
@@ -198,6 +204,36 @@ function SearchRow({ search, config, active, onOpen, onDelete }: { search: LeadS
                         <PopoverMenuItem icon={<PencilIcon className="size-3.5" />} onSelect={() => setEditing(true)}>
                             Rename
                         </PopoverMenuItem>
+                        {search.provider !== "import" && (
+                            <>
+                                <PopoverMenuSeparator />
+                                {REFRESH.map((r) => (
+                                    <PopoverMenuItem
+                                        key={r.value}
+                                        icon={search.refresh_interval === r.value ? <CheckIcon className="size-3.5" /> : <RefreshCwIcon className="size-3.5" />}
+                                        onSelect={() =>
+                                            update.mutate(
+                                                { id: search.id, patch: { refresh: r.value } },
+                                                {
+                                                    onSuccess: () => toast.success(`New companies will be found and enriched ${r.value === "daily" ? "every day" : r.value === "weekly" ? "every week" : "every month"}`),
+                                                    onError: (e) => toast.error(buildError(e as unknown as AppError)),
+                                                },
+                                            )
+                                        }
+                                    >
+                                        {r.label}
+                                    </PopoverMenuItem>
+                                ))}
+                                {search.refresh_interval && (
+                                    <PopoverMenuItem
+                                        icon={<RefreshCwIcon className="size-3.5" />}
+                                        onSelect={() => update.mutate({ id: search.id, patch: { refresh: "off" } }, { onError: (e) => toast.error(buildError(e as unknown as AppError)) })}
+                                    >
+                                        Stop refreshing
+                                    </PopoverMenuItem>
+                                )}
+                            </>
+                        )}
                         <PopoverMenuSeparator />
                         <PopoverMenuItem
                             danger
@@ -222,6 +258,12 @@ function SearchRow({ search, config, active, onOpen, onDelete }: { search: LeadS
                 <span>{search.result_count.toLocaleString()} leads</span>
                 <span className="text-slate-300">·</span>
                 <span className="truncate">{provider}</span>
+                {search.refresh_interval && (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 text-sky-700" title={`Re-runs ${search.refresh_interval}, finding and enriching new companies`}>
+                        <RefreshCwIcon className="size-3" />
+                        {search.refresh_interval}
+                    </span>
+                )}
                 <span className="ml-auto shrink-0 text-slate-400">{timeAgo(search.last_run_at)}</span>
             </div>
         </motion.li>

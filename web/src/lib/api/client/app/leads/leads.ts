@@ -21,6 +21,7 @@ import type {
     LeadPersonInput,
     LeadPoint,
     LeadSearch,
+    LeadSearchPatch,
     LeadSearchRequest,
     LeadSearchResult,
     LeadSelection,
@@ -123,7 +124,7 @@ export async function listLeadSearches(): Promise<LeadSearch[]> {
     return body?.data ?? [];
 }
 
-export async function updateLeadSearch(id: string, patch: { name?: string; saved?: boolean }): Promise<LeadSearch> {
+export async function updateLeadSearch(id: string, patch: LeadSearchPatch): Promise<LeadSearch> {
     return await Request<LeadSearch>({ method: "PATCH", url: `/leads/searches/${id}`, data: patch, authorization: true });
 }
 

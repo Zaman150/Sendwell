@@ -71,6 +71,7 @@ const batchSize = 20000
 func Import(ctx context.Context, repo Importer, r io.Reader, name string, opts Options, progress func(Result)) (Result, error) {
 	var res Result
 	source := strings.TrimSpace(opts.Source)
+	named := source != ""
 	if source == "" {
 		source = "pdl"
 	}
@@ -90,6 +91,16 @@ func Import(ctx context.Context, repo Importer, r io.Reader, name string, opts O
 		defer func() { _ = gz.Close() }()
 		r = gz
 		name = strings.TrimSuffix(name, ".gz")
+	}
+	// Registers publish their CSV inside a zip archive.
+	if strings.HasSuffix(name, ".zip") {
+		inner, closeZip, err := unzipLargestCSV(r)
+		if err != nil {
+			return res, err
+		}
+		defer closeZip()
+		r = inner
+		name = strings.TrimSuffix(name, ".zip") + ".csv"
 	}
 	batch := make([]repository.DirectoryCompany, 0, batchSize)
 	flush := func() error {
@@ -153,8 +164,19 @@ func Import(ctx context.Context, repo Importer, r io.Reader, name string, opts O
 		if err != nil {
 			return res, userErr("the file's header row could not be read")
 		}
+		reg := detectRegister(header)
+		if reg.source != "" && !named {
+			source = reg.source
+		}
 		at := map[string]int{}
+		fields := map[string][]string{}
 		for field, names := range columns {
+			fields[field] = append(fields[field], names...)
+		}
+		for field, names := range registerColumns {
+			fields[field] = append(fields[field], names...)
+		}
+		for field, names := range fields {
 			at[field] = -1
 			for _, n := range names {
 				for i, h := range header {
@@ -179,11 +201,27 @@ func Import(ctx context.Context, repo Importer, r io.Reader, name string, opts O
 				res.Skipped++
 				continue
 			}
-			if err := add(func(field string) string {
+			cell := func(field string) string {
 				if i := at[field]; i >= 0 && i < len(rec) {
 					return strings.TrimSpace(rec[i])
 				}
 				return ""
+			}
+			if reg.source != "" && (closed(cell("status")) || closed(cell("winding"))) {
+				res.Skipped++
+				continue
+			}
+			if err := add(func(field string) string {
+				v := cell(field)
+				switch {
+				case field == "country" && v == "":
+					return reg.country
+				case field == "size" && reg.sireneSize:
+					return sireneTranches[v]
+				case field == "founded":
+					return foundedYear(v)
+				}
+				return v
 			}); err != nil {
 				return res, err
 			}

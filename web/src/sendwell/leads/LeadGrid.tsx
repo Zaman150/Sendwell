@@ -20,6 +20,7 @@ import {
     StarIcon,
     UserCheckIcon,
     ZapIcon,
+    FunctionSquareIcon,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PopoverMenu, PopoverMenuContent, PopoverMenuItem, PopoverMenuLabel, PopoverMenuSeparator, PopoverMenuTrigger } from "@/components/ui/popover-menu";
@@ -32,6 +33,7 @@ import buildError from "@/lib/helper/buildError";
 import { cn } from "@/lib/utils";
 import EnrichmentPanel from "./EnrichmentPanel";
 import AIColumnPanel from "./AIColumnPanel";
+import { display, leadContext, run as runFormula, truthy, type Value } from "./formula";
 import { useICP, useRunAIColumn, type ICPAIColumn } from "../leadgen/api";
 import {
     COMPANY_TYPE_LABEL,
@@ -213,7 +215,11 @@ export default function LeadGrid({
     const runRows = (id: EnrichmentId, rows: Lead[]) => runEnrichment(id, { lead_ids: rows.map((r) => r.id) }, rows.length);
 
     // Runs an AI column in batches, one after another, marking each row while it runs.
-    const runAIRows = async (col: ICPAIColumn, rows: Lead[]) => {
+    const runAIRows = async (col: ICPAIColumn, all: Lead[]) => {
+        if (col.kind === "formula") return;
+        // "Only run if": rows whose condition is false are never sent to the AI.
+        const rows = col.run_if ? all.filter((r) => truthy(runFormula(col.run_if!, leadContext(r, aiColumns)).value)) : all;
+        if (rows.length < all.length) toast(`${(all.length - rows.length).toLocaleString()} row${all.length - rows.length === 1 ? "" : "s"} skipped by the column's condition`);
         if (!rows.length) {
             toast("Nothing to run in this column");
             return;
@@ -559,6 +565,9 @@ function GridRow({
 }) {
     // Opaque on purpose: the pinned cells sit over the columns scrolling under them.
     const bg = active ? "bg-sky-100" : checked ? "bg-sky-50" : "bg-white group-hover:bg-slate-50";
+    // The lead's fields as formulas and conditions read them, built once per row and only when asked.
+    let cached: Record<string, Value> | null = null;
+    const ctx = () => (cached ??= leadContext(lead, aiColumns));
     return (
         <div
             role="row"
@@ -601,7 +610,17 @@ function GridRow({
             ))}
             {aiColumns.map((col) => (
                 <div key={col.id} role="cell" className="h-9 px-2.5 flex items-center border-r border-slate-100 min-w-0 overflow-hidden">
-                    <AICell lead={lead} column={col} running={aiRunning.has(`${col.id}:${lead.id}`)} onRun={() => onRunAI(col)} />
+                    {col.kind === "formula" ? (
+                        <FormulaCell formula={col.formula ?? ""} ctx={ctx()} />
+                    ) : (
+                        <AICell
+                            lead={lead}
+                            column={col}
+                            running={aiRunning.has(`${col.id}:${lead.id}`)}
+                            skipped={!!col.run_if && !truthy(runFormula(col.run_if, ctx()).value)}
+                            onRun={() => onRunAI(col)}
+                        />
+                    )}
                 </div>
             ))}
             <div role="cell" className="h-9" />
@@ -871,6 +890,20 @@ function AIHeader({
     onRun: (rows: Lead[]) => void;
     onEdit: () => void;
 }) {
+    if (column.kind === "formula") {
+        return (
+            <button
+                type="button"
+                role="columnheader"
+                title={column.formula}
+                onClick={onEdit}
+                className="h-9 px-2.5 flex items-center gap-1.5 border-r border-slate-200 text-left font-medium text-slate-700 hover:bg-slate-100"
+            >
+                <FunctionSquareIcon className="size-3.5 shrink-0 text-sky-600" />
+                <span className="truncate">{column.name}</span>
+            </button>
+        );
+    }
     const answered = (l: Lead) => !!l.site.ai?.[column.id]?.value;
     const empty = leads.filter((l) => !answered(l));
     const failed = leads.filter((l) => !!l.site.ai?.[column.id]?.error && !answered(l));
@@ -915,13 +948,42 @@ function AIHeader({
     );
 }
 
-function AICell({ lead, column, running, onRun }: { lead: Lead; column: ICPAIColumn; running: boolean; onRun: () => void }) {
+// FormulaCell is a formula column's value for one lead, or why it could not be worked out.
+function FormulaCell({ formula, ctx }: { formula: string; ctx: Record<string, Value> }) {
+    const { value, error } = runFormula(formula, ctx);
+    if (error) {
+        return (
+            <span className="inline-flex items-center gap-1 text-[11.5px] text-rose-600" title={error}>
+                <AlertCircleIcon className="size-3" />
+                Formula error
+            </span>
+        );
+    }
+    const text = display(value);
+    if (typeof value === "boolean") {
+        return <span className={cn("inline-flex h-5 items-center rounded px-1.5 text-[10.5px] font-medium", value ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700")}>{text}</span>;
+    }
+    return (
+        <span className={cn("truncate tabular-nums", text ? "text-slate-800" : "text-slate-300")} title={text}>
+            {text || "Empty"}
+        </span>
+    );
+}
+
+function AICell({ lead, column, running, skipped, onRun }: { lead: Lead; column: ICPAIColumn; running: boolean; skipped: boolean; onRun: () => void }) {
     const a = lead.site.ai?.[column.id];
     if (running) {
         return (
             <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-violet-700">
                 <Loader2Icon className="size-3 animate-spin" />
                 Asking
+            </span>
+        );
+    }
+    if (skipped && !a?.value) {
+        return (
+            <span className="text-[11.5px] text-slate-300" title={`Skipped: only runs if ${column.run_if}`}>
+                Skipped
             </span>
         );
     }

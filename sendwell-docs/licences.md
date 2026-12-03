@@ -31,6 +31,9 @@ files and its Dockerfiles; this table covers what Sendwell changed.
 | SearXNG | AGPL-3.0 | Optional sidecar, unmodified, over HTTP | OK under the rule |
 | jobspy-api (`rainmanjam/jobspy-api`, wrapping JobSpy) | MIT | Optional container, over HTTP | OK |
 | People Data Labs free company dataset | PDL's terms ("may be used for any purpose"; Kaggle mirrors list CC0) | Optional data an operator downloads and loads with `warmblyctl companies import`; not shipped | Check PDL's current terms before loading |
+| Enhetsregisteret (Norway) | NLOD 2.0 | Optional bulk file an operator loads; not shipped | OK, attribute Brønnøysundregistrene |
+| Companies House BasicCompanyData (UK) | Open Government Licence v3.0 | Optional bulk file an operator loads; not shipped | OK, attribute Companies House |
+| SIRENE StockUniteLegale (France) | Licence Ouverte 2.0 | Optional bulk file an operator loads; not shipped | OK, attribute INSEE |
 | GLEIF LEI data | CC0 | Queried over GLEIF's public API, no key | OK |
 | theHarvester | GPL-2.0 | Optional container you build from its repo, unmodified, over HTTP | OK under the rule |
 | gosom/google-maps-scraper | MIT | Optional sidecar | Licence OK; scraping Google Maps may break Google's terms |

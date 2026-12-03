@@ -75,6 +75,11 @@ type Credits interface {
 	Unmetered() bool
 }
 
+// Notifier raises an in-app notification for one member.
+type Notifier interface {
+	Notify(ctx context.Context, userID uuid.UUID, orgID *uuid.UUID, category models.NotificationCategory, title, body, link string, meta map[string]any)
+}
+
 // Deps is everything the finder talks to.
 type Deps struct {
 	Repo         repository.LeadFinderRepository
@@ -96,6 +101,8 @@ type Deps struct {
 	Profile ProfileSource
 	// Ads checks the Meta Ad Library. Optional; off unless configured.
 	Ads AdsChecker
+	// Notifier tells whoever saved a scheduled search what its refresh found. Optional.
+	Notifier Notifier
 	// KvK looks up Dutch legal forms. Optional; off unless KVK_API_KEY is set.
 	KvK *KvK
 	// PeopleLimit is how many people per company get an address worked out
@@ -778,7 +785,29 @@ func (s *Service) Searches(ctx context.Context, orgID uuid.UUID, savedOnly bool)
 }
 
 // UpdateSearch renames a search or saves it.
-func (s *Service) UpdateSearch(ctx context.Context, orgID, id uuid.UUID, name *string, saved *bool) (*models.LeadSearch, error) {
+func (s *Service) UpdateSearch(ctx context.Context, orgID, id uuid.UUID, name *string, saved *bool, refresh *string) (*models.LeadSearch, error) {
+	if refresh != nil {
+		r := strings.TrimSpace(*refresh)
+		if r == "off" {
+			r = ""
+		}
+		if r != "" && r != "daily" && r != "weekly" && r != "monthly" {
+			return nil, errx.NewWithIdentifier(errx.BadRequest, "lead_search_refresh", "refresh is daily, weekly, monthly or off")
+		}
+		if r != "" {
+			cur, err := s.Repo.GetSearch(ctx, orgID, id)
+			if err != nil {
+				return nil, err
+			}
+			if cur == nil {
+				return nil, errx.New(errx.NotFound, "search not found")
+			}
+			if cur.Provider == models.LeadProviderImport {
+				return nil, errx.NewWithIdentifier(errx.BadRequest, "lead_search_refresh", "An imported list has nothing to search again")
+			}
+		}
+		refresh = &r
+	}
 	if name != nil {
 		n := strings.TrimSpace(*name)
 		if n == "" || len([]rune(n)) > 120 {
@@ -786,7 +815,7 @@ func (s *Service) UpdateSearch(ctx context.Context, orgID, id uuid.UUID, name *s
 		}
 		name = &n
 	}
-	out, err := s.Repo.UpdateSearch(ctx, orgID, id, name, saved)
+	out, err := s.Repo.UpdateSearch(ctx, orgID, id, name, saved, refresh)
 	if errors.Is(err, repository.ErrLeadSearchNotFound) {
 		return nil, errx.New(errx.NotFound, "search not found")
 	}
