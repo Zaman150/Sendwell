@@ -77,7 +77,7 @@ func runCompaniesStatus(ctx context.Context, args []string) error {
 func runCompaniesImport(ctx context.Context, args []string) error {
 	fs := newFlagSet("companies import")
 	file := fs.String("file", "", "the dataset: CSV (comma or pipe separated) or JSON lines, optionally .gz")
-	source := fs.String("source", "pdl", "a short name for the dataset; a re-import of the same source updates its rows")
+	source := fs.String("source", "", "a short name for the dataset; a re-import of the same source updates its rows (default: the register's own name, else pdl)")
 	country := fs.String("country", "", "only import companies in this country (ISO code or name)")
 	limit := fs.Int("limit", 0, "stop after this many companies; 0 is all")
 	if err := fs.Parse(args); err != nil {
@@ -105,6 +105,10 @@ func runCompaniesImport(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "\rImported %d companies from %s as %q (%d skipped).\n", res.Imported, *file, *source, res.Skipped)
+	as := *source
+	if as == "" {
+		as = "its detected source"
+	}
+	fmt.Fprintf(os.Stderr, "\rImported %d companies from %s as %s (%d skipped).\n", res.Imported, *file, as, res.Skipped)
 	return nil
 }
