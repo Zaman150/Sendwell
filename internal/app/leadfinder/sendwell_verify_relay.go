@@ -61,7 +61,7 @@ func (s *Service) ApplyRelayVerdicts(ctx context.Context, verdicts []RelayVerdic
 		for _, v := range vs {
 			for i := range l.Emails {
 				e := &l.Emails[i]
-				if !strings.EqualFold(e.Email, v.Email) || e.Status != string(emailverify.StatusUnknown) {
+				if !strings.EqualFold(e.Email, v.Email) || (e.Status != "" && e.Status != string(emailverify.StatusUnknown)) {
 					continue
 				}
 				switch v.Status {
@@ -69,7 +69,7 @@ func (s *Service) ApplyRelayVerdicts(ctx context.Context, verdicts []RelayVerdic
 					e.Status, e.SubStatus = v.Status, v.SubStatus
 				default:
 					// Still undecided from the relay too: never offered again.
-					e.SubStatus = firstNonEmpty(v.SubStatus, "relay_unknown")
+					e.Status, e.SubStatus = string(emailverify.StatusUnknown), firstNonEmpty(v.SubStatus, "relay_unknown")
 				}
 				applied++
 			}

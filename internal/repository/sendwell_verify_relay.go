@@ -13,13 +13,13 @@ type RelayEmail struct {
 	Email          string    `json:"email"`
 }
 
-// RelayPendingEmails lists lead addresses the server's own check left unknown
-// and no relay has settled yet, newest leads first.
+// RelayPendingEmails lists lead addresses never checked, or left unknown by the
+// server's own check, that no relay has settled yet, newest leads first.
 func (r *leadFinderRepository) RelayPendingEmails(ctx context.Context, limit int) ([]RelayEmail, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT l.organization_id, l.id, e->>'email'
 		FROM leads l, jsonb_array_elements(COALESCE(l.emails, '[]'::jsonb)) e
-		WHERE e->>'status' = 'unknown' AND COALESCE(e->>'sub_status', '') NOT IN ('relay_unknown', 'undisclosed')
+		WHERE COALESCE(e->>'status', '') IN ('', 'unknown') AND COALESCE(e->>'sub_status', '') NOT IN ('relay_unknown', 'undisclosed')
 		ORDER BY l.updated_at DESC
 		LIMIT $1`, limit)
 	if err != nil {
