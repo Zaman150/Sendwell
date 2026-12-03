@@ -90,6 +90,8 @@ func dispatch(ctx context.Context, args []string) error {
 		return runInboxTag(ctx, args[1:])
 	case "companies":
 		return runCompanies(ctx, args[1:])
+	case "verify-relay":
+		return runVerifyRelay(ctx, args[1:])
 	case "partner":
 		return runPartner(ctx, args[1:])
 	case "keys":
@@ -134,6 +136,7 @@ var commands = []command{
 	{"inbox-tag follow-ups", "Recompute who owes whom a reply from stored mail and classifications", composeExec + "inbox-tag follow-ups --org you@example.com"},
 	{"companies import", "Load an open company dataset (CSV, pipe-separated or JSON lines, optionally .gz) into the company directory searches without a location read", composeExec + "companies import --file /data/blobs/free_company_dataset.csv.gz --country NL"},
 	{"companies status", "How many companies the company directory holds, by dataset", composeExec + "companies status"},
+	{"verify-relay", "Check lead mailboxes from this machine for an instance whose host blocks port 25, and send the verdicts back", "VERIFY_RELAY_TOKEN=... warmblyctl verify-relay --api https://api.example.com"},
 	{"org list", "List the workspaces on this instance with their id, owner, and size", composeExec + "org list"},
 	{"org export", "Write a whole workspace to a portable archive file", composeExec + "org export --org you@example.com --out /tmp/workspace.warmbly.zip"},
 	{"org import", "Apply an archive to a workspace on this instance", composeExec + "org import --org you@example.com --file /tmp/workspace.warmbly.zip"},

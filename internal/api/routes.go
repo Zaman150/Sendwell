@@ -184,6 +184,11 @@ func Run(
 	// calls. It takes NODE_BROKER_TOKEN, which falls back to
 	// INTERNAL_API_TOKEN, so the internet-facing tracking and forms services
 	// never need a credential that opens a key or enrols a node.
+	// A verify relay (warmblyctl verify-relay) checks mailboxes from a machine
+	// that can reach port 25; it authenticates with VERIFY_RELAY_TOKEN alone.
+	r.GET("/api/v1/internal/verify-relay/pending", h.RelayPendingEmails)
+	r.POST("/api/v1/internal/verify-relay/verdicts", h.RelayVerdicts)
+
 	broker := r.Group("/api/v1/internal")
 	broker.Use(m.NodeBrokerAuthMiddleware())
 	node := r.Group("/api/v1/internal")
