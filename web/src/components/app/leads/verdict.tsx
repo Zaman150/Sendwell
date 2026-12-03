@@ -10,14 +10,22 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
 
 // An address the mailbox check could not settle (its domain does take mail), that the
 // business publishes on its own site under its own domain.
+const WEBMAIL = /@(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|msn|icloud|me|aol|protonmail|proton|gmx)\.[a-z.]+$/i;
+
 export function likelyValid(e?: LeadEmail): boolean {
-    return !!e && e.status === "unknown" && (e.source === "website" || e.source === "search") && e.domain_match;
+    if (!e || e.status !== "unknown") return false;
+    // The business names it itself: on its site or map listing, or a page about it.
+    if (e.domain_match) return e.source === "website" || e.source === "search" || e.source === "osm";
+    // A small business often runs on webmail; its own site or listing naming one is the evidence.
+    return (e.source === "website" || e.source === "osm") && WEBMAIL.test(e.email);
 }
 
 // Why an address reads as likely valid, for a tooltip.
 export function likelyHint(e?: LeadEmail): string {
-    const where = e?.source === "search" ? "Shown on a page about the company" : "Published on the company's own website";
-    return `${where}, on its own domain, and the domain takes mail. The mailbox itself was not checked.`;
+    const where =
+        e?.source === "search" ? "Shown on a page about the company" : e?.source === "osm" ? "Listed in the company's own map listing" : "Published on the company's own website";
+    const domain = e?.domain_match ? "on its own domain, and the domain takes mail" : "at a webmail provider that takes mail";
+    return `${where}, ${domain}. The mailbox itself was not checked.`;
 }
 
 export function emailVerdict(e?: LeadEmail): { label: string; tone: string; icon: React.ReactNode } {
