@@ -2767,6 +2767,7 @@ func main() {
 			leadfinder.RegisterKeyChecks(integrationServiceForHandler)
 			companyDirRepo = repository.NewCompanyDirectoryRepository(primaryDB.Pool)
 			companyDirManager = companydir.NewManager(companyDirRepo)
+			companyDirManager.ImportOnBoot(ctx)
 			leadFinderSuppress, _ := advancedRepository.(leadfinder.DomainSuppressor)
 			leadFinderServiceForHandler = leadfinder.NewService(leadfinder.Deps{
 				Suppress: leadFinderSuppress,
