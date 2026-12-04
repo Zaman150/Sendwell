@@ -34,6 +34,8 @@ type engine struct {
 	search func(ctx context.Context, c *http.Client, q string) ([]generation.SearchResult, int, error)
 	// gap paces calls to the engine; zero is 1.5 s.
 	gap time.Duration
+	// pause rests the engine after a refusal; zero is ten minutes, or 90 s for a paced route.
+	pause time.Duration
 
 	mu        sync.Mutex
 	next      time.Time
@@ -107,7 +109,8 @@ func NewKeylessSearch(off bool) *KeylessSearch {
 		// through Jina Reader and Bing answer, with DuckDuckGo through the reader last.
 		engines: []*engine{{name: "duckduckgo", search: duckDuckGo}, {name: "mojeek", search: mojeek},
 			{name: "yahoo-reader", search: yahooViaReader, gap: 3500 * time.Millisecond},
-			{name: "bing", search: bing},
+			// Bing answers a faster pace than the others; a challenge rests it for two minutes.
+			{name: "bing", search: bing, gap: 600 * time.Millisecond, pause: 2 * time.Minute},
 			{name: "duckduckgo-reader", search: duckDuckGoViaReader, gap: 3500 * time.Millisecond}},
 	}
 }
@@ -168,10 +171,13 @@ func (k *KeylessSearch) Search(ctx context.Context, query string, limit int) ([]
 		}
 		if status == http.StatusTooManyRequests || status == http.StatusForbidden || status == http.StatusAccepted || status >= 500 {
 			e.mu.Lock()
-			pause := 10 * time.Minute
-			if e.gap > 0 {
-				// The reader route is the last one left; a rate limit there passes quickly.
-				pause = 90 * time.Second
+			pause := e.pause
+			if pause == 0 {
+				pause = 10 * time.Minute
+				if e.gap > 0 {
+					// The reader route is the last one left; a rate limit there passes quickly.
+					pause = 90 * time.Second
+				}
 			}
 			e.pausedTil = time.Now().Add(pause)
 			e.mu.Unlock()
@@ -379,11 +385,12 @@ func parseReaderResults(body string) []generation.SearchResult {
 }
 
 var (
-	yahooHref    = regexp.MustCompile(`href="(https?://[^"]+)"`)
-	yahooTitle   = regexp.MustCompile(`(?s)<h3[^>]*>(.*?)</h3>`)
-	yahooSnippet = regexp.MustCompile(`(?s)class="compText[^"]*"[^>]*>(.*?)</div>`)
-	bingHref     = regexp.MustCompile(`(?s)<h2[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>`)
-	bingSnippet  = regexp.MustCompile(`(?s)<p class="b_lineclamp[^"]*"[^>]*>(.*?)</p>`)
+	yahooHref     = regexp.MustCompile(`href="(https?://[^"]+)"`)
+	yahooTitle    = regexp.MustCompile(`(?s)<h3[^>]*>(.*?)</h3>`)
+	yahooSnippet  = regexp.MustCompile(`(?s)class="compText[^"]*"[^>]*>(.*?)</div>`)
+	bingHref      = regexp.MustCompile(`(?s)<h2[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>`)
+	bingSnippet   = regexp.MustCompile(`(?s)<p class="b_lineclamp[^"]*"[^>]*>(.*?)</p>`)
+	bingChallenge = regexp.MustCompile(`(?i)b_captcha|/challenge/|captcha`)
 )
 
 // yahooViaReader reads Yahoo's results page through Jina Reader's keyless tier.
@@ -460,7 +467,11 @@ func bing(ctx context.Context, c *http.Client, q string) ([]generation.SearchRes
 	if err != nil {
 		return nil, status, err
 	}
-	return parseBing(body), status, nil
+	res := parseBing(body)
+	if len(res) == 0 && bingChallenge.MatchString(body) {
+		return nil, http.StatusTooManyRequests, errors.New("bing asked for a challenge")
+	}
+	return res, status, nil
 }
 
 func parseBing(body string) []generation.SearchResult {
