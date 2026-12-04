@@ -26,8 +26,8 @@ export default function SearchPanel({
     config,
     query,
     onQuery,
-    category,
-    onCategory,
+    categories,
+    onCategories,
     location,
     onLocation,
     onPlace,
@@ -55,8 +55,9 @@ export default function SearchPanel({
     config: LeadFinderConfig;
     query: string;
     onQuery: (v: string) => void;
-    category: string;
-    onCategory: (id: string) => void;
+    // Several kinds of company are searched one after another into the same list.
+    categories: string[];
+    onCategories: (ids: string[]) => void;
     location: string;
     onLocation: (v: string) => void;
     onPlace: (r: GeocodeResult) => void;
@@ -90,7 +91,8 @@ export default function SearchPanel({
     // Sendwell: the "describe your leads" box, shown first.
     ai?: React.ReactNode;
 }) {
-    const picked = config.categories.find((c) => c.id === category);
+    const picked = categories.map((id) => config.categories.find((c) => c.id === id)).filter(Boolean) as LeadCategory[];
+    const toggle = (id: string) => onCategories(categories.includes(id) ? categories.filter((c) => c !== id) : [...categories, id]);
     const quick = QUICK.map((id) => config.categories.find((c) => c.id === id)).filter(Boolean) as LeadCategory[];
 
     return (
@@ -104,7 +106,7 @@ export default function SearchPanel({
                 </div>
             )}
             <div>
-                <StepHeading n={1} title={hiring ? "What job are they hiring for?" : "What kind of company?"} hint={hiring ? undefined : "Pick one or type it"} />
+                <StepHeading n={1} title={hiring ? "What job are they hiring for?" : "What kind of company?"} hint={hiring ? undefined : "Pick one or more, or type it"} />
                 <div className="relative">
                     <SearchIcon className="absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-slate-400" />
                     <input
@@ -115,7 +117,13 @@ export default function SearchPanel({
                         onKeyDown={(e) => e.key === "Enter" && !searching && onSearch()}
                         maxLength={120}
                         placeholder={
-                            hiring ? "Job title or skill they hire for, e.g. marketing manager" : picked ? `${picked.label}, optionally named…` : "Business type or name, e.g. vegan bakery"
+                            hiring
+                                ? "Job title or skill they hire for, e.g. marketing manager"
+                                : picked.length === 1
+                                  ? `${picked[0].label}, optionally named…`
+                                  : picked.length
+                                    ? "Optionally named…"
+                                    : "Business type or name, e.g. vegan bakery"
                         }
                         aria-label="What to look for"
                         className={cn(
@@ -127,19 +135,21 @@ export default function SearchPanel({
                 <Nudge show={nudge === "type"} text={blockedReason} />
                 <div className="mt-2 flex flex-wrap gap-1">
                     <AnimatePresence initial={false} mode="popLayout">
-                        {picked && !QUICK.includes(picked.id) && (
-                            <Chip key={picked.id} on onClick={() => onCategory("")}>
-                                {picked.label}
-                                <XIcon className="size-3" />
-                            </Chip>
-                        )}
+                        {picked
+                            .filter((c) => !QUICK.includes(c.id))
+                            .map((c) => (
+                                <Chip key={c.id} on onClick={() => toggle(c.id)}>
+                                    {c.label}
+                                    <XIcon className="size-3" />
+                                </Chip>
+                            ))}
                     </AnimatePresence>
                     {quick.map((c) => (
-                        <Chip key={c.id} on={category === c.id} onClick={() => onCategory(category === c.id ? "" : c.id)}>
+                        <Chip key={c.id} on={categories.includes(c.id)} onClick={() => toggle(c.id)}>
                             {c.label}
                         </Chip>
                     ))}
-                    <CategoryMenu categories={config.categories} value={category} onChange={onCategory} />
+                    <CategoryMenu categories={config.categories} value={categories} onToggle={toggle} />
                 </div>
                 {onHiring && (
                     <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-2.5 py-2">
@@ -410,7 +420,7 @@ function ToolButton({ label, onClick, children }: { label: string; onClick: () =
     );
 }
 
-function CategoryMenu({ categories, value, onChange }: { categories: LeadCategory[]; value: string; onChange: (id: string) => void }) {
+function CategoryMenu({ categories, value, onToggle }: { categories: LeadCategory[]; value: string[]; onToggle: (id: string) => void }) {
     const [q, setQ] = useState("");
     const groups = useMemo(() => {
         const needle = q.trim().toLowerCase();
@@ -450,8 +460,9 @@ function CategoryMenu({ categories, value, onChange }: { categories: LeadCategor
                             {list.map((c) => (
                                 <PopoverMenuItem
                                     key={c.id}
-                                    onSelect={() => onChange(value === c.id ? "" : c.id)}
-                                    trailing={value === c.id ? <CheckIcon className="size-3.5 text-sky-600" /> : undefined}
+                                    closeOnSelect={false}
+                                    onSelect={() => onToggle(c.id)}
+                                    trailing={value.includes(c.id) ? <CheckIcon className="size-3.5 text-sky-600" /> : undefined}
                                 >
                                     {c.label}
                                 </PopoverMenuItem>
