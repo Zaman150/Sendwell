@@ -208,6 +208,31 @@ func (s *Service) enrich(ctx context.Context, run *models.LeadEnrichmentRun) err
 	return nil
 }
 
+// companyThenOwners searches the company and then, when owners are wanted and nobody found runs it, who owns it.
+// With free search the owner search starts beside the company search; its people count only when still needed.
+func (s *Service) companyThenOwners(ctx context.Context, l *models.Lead, tools webTools, search func(query, key string) []generation.SearchResult, companyPeople, owners bool, people *[]FoundPerson) {
+	if !owners || hasDecisionMaker(*people) || tools.paidSearch() {
+		s.searchCompany(ctx, l, companyPeople, search, people)
+		if owners && !hasDecisionMaker(*people) {
+			*people = append(*people, s.searchOwners(ctx, l, tools, search)...)
+		}
+		return
+	}
+	// The owner search reads a copy, since the company search writes the lead's facts.
+	lc := *l
+	var found []FoundPerson
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		found = s.searchOwners(ctx, &lc, tools, search)
+	}()
+	s.searchCompany(ctx, l, companyPeople, search, people)
+	<-done
+	if !hasDecisionMaker(*people) {
+		*people = append(*people, found...)
+	}
+}
+
 type enrichOutcome int
 
 const (
@@ -250,10 +275,18 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	// The business's Facebook page and Instagram profile may name a website, phone or address.
 	socialEmails := s.applySocialProfiles(lctx, l)
 	if l.Website == "" {
-		// Domains the name points to (autocomplete, Wikidata) go before web search hits.
-		searched := s.nameDomains(lctx, l)
+		// Domains the name points to (autocomplete, Wikidata) go before web search hits; both are asked at once.
+		var searched []string
+		named := make(chan struct{})
+		go func() {
+			defer close(named)
+			searched = s.nameDomains(lctx, l)
+		}()
 		if len(tools.searches) > 0 && strings.TrimSpace(l.Name) != "" {
 			siteHits = search(siteQuery(l), ":site")
+		}
+		<-named
+		if len(siteHits) > 0 {
 			for _, h := range searchedHosts(siteHits) {
 				if !containsStr(searched, h) {
 					searched = append(searched, h)
@@ -274,10 +307,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		// Who runs it may still be on pages about the business (LinkedIn, directories).
 		var named []FoundPerson
 		if len(tools.searches) > 0 {
-			s.searchCompany(lctx, l, run.People, search, &named)
-			if run.People && !hasDecisionMaker(named) {
-				named = append(named, s.searchOwners(lctx, l, tools, search)...)
-			}
+			s.companyThenOwners(lctx, l, tools, search, run.People, run.People, &named)
 		}
 		s.finishEmails(lctx, run, l, socialEmails)
 		people := 0
@@ -371,10 +401,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	// What the site left out, search results about the company may say.
 	// An unreadable site still has a domain: search for its people and work out their addresses.
 	if len(tools.searches) > 0 {
-		s.searchCompany(lctx, l, run.People && len(res.People) < s.peopleLimit(lctx, run.OrganizationID), search, &res.People)
-	}
-	if run.People && len(tools.searches) > 0 && !hasDecisionMaker(res.People) {
-		res.People = append(res.People, s.searchOwners(lctx, l, tools, search)...)
+		s.companyThenOwners(lctx, l, tools, search, run.People && len(res.People) < s.peopleLimit(lctx, run.OrganizationID), run.People, &res.People)
 	}
 	// A company the profile's company filters rule out costs no people search.
 	outside := l.Site.Firmographics != nil && l.Site.Firmographics.ICPMatch == models.LeadICPOutside
