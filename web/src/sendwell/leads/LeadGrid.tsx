@@ -1,6 +1,7 @@
 // The lead table as a Clay-style grid: data columns, enrichment columns whose
 // cells run one by one or a column at a time, and an Add enrichment panel.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import toast from "react-hot-toast/headless";
 import {
     AlertCircleIcon,
@@ -95,6 +96,8 @@ const ROW_NUM_W = 44;
 const AI_W = 220;
 // One AI request carries at most this many rows.
 const AI_BATCH = 25;
+// h-9 plus the row's bottom border.
+const ROW_H = 37;
 const COMPANY_W = 240;
 
 function loadColumns(): ColumnId[] {
@@ -254,6 +257,24 @@ export default function LeadGrid({
         () => [ROW_NUM_W, COMPANY_W, ...columns.map(widthOf), ...aiColumns.map(() => AI_W), 140].map((w) => `${w}px`).join(" "),
         [columns, aiColumns],
     );
+    // Rows get stable handlers that read the latest props, so a memoized row re-renders only when its own data changes.
+    const latest = useRef({ onToggle, onOpen, onHover, runRows, runAIRows });
+    latest.current = { onToggle, onOpen, onHover, runRows, runAIRows };
+    const rowHandlers = useMemo<RowHandlers>(
+        () => ({
+            toggle: (id, range) => latest.current.onToggle(id, range),
+            open: (id) => latest.current.onOpen(id),
+            hover: (id) => latest.current.onHover(id),
+            runCell: (lead, id) => void latest.current.runRows(id, [lead]),
+            runAI: (lead, col) => void latest.current.runAIRows(col, [lead]),
+        }),
+        [],
+    );
+    // Only the rows on screen (and a margin) are in the page; the rest are spacers.
+    const virtual = useVirtualizer({ count: wide ? leads.length : 0, getScrollElement: () => scroller.current, estimateSize: () => ROW_H, overscan: 12 });
+    const items = virtual.getVirtualItems();
+    const padTop = items[0]?.start ?? 0;
+    const padBottom = items.length ? virtual.getTotalSize() - items[items.length - 1].end : 0;
     const pageAll = leads.length > 0 && leads.every((l) => selected.has(l.id));
     const pageSome = leads.some((l) => selected.has(l.id));
     const running = leads.filter((l) => l.enrichment_status === "queued").length;
@@ -357,13 +378,17 @@ export default function LeadGrid({
                 </div>
             </div>
             {banner}
-            <div ref={scroller} className="flex-1 min-h-0 overflow-auto">
+            <div ref={scroller} className="flex-1 min-h-0 overflow-auto overscroll-contain">
                 {loading ? (
-                    <div className="divide-y divide-slate-100">
-                        {Array.from({ length: 10 }).map((_, i) => (
-                            <div key={i} className="h-9 px-3 flex items-center gap-3">
+                    <div className="divide-y divide-slate-100" aria-busy="true" aria-label="Loading leads">
+                        {Array.from({ length: 12 }).map((_, i) => (
+                            <div key={i} className="h-9 px-3 flex items-center gap-3 animate-pulse" style={{ animationDelay: `${i * 60}ms` }}>
                                 <div className="size-4 rounded bg-slate-100" />
-                                <div className="h-3 w-1/3 rounded bg-slate-100 animate-pulse" />
+                                <div className="size-5 rounded bg-slate-100" />
+                                <div className="h-2.5 rounded bg-slate-100" style={{ width: `${18 + ((i * 37) % 22)}%` }} />
+                                <div className="ml-6 h-2.5 w-[14%] rounded bg-slate-100" />
+                                <div className="h-2.5 w-[10%] rounded bg-slate-100" />
+                                <div className="h-2.5 w-[12%] rounded bg-slate-100" />
                             </div>
                         ))}
                     </div>
@@ -386,7 +411,11 @@ export default function LeadGrid({
                     </div>
                 ) : (
                     <div role="table" aria-label="Leads" className="min-w-max text-[12px]">
-                        <div role="row" className="sticky top-0 z-20 grid border-b border-slate-200 bg-slate-50" style={{ gridTemplateColumns: template }}>
+                        <div
+                            role="row"
+                            className="sticky top-0 z-20 grid border-b border-slate-200 bg-slate-50/95 backdrop-blur-sm shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                            style={{ gridTemplateColumns: template }}
+                        >
                             <div role="columnheader" className="sticky left-0 z-10 h-9 flex items-center justify-center border-r border-slate-200 bg-slate-50">
                                 <Checkbox
                                     aria-label="Select every lead on screen"
@@ -437,24 +466,26 @@ export default function LeadGrid({
                                 Add column
                             </button>
                         </div>
-                        {leads.map((l, i) => (
-                            <GridRow
-                                key={l.id}
-                                index={i + 1}
-                                lead={l}
-                                columns={columns}
-                                template={template}
-                                checked={allMatching || selected.has(l.id)}
-                                active={l.id === activeId}
-                                onToggle={(range) => onToggle(l.id, range)}
-                                onOpen={() => onOpen(l.id)}
-                                onHover={onHover}
-                                onRunCell={(id) => runRows(id, [l])}
-                                aiColumns={aiColumns}
-                                aiRunning={aiRunning}
-                                onRunAI={(col) => void runAIRows(col, [l])}
-                            />
-                        ))}
+                        {padTop > 0 && <div aria-hidden style={{ height: padTop }} />}
+                        {items.map((v) => {
+                            const l = leads[v.index];
+                            if (!l) return null;
+                            return (
+                                <GridRow
+                                    key={l.id}
+                                    index={v.index + 1}
+                                    lead={l}
+                                    columns={columns}
+                                    template={template}
+                                    checked={allMatching || selected.has(l.id)}
+                                    active={l.id === activeId}
+                                    handlers={rowHandlers}
+                                    aiColumns={aiColumns}
+                                    aiRunning={aiRunning}
+                                />
+                            );
+                        })}
+                        {padBottom > 0 && <div aria-hidden style={{ height: padBottom }} />}
                     </div>
                 )}
                 <div ref={sentinel} />
@@ -569,20 +600,24 @@ function EnrichmentHeader({
     );
 }
 
-function GridRow({
+interface RowHandlers {
+    toggle: (id: string, range: boolean) => void;
+    open: (id: string) => void;
+    hover: (id: string | null) => void;
+    runCell: (lead: Lead, id: EnrichmentId) => void;
+    runAI: (lead: Lead, col: ICPAIColumn) => void;
+}
+
+const GridRow = memo(function GridRow({
     index,
     lead,
     columns,
     template,
     checked,
     active,
-    onToggle,
-    onOpen,
-    onHover,
-    onRunCell,
+    handlers,
     aiColumns,
     aiRunning,
-    onRunAI,
 }: {
     index: number;
     lead: Lead;
@@ -590,16 +625,18 @@ function GridRow({
     template: string;
     checked: boolean;
     active: boolean;
-    onToggle: (range: boolean) => void;
-    onOpen: () => void;
-    onHover: (id: string | null) => void;
-    onRunCell: (id: EnrichmentId) => void;
+    handlers: RowHandlers;
     aiColumns: ICPAIColumn[];
     aiRunning: Set<string>;
-    onRunAI: (col: ICPAIColumn) => void;
 }) {
+    const onToggle = (range: boolean) => handlers.toggle(lead.id, range);
+    const onOpen = () => handlers.open(lead.id);
+    const onHover = handlers.hover;
+    const onRunCell = (id: EnrichmentId) => handlers.runCell(lead, id);
+    const onRunAI = (col: ICPAIColumn) => handlers.runAI(lead, col);
     // Opaque on purpose: the pinned cells sit over the columns scrolling under them.
     const bg = active ? "bg-sky-100" : checked ? "bg-sky-50" : "bg-white group-hover:bg-slate-50";
+    const fade = "transition-colors duration-150 ease-out";
     // The lead's fields as formulas and conditions read them, built once per row and only when asked.
     let cached: Record<string, Value> | null = null;
     const ctx = () => (cached ??= leadContext(lead, aiColumns));
@@ -610,10 +647,19 @@ function GridRow({
             onMouseEnter={() => onHover(lead.id)}
             onMouseLeave={() => onHover(null)}
             data-active={active || undefined}
-            className="group grid cursor-pointer border-b border-slate-100"
+            className={cn("group grid cursor-pointer border-b border-slate-100", bg, fade)}
             style={{ gridTemplateColumns: template }}
         >
-            <div role="cell" onClick={(e) => e.stopPropagation()} className={cn("sticky left-0 z-10 h-9 flex items-center justify-center gap-1 border-r border-slate-100", bg)}>
+            <div
+                role="cell"
+                onClick={(e) => e.stopPropagation()}
+                className={cn(
+                    "sticky left-0 z-10 h-9 flex items-center justify-center gap-1 border-r border-slate-100",
+                    bg,
+                    fade,
+                    active && "shadow-[inset_3px_0_0_var(--color-sky-500)]",
+                )}
+            >
                 {!checked && <span className="w-4 text-right text-[10.5px] tabular-nums text-slate-400 group-hover:hidden [@media(hover:none)]:hidden">{index}</span>}
                 <span className={cn("hidden group-hover:inline-flex", !checked && "[@media(hover:none)]:inline-flex")}>
                     <Checkbox aria-label={`Select ${lead.name}`} checked={checked} onChange={() => undefined} onClick={(e) => onToggle((e as React.MouseEvent).shiftKey)} />
@@ -624,12 +670,17 @@ function GridRow({
                     </span>
                 )}
             </div>
-            <div role="cell" className={cn("sticky z-10 h-9 px-2.5 flex items-center gap-2 border-r border-slate-100 min-w-0", bg)} style={{ left: ROW_NUM_W }}>
-                <span className="size-5 shrink-0 rounded bg-slate-100 text-[10px] font-semibold text-slate-500 flex items-center justify-center">
+            <div role="cell" className={cn("sticky z-10 h-9 px-2.5 flex items-center gap-2 border-r border-slate-100 min-w-0", bg, fade)} style={{ left: ROW_NUM_W }}>
+                <span
+                    className={cn(
+                        "size-5 shrink-0 rounded text-[10px] font-semibold flex items-center justify-center transition-colors duration-150",
+                        active ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-500 group-hover:bg-slate-200",
+                    )}
+                >
                     {lead.name.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="min-w-0">
-                    <span className="block truncate font-medium text-slate-900">{lead.name}</span>
+                    <span className={cn("block truncate font-medium transition-colors duration-150", active ? "text-sky-900" : "text-slate-900 group-hover:text-sky-800")}>{lead.name}</span>
                     {lead.category && <span className="block truncate text-[10.5px] leading-tight text-slate-400">{lead.category}</span>}
                 </span>
                 {lead.contact_id && (
@@ -661,7 +712,7 @@ function GridRow({
             <div role="cell" className="h-9" />
         </div>
     );
-}
+});
 
 function LeadCard({ lead, checked, active, onToggle, onOpen }: { lead: Lead; checked: boolean; active: boolean; onToggle: () => void; onOpen: () => void }) {
     const where = [lead.category, lead.city].filter(Boolean).join(" · ");

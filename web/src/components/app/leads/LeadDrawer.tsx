@@ -120,7 +120,7 @@ export default function LeadDrawer({
           initial={{ x: 24, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: 24, opacity: 0 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ type: "spring", stiffness: 520, damping: 42, mass: 0.8 }}
           className="absolute inset-y-0 right-0 z-20 flex w-full sm:w-[400px] flex-col border-l border-slate-200 bg-white shadow-[-16px_0_40px_-24px_rgba(15,23,42,0.35)]"
           aria-label="Lead details"
         >

@@ -3,6 +3,7 @@ import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, GeoJSONSource, GeoJSONSourceSpecification, Map as MapLibreMap, MapMouseEvent, MapTouchEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import type { HoverStore } from "./hoverStore";
 import { MailIcon, GlobeIcon, PhoneIcon, StarIcon } from "lucide-react";
 import type { LatLng, LeadArea, LeadBounds, LeadPoint } from "@/lib/api/models/app/leads/Lead";
 import { applyMapTheme } from "./mapTheme";
@@ -43,6 +44,8 @@ interface Props {
     points: LeadPoint[];
     selected: Set<string>;
     activeId: string | null;
+    // The table row under the pointer, drawn as a ring without rebuilding the pins.
+    hover?: HoverStore;
     colorBy: ColorBy;
     layer: MapLayerMode;
     area: LeadArea | null;
@@ -214,6 +217,19 @@ export default function LeadMap(props: Props) {
                     "circle-stroke-color": "#0284c7",
                 },
             });
+            if (!map.getSource("hover")) map.addSource("hover", { type: "geojson", data: EMPTY });
+            map.addLayer({
+                id: "leads-hover",
+                type: "circle",
+                source: "hover",
+                paint: {
+                    "circle-radius": 12,
+                    "circle-color": "rgba(14,165,233,0.22)",
+                    "circle-stroke-width": 2,
+                    "circle-stroke-color": "#0284c7",
+                    "circle-radius-transition": { duration: 150 },
+                },
+            });
             map.addLayer({
                 id: "leads-points",
                 type: "circle",
@@ -274,6 +290,22 @@ export default function LeadMap(props: Props) {
         (map.getSource("leads") as GeoJSONSource | undefined)?.setData(data);
         (map.getSource("leads-flat") as GeoJSONSource | undefined)?.setData(data);
     }, [props.points, props.selected, props.activeId, ready]);
+
+    useEffect(() => {
+        const map = mapRef.current;
+        const store = props.hover;
+        if (!map || !ready || !store) return;
+        const draw = (id: string | null) => {
+            const p = id ? byId.current.get(id) : undefined;
+            (map.getSource("hover") as GeoJSONSource | undefined)?.setData(
+                p
+                    ? { type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [p.longitude, p.latitude] } }] }
+                    : EMPTY,
+            );
+        };
+        draw(store.get());
+        return store.subscribe(draw);
+    }, [props.hover, ready]);
 
     useEffect(() => {
         const map = mapRef.current;

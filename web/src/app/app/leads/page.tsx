@@ -44,6 +44,7 @@ import CompliancePanel from "@/sendwell/leads/CompliancePanel";
 import ImportListDialog from "@/sendwell/leads/ImportListDialog";
 import { geocodeLocation } from "@/lib/api/client/app/leads/leads";
 import { areaKm2, boundsOf, inPolygon } from "@/components/app/leads/geo";
+import { createHoverStore } from "@/components/app/leads/hoverStore";
 import { useConfirm } from "@/hooks/context/confirm";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useSocialStatus } from "@/lib/api/hooks/app/social/useSocial";
@@ -264,7 +265,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [allMatching, setAllMatching] = useState(false);
     const [activeId, setActiveId] = useState<string | null>(null);
-    const [hoverId, setHoverId] = useState<string | null>(null);
+    const hover = useMemo(() => createHoverStore(), []);
     const [dialog, setDialog] = useState<{ kind: "contacts" | "export" | "supabase"; selection: LeadSelection; count: number } | null>(null);
     const lastClicked = useRef<string | null>(null);
 
@@ -721,11 +722,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         return dark ? config.map.style_dark : config.map.style_light;
     }, [prefs.style, resolvedTheme, config.map]);
     const darkMap = prefs.style === "dark" || (prefs.style === "auto" && resolvedTheme === "dark");
-    const highlight = useMemo(() => {
-        const s = new Set(selected);
-        if (hoverId) s.add(hoverId);
-        return s;
-    }, [selected, hoverId]);
+    const highlight = selected;
 
     const showMap = prefs.mode !== "list";
     const showList = prefs.mode !== "map";
@@ -890,10 +887,20 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             aria-label={label}
                             aria-pressed={prefs.mode === key}
                             onClick={() => patchPrefs({ mode: key, mapChosen: key !== "list" })}
-                            className={cn("h-6 px-2 rounded inline-flex items-center gap-1 text-[11.5px]", prefs.mode === key ? "bg-slate-100 text-slate-900 font-medium" : "text-slate-500 hover:text-slate-900")}
+                            className={cn(
+                                "relative h-6 px-2 rounded inline-flex items-center gap-1 text-[11.5px] transition-colors duration-150",
+                                prefs.mode === key ? "text-slate-900 font-medium" : "text-slate-500 hover:text-slate-900",
+                            )}
                         >
-                            <Icon className="size-3.5" />
-                            <span className="hidden lg:inline">{label}</span>
+                            {prefs.mode === key && (
+                                <motion.span
+                                    layoutId="lead-view-pill"
+                                    transition={{ type: "spring", stiffness: 600, damping: 40 }}
+                                    className="absolute inset-0 rounded bg-slate-100"
+                                />
+                            )}
+                            <Icon className="relative size-3.5" />
+                            <span className="relative hidden lg:inline">{label}</span>
                         </button>
                     ))}
                 </div>
@@ -932,7 +939,12 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     <LeadFilterBar text={text} onText={setText} value={refine} onChange={setRefine} facets={facets.data} />
                     {!showList && <EnrichmentProgress runs={runList} searching={searchingLabel} />}
                     {showMap && (
-                        <div className={cn("relative min-h-0", showList ? "h-[48%] lg:h-[56%] border-b border-slate-200" : "flex-1")}>
+                        <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.22, ease: "easeOut" }}
+                            className={cn("relative min-h-0", showList ? "h-[48%] lg:h-[56%] border-b border-slate-200" : "flex-1")}
+                        >
                             <Suspense fallback={null}>
                                 <LeadMap
                                     styleUrl={styleUrl}
@@ -941,6 +953,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                                     controls={controls}
                                     points={points.data?.data ?? []}
                                     selected={highlight}
+                                    hover={hover}
                                     activeId={activeId}
                                     colorBy={prefs.colorBy}
                                     layer={prefs.layer}
@@ -985,17 +998,31 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                                 </div>
                             )}
                             <Legend colorBy={prefs.colorBy} layer={prefs.layer} count={points.data?.data.length ?? 0} truncated={!!points.data?.truncated} />
-                            {points.isFetching && (
-                                <div className="absolute left-3 bottom-12 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2 py-1 text-[11px] text-slate-500 shadow-sm">
-                                    <Loader2Icon className="size-3 animate-spin" />
-                                    Updating pins
-                                </div>
-                            )}
+                            <AnimatePresence>
+                                {points.isFetching && (
+                                    <motion.div
+                                        key="updating"
+                                        initial={{ opacity: 0, y: 4 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: 4 }}
+                                        transition={{ duration: 0.16 }}
+                                        className="absolute left-3 bottom-12 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2 py-1 text-[11px] text-slate-500 shadow-sm backdrop-blur"
+                                    >
+                                        <Loader2Icon className="size-3 animate-spin" />
+                                        Updating pins
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                             {!searchId && (points.data?.data.length ?? 0) === 0 && !points.isPending && <EmptyHint />}
-                        </div>
+                        </motion.div>
                     )}
                     {showList && (
-                        <div className="relative min-h-0 flex-1">
+                        <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                            className="relative min-h-0 flex-1"
+                        >
                             <LeadGrid
                                 config={config}
                                 webSearch={webSearch}
@@ -1028,10 +1055,10 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                                     const l = leads.find((x) => x.id === id);
                                     if (l && showMap) flyTo({ center: { lat: l.latitude, lng: l.longitude }, zoom: 15 });
                                 }}
-                                onHover={setHoverId}
+                                onHover={hover.set}
                                 banner={<EnrichmentProgress runs={runList} searching={searchingLabel} />}
                             />
-                        </div>
+                        </motion.div>
                     )}
                     <LeadDrawer
                         id={activeId}

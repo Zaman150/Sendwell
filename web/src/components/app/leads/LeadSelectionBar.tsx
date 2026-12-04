@@ -75,10 +75,10 @@ export default function LeadSelectionBar({
         <AnimatePresence>
             {count > 0 && (
                 <motion.div
-                    initial={{ y: 16, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: 16, opacity: 0 }}
-                    transition={{ duration: 0.16 }}
+                    initial={{ y: 16, opacity: 0, scale: 0.98 }}
+                    animate={{ y: 0, opacity: 1, scale: 1 }}
+                    exit={{ y: 12, opacity: 0, scale: 0.98 }}
+                    transition={{ type: "spring", stiffness: 560, damping: 38 }}
                     className="fixed bottom-3 inset-x-2 md:inset-x-auto md:bottom-4 md:left-1/2 md:-translate-x-1/2 z-30 flex items-center flex-wrap justify-center md:flex-nowrap gap-1 rounded-md border border-slate-200 bg-white shadow-[0_6px_20px_-4px_rgba(15,23,42,0.12),0_2px_4px_rgba(15,23,42,0.04)] px-2 py-1.5"
                 >
                     <div className="inline-flex items-center gap-1.5 px-2 h-7 rounded bg-sky-50 text-sky-700 text-[12px] font-medium">
