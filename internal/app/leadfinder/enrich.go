@@ -233,6 +233,32 @@ func (s *Service) companyThenOwners(ctx context.Context, l *models.Lead, tools w
 	}
 }
 
+// stepTimer records how long each step of one lead's enrichment took.
+type stepTimer struct {
+	start, last time.Time
+	ms          map[string]int
+}
+
+func newStepTimer() *stepTimer {
+	now := time.Now()
+	return &stepTimer{start: now, last: now, ms: map[string]int{}}
+}
+
+// mark charges the time since the last mark to step.
+func (t *stepTimer) mark(step string) {
+	now := time.Now()
+	t.ms[step] += int(now.Sub(t.last).Milliseconds())
+	t.last = now
+}
+
+func (t *stepTimer) log(l *models.Lead) {
+	ev := log.Info().Str("lead", l.ID.String()).Int64("total_ms", time.Since(t.start).Milliseconds())
+	for k, v := range t.ms {
+		ev = ev.Int(k+"_ms", v)
+	}
+	ev.Msg("leadfinder: lead enriched")
+}
+
 type enrichOutcome int
 
 const (
@@ -251,17 +277,22 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	defer cancel()
 	l.OrganizationID = run.OrganizationID
 	idem := run.ID.String() + ":" + l.ID.String()
+	steps := newStepTimer()
 	// The rating the business's own site publishes, the last free source tried.
 	var site *CrawlResult
 	save := func() error {
 		// The rating needs no website, so every enriched lead gets one when a source has it.
 		s.applyRating(lctx, run.OrganizationID, l, site)
+		steps.mark("rating")
+		l.Site.EnrichMS = steps.ms
 		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), enrichSaveTimeout)
 		defer cancel()
+		defer steps.log(l)
 		if err := s.Repo.SaveEnrichment(sctx, l); err != nil {
 			return err
 		}
 		s.suppressNoAcquisition(sctx, l)
+		steps.mark("save")
 		return nil
 	}
 	search := func(query, key string) []generation.SearchResult {
@@ -274,6 +305,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	var siteHits []generation.SearchResult
 	// The business's Facebook page and Instagram profile may name a website, phone or address.
 	socialEmails := s.applySocialProfiles(lctx, l)
+	steps.mark("social")
 	if l.Website == "" {
 		// Domains the name points to (autocomplete, Wikidata) go before web search hits; both are asked at once.
 		var searched []string
@@ -293,8 +325,10 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 				}
 			}
 		}
+		steps.mark("site_search")
 		l.Website, l.Domain = tools.crawler.FindWebsite(lctx, l, searched)
 		found = l.Website != ""
+		steps.mark("find_website")
 	}
 	if l.Website == "" {
 		l.EnrichmentStatus = models.LeadEnrichmentNoWebsite
@@ -304,12 +338,15 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		applyPhoneCheck(l)
 		// Company facts from the registers, datasets and search results need no website.
 		s.applyFirmographics(lctx, l, &CrawlResult{}, nil)
+		steps.mark("firmographics")
 		// Who runs it may still be on pages about the business (LinkedIn, directories).
 		var named []FoundPerson
 		if len(tools.searches) > 0 {
 			s.companyThenOwners(lctx, l, tools, search, run.People, run.People, &named)
+			steps.mark("company_owners")
 		}
 		s.finishEmails(lctx, run, l, socialEmails)
+		steps.mark("emails")
 		people := 0
 		if run.People && len(named) > 0 {
 			n, err := s.enrichPeople(lctx, run, l, named)
@@ -317,7 +354,9 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 				log.Warn().Err(err).Str("lead", l.ID.String()).Msg("leadfinder: could not save a lead's people")
 			}
 			people = n
+			steps.mark("people")
 			s.emailFromPeople(lctx, run, l)
+			steps.mark("people_email")
 		}
 		return outcomeNoWebsite, people, 0, save()
 	}
@@ -333,11 +372,13 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		}
 		charged = taken
 	}
+	steps.mark("charge")
 	res, err := tools.crawler.Crawl(lctx, l.Website)
 	if err != nil {
 		now := time.Now()
 		res = &CrawlResult{Site: models.LeadSite{Error: err.Error(), Unread: models.LeadSiteUnreachable, CheckedAt: &now}}
 	}
+	steps.mark("crawl")
 	site = res
 	// A site that could not be read, or published no address, may have one
 	// shown on pages about it.
@@ -348,10 +389,12 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	}
 	if len(tools.searches) > 0 && len(res.Emails) == 0 && len(l.Emails) == 0 && domain != "" {
 		res.Emails = searchedEmails(search(`"@`+domain+`"`, ":emails"), domain)
+		steps.mark("email_search")
 	}
 	// Then theHarvester's passive sources, when its container is configured.
 	if s.Harvester != nil && len(res.Emails) == 0 && len(l.Emails) == 0 && domain != "" {
 		res.Emails = s.Harvester.Emails(lctx, domain)
+		steps.mark("harvester")
 	}
 	// What earlier runs learned about the domain's addresses outlives this read.
 	prev := l.Site
@@ -366,6 +409,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	l.Site.Firmographics = prev.Firmographics
 	l.Site.FoundWebsite = found
 	s.applyBuyingSignals(lctx, tools.crawler, l, res)
+	steps.mark("signals")
 	outcome := outcomeRead
 	if res.Site.Reachable {
 		l.EnrichmentStatus = models.LeadEnrichmentDone
@@ -397,11 +441,13 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	}
 	applyPhoneCheck(l)
 	s.finishEmails(lctx, run, l, append(res.Emails, socialEmails...))
+	steps.mark("emails")
 	people := 0
 	// What the site left out, search results about the company may say.
 	// An unreadable site still has a domain: search for its people and work out their addresses.
 	if len(tools.searches) > 0 {
 		s.companyThenOwners(lctx, l, tools, search, run.People && len(res.People) < s.peopleLimit(lctx, run.OrganizationID), run.People, &res.People)
+		steps.mark("company_owners")
 	}
 	// A company the profile's company filters rule out costs no people search.
 	outside := l.Site.Firmographics != nil && l.Site.Firmographics.ICPMatch == models.LeadICPOutside
@@ -411,7 +457,9 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 			log.Warn().Err(err).Str("lead", l.ID.String()).Msg("leadfinder: could not save a lead's people")
 		}
 		people = n
+		steps.mark("people")
 		s.emailFromPeople(lctx, run, l)
+		steps.mark("people_email")
 	}
 	return outcome, people, charged, save()
 }

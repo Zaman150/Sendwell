@@ -161,6 +161,8 @@ type LeadSite struct {
 	// NoAcquisitionURL is the page saying the company wants no sales approaches
 	// ("acquisitie wordt niet op prijs gesteld"); its domain is suppressed.
 	NoAcquisitionURL string `json:"no_acquisition_url,omitempty"`
+	// EnrichMS is how long each step of the last enrichment took, in milliseconds.
+	EnrichMS map[string]int `json:"enrich_ms,omitempty"`
 	// Buying signals (Sendwell): catalog keys a workspace can count, and the
 	// facts behind them.
 	BuyingSignals []string `json:"buying_signals,omitempty"`
