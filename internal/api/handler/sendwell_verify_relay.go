@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -37,7 +38,17 @@ func (h *Handler) RelayPendingEmails(c *gin.Context) {
 		return
 	}
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "50"))
-	list, err := h.LeadFinderService.RelayPending(c.Request.Context(), limit, c.Query("recheck") == "1")
+	var before *time.Time
+	if raw := c.Query("before"); raw != "" {
+		sec, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "before must be a unix time in seconds"})
+			return
+		}
+		t := time.Unix(sec, 0)
+		before = &t
+	}
+	list, err := h.LeadFinderService.RelayPending(c.Request.Context(), limit, c.Query("recheck") == "1", before)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not list pending addresses"})
 		return
