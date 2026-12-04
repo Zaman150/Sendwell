@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -14,17 +15,25 @@ type RelayEmail struct {
 }
 
 // RelayPendingEmails lists lead addresses never checked, or left unknown by the
-// server's own check, that no relay has settled yet, newest leads first. With
-// recheck, addresses an earlier check skipped as undisclosed are offered again.
-func (r *leadFinderRepository) RelayPendingEmails(ctx context.Context, limit int, recheck bool) ([]RelayEmail, error) {
+// server's own check, that no relay has settled yet, newest leads first, with a
+// lead's addresses together. With recheck, addresses an earlier check skipped as
+// undisclosed are offered again, and so are those a relay could not settle when
+// their lead was last written before the given time (the start of that run).
+func (r *leadFinderRepository) RelayPendingEmails(ctx context.Context, limit int, recheck bool, before *time.Time) ([]RelayEmail, error) {
+	const pending = `COALESCE(e->>'status', '') IN ('', 'unknown')
+		  AND (COALESCE(e->>'sub_status', '') <> 'relay_unknown' OR ($2 AND l.updated_at < $3::timestamptz))
+		  AND ($2 OR COALESCE(e->>'sub_status', '') <> 'undisclosed')`
 	rows, err := r.db.Query(ctx, `
+		WITH picked AS (
+			SELECT l.id FROM leads l
+			WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(l.emails, '[]'::jsonb)) e WHERE `+pending+`)
+			ORDER BY l.updated_at DESC
+			LIMIT $1
+		)
 		SELECT l.organization_id, l.id, e->>'email'
-		FROM leads l, jsonb_array_elements(COALESCE(l.emails, '[]'::jsonb)) e
-		WHERE COALESCE(e->>'status', '') IN ('', 'unknown')
-		  AND COALESCE(e->>'sub_status', '') <> 'relay_unknown'
-		  AND ($2 OR COALESCE(e->>'sub_status', '') <> 'undisclosed')
-		ORDER BY l.updated_at DESC
-		LIMIT $1`, limit, recheck)
+		FROM leads l JOIN picked USING (id), jsonb_array_elements(COALESCE(l.emails, '[]'::jsonb)) e
+		WHERE `+pending+`
+		ORDER BY l.updated_at DESC, l.id`, limit, recheck, before)
 	if err != nil {
 		return nil, err
 	}

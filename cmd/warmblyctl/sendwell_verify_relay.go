@@ -35,10 +35,10 @@ func runVerifyRelay(ctx context.Context, args []string) error {
 	fs := newFlagSet("verify-relay")
 	api := fs.String("api", "", "the instance's API address, e.g. https://api.example.com")
 	helo := fs.String("helo", "", "a public hostname to greet mail servers with (default: the API's host)")
-	batch := fs.Int("batch", 25, "addresses to take per round")
+	batch := fs.Int("batch", 25, "leads to take per round")
 	workers := fs.Int("workers", 4, "addresses checked at once")
 	once := fs.Bool("once", false, "stop when nothing is left instead of waiting for more")
-	recheck := fs.Bool("recheck", false, "also check addresses an earlier check skipped as undisclosed (Microsoft 365 before it was probed)")
+	recheck := fs.Bool("recheck", false, "also check addresses skipped earlier as undisclosed, and those an earlier relay run could not settle")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -60,9 +60,11 @@ func runVerifyRelay(ctx context.Context, args []string) error {
 		return fmt.Errorf("this machine cannot reach mail servers on port 25 either (%s); run the relay somewhere that can", port.Detail)
 	}
 	client := &http.Client{Timeout: 60 * time.Second}
+	// A minute early, so a clock ahead of the database's cannot offer an answered lead again.
+	started := time.Now().Add(-time.Minute)
 	total := 0
 	for ctx.Err() == nil {
-		pending, err := relayFetch(ctx, client, base, token, *batch, *recheck)
+		pending, err := relayFetch(ctx, client, base, token, *batch, *recheck, started)
 		if err != nil {
 			return err
 		}
@@ -100,10 +102,11 @@ func runVerifyRelay(ctx context.Context, args []string) error {
 	return ctx.Err()
 }
 
-func relayFetch(ctx context.Context, client *http.Client, base, token string, limit int, recheck bool) ([]relayEmail, error) {
+func relayFetch(ctx context.Context, client *http.Client, base, token string, limit int, recheck bool, started time.Time) ([]relayEmail, error) {
 	u := fmt.Sprintf("%s/api/v1/internal/verify-relay/pending?limit=%d", base, limit)
 	if recheck {
-		u += "&recheck=1"
+		// Leads this run has answered are written after it started, so none comes back twice.
+		u += fmt.Sprintf("&recheck=1&before=%d", started.Unix())
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
