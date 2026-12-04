@@ -19,7 +19,7 @@ const (
 	// osmMaxAreaKM2 keeps a query inside what a public Overpass answers in time.
 	osmMaxAreaKM2 = 2500
 	// osmHedgeAfter is how long a silent mirror gets before the next one is asked too.
-	osmHedgeAfter = 10 * time.Second
+	osmHedgeAfter = 4 * time.Second
 	// osmOverpassBudget leaves the rest of a search's time for the Nominatim fallback.
 	osmOverpassBudget = 35 * time.Second
 )

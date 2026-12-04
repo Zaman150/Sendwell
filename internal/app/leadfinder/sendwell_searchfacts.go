@@ -192,8 +192,17 @@ func companyQueries(l *models.Lead) (facts, people string) {
 // LinkedIn results. search runs one query with an idempotency suffix.
 func (s *Service) searchCompany(ctx context.Context, l *models.Lead, wantPeople bool, search func(query, key string) []generation.SearchResult, people *[]FoundPerson) {
 	factsQ, peopleQ := companyQueries(l)
-	if factsMissing(l.Site.Firmographics) {
-		hits := search(factsQ, ":facts")
+	needFacts, needPeople := factsMissing(l.Site.Firmographics), wantPeople && people != nil
+	var queries, keys []string
+	if needFacts {
+		queries, keys = append(queries, factsQ), append(keys, ":facts")
+	}
+	if needPeople {
+		queries, keys = append(queries, peopleQ), append(keys, ":people")
+	}
+	results := searchEach(search, queries, keys)
+	if needFacts {
+		hits := results[0]
 		if f := factsFromResults(hits, l); f.EmployeesSource != "" || f.Founded != 0 || f.CompanyType != "" {
 			if l.Site.Firmographics == nil {
 				l.Site.Firmographics = &models.LeadFirmographics{}
@@ -213,7 +222,7 @@ func (s *Service) searchCompany(ctx context.Context, l *models.Lead, wantPeople 
 			*people = append(*people, peopleFromResults(hits, l)...)
 		}
 	}
-	if wantPeople && people != nil {
-		*people = append(*people, peopleFromResults(search(peopleQ, ":people"), l)...)
+	if needPeople {
+		*people = append(*people, peopleFromResults(results[len(results)-1], l)...)
 	}
 }

@@ -498,21 +498,25 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             } else {
                 // Each place reads the map, the NPI registry (US health practices) and the web side by side;
                 // a web result joins the map or registry lead for the same business whichever lands first.
+                // Every place is searched at once, so two cities take as long as the slower one.
                 const web = mapProvider !== "searxng" && available("searxng");
-                for (const target of runs) {
-                    const place = target.label.split(",")[0] || "this area";
-                    const registry = available("npi") && !!config.categories.find((c) => c.id === target.category)?.registry;
-                    setStep(
-                        `Searching ${[sourceName(target.provider), registry && "the NPI registry", web && "the web"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")} for ${lookingFor.toLowerCase()} in ${place}…`,
-                    );
-                    const [, , fromWeb] = await Promise.all([
-                        runSource(target, false),
-                        registry ? runSource({ ...target, provider: "npi" }, "all") : Promise.resolve(0),
-                        web ? runSource({ ...target, provider: "searxng" }, "all") : Promise.resolve(0),
-                    ]);
-                    // The map could not search this place and the web found nothing either.
-                    if (failedPlaces.includes(target) && fromWeb === 0) toast.error(`${target.label}: nothing could be searched there right now. Try again in a minute.`);
-                }
+                const hasRegistry = (t: (typeof runs)[number]) => available("npi") && !!config.categories.find((c) => c.id === t.category)?.registry;
+                const placeNames = [...new Set(runs.map((t) => t.label.split(",")[0] || "this area"))];
+                const placeList = placeNames.length > 1 ? `${placeNames.slice(0, -1).join(", ")} and ${placeNames[placeNames.length - 1]}` : placeNames[0];
+                setStep(
+                    `Searching ${[sourceName(mapProvider), runs.some(hasRegistry) && "the NPI registry", web && "the web"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")} for ${lookingFor.toLowerCase()} in ${placeList}…`,
+                );
+                await Promise.all(
+                    runs.map(async (target) => {
+                        const [, , fromWeb] = await Promise.all([
+                            runSource(target, false),
+                            hasRegistry(target) ? runSource({ ...target, provider: "npi" }, "all") : Promise.resolve(0),
+                            web ? runSource({ ...target, provider: "searxng" }, "all") : Promise.resolve(0),
+                        ]);
+                        // The map could not search this place and the web found nothing either.
+                        if (failedPlaces.includes(target) && fromWeb === 0) toast.error(`${target.label}: nothing could be searched there right now. Try again in a minute.`);
+                    }),
+                );
             }
         } finally {
             setStep(null);

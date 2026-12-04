@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/warmbly/warmbly/internal/models"
@@ -77,8 +78,13 @@ func (s *Service) searchOwners(ctx context.Context, l *models.Lead, tools webToo
 	}
 	var out []FoundPerson
 	var profiles []string
-	for i, q := range ownerQueries(l) {
-		for _, r := range search(q, ":owner"+string(rune('0'+i))) {
+	queries := ownerQueries(l)
+	keys := make([]string, len(queries))
+	for i := range queries {
+		keys[i] = ":owner" + string(rune('0'+i))
+	}
+	for _, results := range searchEach(search, queries, keys) {
+		for _, r := range results {
 			text := r.Title + " " + r.Snippet
 			if strings.Contains(folded(text), key) {
 				out = append(out, ownersFromText(text, r.URL)...)
@@ -105,6 +111,21 @@ func (s *Service) searchOwners(ctx context.Context, l *models.Lead, tools webToo
 			out = append(out, ownersFromText(text, profiles[0])...)
 		}
 	}
+	return out
+}
+
+// searchEach runs independent queries side by side and returns their results in order.
+func searchEach(search func(query, key string) []generation.SearchResult, queries, keys []string) [][]generation.SearchResult {
+	out := make([][]generation.SearchResult, len(queries))
+	var wg sync.WaitGroup
+	for i := range queries {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			out[i] = search(queries[i], keys[i])
+		}(i)
+	}
+	wg.Wait()
 	return out
 }
 
