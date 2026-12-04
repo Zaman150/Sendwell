@@ -677,7 +677,7 @@ export function useRealtimeEvents() {
             ['crm', 'owners'],
           ],
           lead_sync_source: [['lead-sync', 'sources']],
-          lead: [['leads']],
+          lead: [['leads', 'list'], ['leads', 'points'], ['leads', 'facets'], ['leads', 'lead'], ['leads', 'count'], ['leads', 'import-count'], ['leads', 'searches']],
           lead_search: [['leads', 'searches']],
           meeting: [['meetings'], ['meetings', 'summary']],
           subscription: [['subscription'], ['organizations', 'limits']],

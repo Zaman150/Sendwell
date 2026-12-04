@@ -185,6 +185,94 @@ func leadNameKey(name string) string {
 	return strings.Join(words, " ")
 }
 
+type recentLead struct {
+	id                    uuid.UUID
+	name, domain, country string
+}
+
+func hasWebLead(leads []models.Lead) bool {
+	for _, l := range leads {
+		if l.Provider == models.LeadProviderSearXNG {
+			return true
+		}
+	}
+	return false
+}
+
+func sameCountry(a, b string) bool {
+	return a == "" || b == "" || strings.EqualFold(a, b)
+}
+
+// recentLeads are the organization's leads seen in the last day that match where ($2 is the web source).
+func recentLeads(ctx context.Context, tx pgx.Tx, orgID uuid.UUID, where string) ([]recentLead, error) {
+	rows, err := tx.Query(ctx, `SELECT id, name, COALESCE(domain, ''), COALESCE(country, '') FROM leads
+		WHERE organization_id = $1 AND last_seen_at > NOW() - INTERVAL '1 day' AND `+where+`
+		ORDER BY created_at`, orgID, models.LeadProviderSearXNG)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []recentLead
+	for rows.Next() {
+		var x recentLead
+		if err := rows.Scan(&x.id, &x.name, &x.domain, &x.country); err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+// absorbWebLeads folds a web result saved before the map or a register found the same
+// business (by website, or by name in the same country) into that lead, so the sources
+// can run side by side. Only an untouched web lead (not enriched, not a contact) is folded.
+func absorbWebLeads(ctx context.Context, tx pgx.Tx, orgID uuid.UUID, leads []models.Lead, ids []uuid.UUID) error {
+	byDomain, byName := map[string]int{}, map[string]int{}
+	for i, l := range leads {
+		if l.Provider == models.LeadProviderSearXNG || i >= len(ids) {
+			continue
+		}
+		if d := strings.ToLower(l.Domain); d != "" {
+			byDomain[d] = i
+		}
+		if k := leadNameKey(l.Name); k != "" {
+			byName[k] = i
+		}
+	}
+	if len(byDomain) == 0 && len(byName) == 0 {
+		return nil
+	}
+	web, err := recentLeads(ctx, tx, orgID, `provider = $2 AND enrichment_status = 'none' AND contact_id IS NULL`)
+	if err != nil {
+		return err
+	}
+	for _, w := range web {
+		i, ok := byDomain[strings.ToLower(w.domain)]
+		if !ok || w.domain == "" {
+			if i, ok = byName[leadNameKey(w.name)]; !ok || leadNameKey(w.name) == "" || !sameCountry(leads[i].Country, w.country) {
+				continue
+			}
+		}
+		target := ids[i]
+		if target == w.id {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE leads t SET website = w.website, domain = w.domain, updated_at = NOW()
+			FROM leads w WHERE t.id = $1 AND w.id = $2 AND COALESCE(t.domain, '') = '' AND COALESCE(w.domain, '') <> ''`, target, w.id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO lead_search_hits (search_id, lead_id, seen_at)
+			SELECT search_id, $1, seen_at FROM lead_search_hits WHERE lead_id = $2
+			ON CONFLICT (search_id, lead_id) DO NOTHING`, target, w.id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM leads WHERE id = $1 AND organization_id = $2`, w.id, orgID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func jsonOr(v any, empty string) []byte {
 	b, err := json.Marshal(v)
 	if err != nil || string(b) == "null" {
@@ -235,32 +323,19 @@ func (r *leadFinderRepository) UpsertLeads(ctx context.Context, orgID uuid.UUID,
 			return nil, err
 		}
 	}
-	// A web result named like a lead this search already found (a registry practitioner) joins it too.
-	byName := map[string]uuid.UUID{}
-	if searchID != nil {
-		rows, err := tx.Query(ctx, `
-			SELECT l.id, l.name FROM leads l JOIN lead_search_hits h ON h.lead_id = l.id
-			WHERE h.search_id = $1 AND l.organization_id = $2 AND l.provider <> $3
-			ORDER BY l.created_at`, *searchID, orgID, models.LeadProviderSearXNG)
+	// A web result named like a map or register lead seen in the last day (a registry practitioner) joins it too.
+	byName := map[string]recentLead{}
+	if hasWebLead(leads) {
+		recent, err := recentLeads(ctx, tx, orgID, `provider <> $2`)
 		if err != nil {
 			return nil, err
 		}
-		for rows.Next() {
-			var id uuid.UUID
-			var name string
-			if err := rows.Scan(&id, &name); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			if k := leadNameKey(name); k != "" {
+		for _, x := range recent {
+			if k := leadNameKey(x.name); k != "" {
 				if _, dup := byName[k]; !dup {
-					byName[k] = id
+					byName[k] = x
 				}
 			}
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return nil, err
 		}
 	}
 	existing := func(l *models.Lead) (uuid.UUID, bool) {
@@ -270,8 +345,11 @@ func (r *leadFinderRepository) UpsertLeads(ctx context.Context, orgID uuid.UUID,
 		if id, ok := known[strings.ToLower(l.Domain)]; ok && l.Domain != "" {
 			return id, true
 		}
-		id, ok := byName[leadNameKey(l.Name)]
-		return id, ok && leadNameKey(l.Name) != ""
+		x, ok := byName[leadNameKey(l.Name)]
+		if !ok || leadNameKey(l.Name) == "" || !sameCountry(x.country, l.Country) {
+			return uuid.Nil, false
+		}
+		return x.id, true
 	}
 
 	batch := &pgx.Batch{}
@@ -354,6 +432,9 @@ func (r *leadFinderRepository) UpsertLeads(ctx context.Context, orgID uuid.UUID,
 			WHERE id = $1 AND COALESCE(domain, '') = ''`, j.id, j.website, j.domain); err != nil {
 			return nil, err
 		}
+	}
+	if err := absorbWebLeads(ctx, tx, orgID, leads, ids); err != nil {
+		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE leads SET score = `+leadScoreSQL+` WHERE id = ANY($1)`, ids); err != nil {
 		return nil, err

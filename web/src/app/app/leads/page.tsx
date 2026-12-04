@@ -269,6 +269,12 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const searches = useLeadSearches();
     const currentSearch = searches.data?.find((s) => s.id === searchId) ?? null;
 
+    // Typing filters once it pauses, not on every key.
+    const [filterText, setFilterText] = useState(text);
+    useEffect(() => {
+        const t = window.setTimeout(() => setFilterText(text), 250);
+        return () => window.clearTimeout(t);
+    }, [text]);
     const viewBounds = view?.bounds;
     const roundedBounds = useMemo(() => {
         if (!refine.inView || !viewBounds) return undefined;
@@ -281,17 +287,17 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const filter = useMemo(() => {
         const f = refineFilter(refine);
         if (searchId) f.search_id = searchId;
-        if (text.trim()) f.q = text.trim();
+        if (filterText.trim()) f.q = filterText.trim();
         if (roundedBounds) f.bounds = roundedBounds;
         return f;
-    }, [refine, searchId, text, roundedBounds]);
+    }, [refine, searchId, filterText, roundedBounds]);
 
     const runs = useLeadEnrichments();
     const runList = useMemo(() => runs.data ?? [], [runs.data]);
     const list = useLeadsList(filter, sort, runList.some(runActive));
     // Leads a search just found, waiting for the table so its top rows are the ones enriched.
     const [autoSample, setAutoSample] = useState<Set<string> | null>(null);
-    const points = useLeadPoints(filter);
+    const points = useLeadPoints(filter, prefs.mode !== "list");
     const facets = useLeadFacets(searchId ? { search_id: searchId } : {});
     const leads = useMemo(() => list.data?.pages.flatMap((p) => p.data) ?? [], [list.data]);
     const total = list.data?.pages[0]?.pagination.total ?? 0;
@@ -430,13 +436,13 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         const foundFor = new Map<string, number>();
         const searchIds = new Set<string>();
         // "all" pages one source to its end (or WEB_PASS_MS), whatever the others found.
-        const runSource = async (target: (typeof runs)[number], untilFound: boolean | "all") => {
+        const runSource = async (target: (typeof runs)[number], untilFound: boolean | "all"): Promise<number> => {
             let searchId: string | null = null;
             let fromHere = 0;
             const startedAt = Date.now();
             for (let page = 0; page < WATERFALL_PAGES; page++) {
-                if (untilFound === "all" && page > 0 && Date.now() - startedAt > WEB_PASS_MS) return;
-                if (untilFound === true && page > 0 && (Date.now() - startedAt > WATERFALL_SOURCE_MS || Date.now() - waterfallStart > WATERFALL_TOTAL_MS * kinds.length)) return;
+                if (untilFound === "all" && page > 0 && Date.now() - startedAt > WEB_PASS_MS) return fromHere;
+                if (untilFound === true && page > 0 && (Date.now() - startedAt > WATERFALL_SOURCE_MS || Date.now() - waterfallStart > WATERFALL_TOTAL_MS * kinds.length)) return fromHere;
                 try {
                     const res = await search.mutateAsync(
                         searchId
@@ -458,56 +464,51 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     fromHere += res.leads.length;
                     foundFor.set(target.category, (foundFor.get(target.category) ?? 0) + res.leads.length);
                     if (runs.length === 1 && target.area) setSearched(res.search.area);
-                    if (!untilFound || !res.search.has_more) return;
-                    if (untilFound === true && (foundFor.get(target.category) ?? 0) >= WATERFALL_TARGET) return;
+                    if (!untilFound || !res.search.has_more) return fromHere;
+                    if (untilFound === true && (foundFor.get(target.category) ?? 0) >= WATERFALL_TARGET) return fromHere;
                 } catch (e) {
                     // A registry that does not cover this place or kind has nothing to add.
-                    if ((e as AppError).code === "lead_search_outside_source") return;
+                    if ((e as AppError).code === "lead_search_outside_source") return fromHere;
                     // A place the map source could not search is retried on the web below.
                     if (!untilFound && target.label && target.provider !== "searxng" && available("searxng")) failedPlaces.push(target);
                     // One source of several failing is not worth a toast when another answers.
                     else if (!untilFound && (runs.length === 1 || target.label)) toast.error(`${target.label || "Search"}: ${buildError(e as AppError)}`);
                     else firstError ||= buildError(e as AppError);
                     if (untilFound) unreachable.push(sourceName(target.provider));
-                    return;
+                    return fromHere;
                 }
-                if (fromHere === 0) setStep(`Nothing yet in ${sourceName(target.provider)}; looking further…`);
+                if (fromHere === 0 && untilFound === true) setStep(`Nothing yet in ${sourceName(target.provider)}; looking further…`);
             }
+            return fromHere;
         };
         const waterfall = !targets.length && !usesJobs;
         try {
-            for (const target of runs) {
-                if (waterfall) {
-                    const got = foundFor.get(target.category) ?? 0;
-                    if (got >= WATERFALL_TARGET || (got > 0 && Date.now() - waterfallStart > WATERFALL_TOTAL_MS * kinds.length)) continue;
-                    setStep(`Searching ${sourceName(target.provider)}…`);
-                }
-                await runSource(target, waterfall);
-            }
-            for (const t of failedPlaces) {
-                setStep(`The map is busy for ${t.label}; searching the web for it…`);
-                const before = found.length;
-                await runSource({ provider: "searxng", label: t.label, area: t.area, category: t.category }, "all");
-                if (found.length === before) toast.error(`${t.label}: nothing could be searched there right now. Try again in a minute.`);
-            }
-            // Health practices in the US are all in the NPI registry, which lists far more than the map.
-            if (targets.length && !usesJobs && available("npi")) {
-                for (const category of kinds) {
-                    if (!config.categories.find((c) => c.id === category)?.registry) continue;
-                    for (const t of targets) {
-                        setStep(`Reading the NPI registry for ${lookingFor.toLowerCase()} in ${t.label.split(",")[0] || "this area"}…`);
-                        await runSource({ provider: "npi", label: t.label, area: t.area, category }, "all");
+            if (waterfall || usesJobs) {
+                for (const target of runs) {
+                    if (waterfall) {
+                        const got = foundFor.get(target.category) ?? 0;
+                        if (got >= WATERFALL_TARGET || (got > 0 && Date.now() - waterfallStart > WATERFALL_TOTAL_MS * kinds.length)) continue;
+                        setStep(`Searching ${sourceName(target.provider)}…`);
                     }
+                    await runSource(target, waterfall);
                 }
-            }
-            // The map misses many practices, so every place also gets the web search, paged to its end.
-            if (targets.length && !usesJobs && mapProvider !== "searxng" && available("searxng")) {
-                for (const category of kinds) {
-                    for (const t of targets) {
-                        if (failedPlaces.some((f) => f.label === t.label && f.category === category)) continue;
-                        setStep(`Searching the web for more ${lookingFor.toLowerCase()} in ${t.label.split(",")[0] || "this area"}…`);
-                        await runSource({ provider: "searxng", label: t.label, area: t.area, category }, "all");
-                    }
+            } else {
+                // Each place reads the map, the NPI registry (US health practices) and the web side by side;
+                // a web result joins the map or registry lead for the same business whichever lands first.
+                const web = mapProvider !== "searxng" && available("searxng");
+                for (const target of runs) {
+                    const place = target.label.split(",")[0] || "this area";
+                    const registry = available("npi") && !!config.categories.find((c) => c.id === target.category)?.registry;
+                    setStep(
+                        `Searching ${[sourceName(target.provider), registry && "the NPI registry", web && "the web"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " and $1")} for ${lookingFor.toLowerCase()} in ${place}…`,
+                    );
+                    const [, , fromWeb] = await Promise.all([
+                        runSource(target, false),
+                        registry ? runSource({ ...target, provider: "npi" }, "all") : Promise.resolve(0),
+                        web ? runSource({ ...target, provider: "searxng" }, "all") : Promise.resolve(0),
+                    ]);
+                    // The map could not search this place and the web found nothing either.
+                    if (failedPlaces.includes(target) && fromWeb === 0) toast.error(`${target.label}: nothing could be searched there right now. Try again in a minute.`);
                 }
             }
         } finally {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { ExpressionSpecification, GeoJSONSource, GeoJSONSourceSpecification, Map as MapLibreMap, MapMouseEvent, MapTouchEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -113,7 +113,7 @@ export default function LeadMap(props: Props) {
     const [failed, setFailed] = useState(false);
     const styled = useRef(false);
     const byId = useRef(new Map<string, LeadPoint>());
-    byId.current = new Map(props.points.map((p) => [p.id, p]));
+    byId.current = useMemo(() => new Map(props.points.map((p) => [p.id, p])), [props.points]);
 
     // One map per mount; style and data changes are applied to it in place.
     useEffect(() => {

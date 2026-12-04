@@ -1,4 +1,5 @@
 import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 import {
     addLeadPerson,
     addLeadsToContacts,
@@ -76,7 +77,7 @@ export function useLeadSearches() {
 
 // live refetches while a website run is going, so each row turns over as its lead is read.
 export function useLeadsList(filter: LeadFilter, sort: LeadSort, live = false) {
-    return useInfiniteQuery({ ...leadsListQuery(filter, sort), refetchInterval: live ? 3_000 : false });
+    return useInfiniteQuery({ ...leadsListQuery(filter, sort), refetchInterval: live ? 5_000 : false });
 }
 
 // How many leads the filter would show if it kept companies outside the ICP; null when it already does.
@@ -87,15 +88,17 @@ export function useOutsideICPHidden(filter: LeadFilter, sort: LeadSort, shown: n
         queryFn: () => queryLeads({ filter: wide, sort, limit: 1 }),
         enabled: !!filter.hide_outside_icp,
         staleTime: 10_000,
-        refetchInterval: live ? 3_000 : false,
+        // The count settles when a run ends, which refreshes it; polling it meanwhile only costs requests.
+        refetchInterval: live ? 15_000 : false,
         placeholderData: (prev) => prev,
     });
     if (!filter.hide_outside_icp || !q.data) return null;
     return Math.max(q.data.pagination.total - shown, 0);
 }
 
-export function useLeadPoints(filter: LeadFilter) {
-    return useQuery(leadPointsQuery(filter));
+// Points are only fetched while the map is on screen.
+export function useLeadPoints(filter: LeadFilter, enabled = true) {
+    return useQuery({ ...leadPointsQuery(filter), enabled });
 }
 
 export function useLeadFacets(filter: LeadFilter) {
@@ -108,12 +111,16 @@ export function useLead(id: string | null) {
 
 export const runActive = (r: LeadEnrichmentRun) => r.status === "queued" || r.status === "running";
 
+export const leadEnrichmentsQuery = queryOptions({
+    queryKey: [...LEADS_KEY, "enrichments"],
+    queryFn: listLeadEnrichments,
+    staleTime: 2_000,
+});
+
 // Website reads report progress only by polling: there is no per-lead event.
 export function useLeadEnrichments() {
     return useQuery({
-        queryKey: [...LEADS_KEY, "enrichments"],
-        queryFn: listLeadEnrichments,
-        staleTime: 2_000,
+        ...leadEnrichmentsQuery,
         refetchInterval: (q) => ((q.state.data ?? []).some(runActive) ? 2_000 : false),
     });
 }
@@ -123,9 +130,27 @@ function useInvalidateLeads() {
     return () => qc.invalidateQueries({ queryKey: LEADS_KEY });
 }
 
+// A search pages many times; the table, map and counts catch up every few seconds, not on every page.
 export function useSearchLeads() {
-    const invalidate = useInvalidateLeads();
-    return useMutation({ mutationFn: searchLeads, onSuccess: () => invalidate() });
+    const qc = useQueryClient();
+    const last = useRef(0);
+    const timer = useRef<number | undefined>(undefined);
+    const refresh = () => {
+        last.current = Date.now();
+        for (const k of ["list", "points", "facets", "searches", "count"]) qc.invalidateQueries({ queryKey: [...LEADS_KEY, k] });
+    };
+    return useMutation({
+        mutationFn: searchLeads,
+        onSuccess: () => {
+            const wait = 2_500 - (Date.now() - last.current);
+            if (wait <= 0) refresh();
+            else if (timer.current === undefined)
+                timer.current = window.setTimeout(() => {
+                    timer.current = undefined;
+                    refresh();
+                }, wait);
+        },
+    });
 }
 
 // Patching a lead is predictable, so the drawer and the pins change at once.

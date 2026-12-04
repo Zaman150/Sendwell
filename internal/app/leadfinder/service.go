@@ -512,7 +512,7 @@ func (s *Service) Search(ctx context.Context, orgID, userID uuid.UUID, req Searc
 			continue
 		}
 		seen[l.ExternalID] = true
-		if !Contains(search.Area, models.LatLng{Lat: l.Latitude, Lng: l.Longitude}) {
+		if !page.InPlace && !Contains(search.Area, models.LatLng{Lat: l.Latitude, Lng: l.Longitude}) {
 			res.OutsideArea++
 			continue
 		}

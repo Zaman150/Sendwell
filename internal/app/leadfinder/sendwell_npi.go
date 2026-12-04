@@ -227,7 +227,7 @@ func (n NPISource) Search(ctx context.Context, q Query) (*Page, error) {
 	}
 	leads := npiLeads(results, city, zip3, place.State, q.Category, center)
 	n.locate(ctx, leads)
-	return &Page{Leads: leads, NextCursor: next}, nil
+	return &Page{Leads: leads, NextCursor: next, InPlace: zip3 != "" && q.Location != ""}, nil
 }
 
 // locate pins each lead at its street address with the free US Census batch

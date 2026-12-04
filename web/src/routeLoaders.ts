@@ -49,7 +49,7 @@ import { readCachedView, viewPreferencesQuery } from "./lib/api/hooks/app/views/
 import { labelCountQuery, segmentFieldsQuery, segmentQuery, segmentsListQuery } from "./lib/api/hooks/app/segments";
 import { apolloOverviewQuery, apolloSourcesQuery } from "./lib/api/hooks/app/integrations/useApollo";
 import { claySettingsQuery } from "./lib/api/hooks/app/integrations/useClay";
-import { leadFinderConfigQuery, leadSearchesQuery } from "./lib/api/hooks/app/leads/useLeads";
+import { leadEnrichmentsQuery, leadFinderConfigQuery, leadSearchesQuery } from "./lib/api/hooks/app/leads/useLeads";
 import { suppressionsListQuery } from "./lib/api/hooks/app/suppressions/useSuppressions";
 import { formQuery, formsDomainQuery, formsListQuery } from "./lib/api/hooks/app/forms";
 import { reportPreviewQuery, reportQuery, reportsListQuery } from "./lib/api/hooks/app/reports";
@@ -389,6 +389,7 @@ export const leadsLoader = pageLoader((qc) => [
     can("VIEW_CONTACTS") && qc.prefetchQuery(leadFinderConfigQuery),
     can("VIEW_CONTACTS") && qc.prefetchQuery(leadSearchesQuery),
     can("VIEW_CONTACTS") && qc.prefetchQuery(socialStatusQuery),
+    can("VIEW_CONTACTS") && qc.prefetchQuery(leadEnrichmentsQuery),
 ]);
 
 export const auditLoader = pageLoader((qc) => [canManageTeam() && qc.prefetchQuery(auditLogsQuery({ limit: 50 }))]);

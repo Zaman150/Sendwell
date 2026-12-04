@@ -33,6 +33,9 @@ type Query struct {
 type Page struct {
 	Leads      []models.Lead
 	NextCursor string
+	// InPlace means the source already kept to the named place searched (a ZIP area), so a lead
+	// outside the drawn box still belongs to it.
+	InPlace bool
 }
 
 // Provider searches one place database.
