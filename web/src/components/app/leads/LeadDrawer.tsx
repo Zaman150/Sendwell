@@ -46,7 +46,7 @@ import PeopleTab from "./PeopleTab";
 import { ScoreBar } from "./badges";
 import { WebSearchOption, type WebSearchChoice } from "./LeadSelectionBar";
 import { unreadDetail, unreadReason } from "./unread";
-import { STATUS_LABEL, emailVerdict, likelyHint, likelyValid } from "./verdict";
+import { STATUS_LABEL, emailVerdict, verdictHint } from "./verdict";
 import ChannelMark from "@/components/app/social/ChannelMark";
 import {
   COMPANY_TYPE_LABEL,
@@ -508,7 +508,7 @@ function Overview({
                     </div>
                     <div className="flex items-center gap-1.5 text-[10.5px] text-slate-400">
                       <span
-                        title={likelyValid(e) ? likelyHint(e) : undefined}
+                        title={verdictHint(e)}
                         className={cn(
                           "inline-flex items-center gap-0.5",
                           v.tone,
