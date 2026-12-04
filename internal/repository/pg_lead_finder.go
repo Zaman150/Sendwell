@@ -183,9 +183,50 @@ func (r *leadFinderRepository) UpsertLeads(ctx context.Context, orgID uuid.UUID,
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	// A website the web search found that the map or a register already knows joins that lead instead of repeating it.
+	known := map[string]uuid.UUID{}
+	var webDomains []string
+	for _, l := range leads {
+		if l.Provider == models.LeadProviderSearXNG && l.Domain != "" {
+			webDomains = append(webDomains, strings.ToLower(l.Domain))
+		}
+	}
+	if len(webDomains) > 0 {
+		rows, err := tx.Query(ctx, `
+			SELECT DISTINCT ON (lower(domain)) lower(domain), id FROM leads
+			WHERE organization_id = $1 AND provider <> $2 AND lower(domain) = ANY($3)
+			ORDER BY lower(domain), created_at`, orgID, models.LeadProviderSearXNG, webDomains)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var d string
+			var id uuid.UUID
+			if err := rows.Scan(&d, &id); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			known[d] = id
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+	}
+	existing := func(l *models.Lead) (uuid.UUID, bool) {
+		if l.Provider != models.LeadProviderSearXNG || l.Domain == "" {
+			return uuid.Nil, false
+		}
+		id, ok := known[strings.ToLower(l.Domain)]
+		return id, ok
+	}
+
 	batch := &pgx.Batch{}
 	for i := range leads {
 		l := &leads[i]
+		if _, ok := existing(l); ok {
+			continue
+		}
 		cats := l.Categories
 		if cats == nil {
 			cats = []string{}
@@ -231,7 +272,11 @@ func (r *leadFinderRepository) UpsertLeads(ctx context.Context, orgID uuid.UUID,
 	}
 	res := tx.SendBatch(ctx, batch)
 	ids := make([]uuid.UUID, 0, len(leads))
-	for range leads {
+	for i := range leads {
+		if id, ok := existing(&leads[i]); ok {
+			ids = append(ids, id)
+			continue
+		}
 		var id uuid.UUID
 		if err := res.QueryRow().Scan(&id); err != nil {
 			_ = res.Close()

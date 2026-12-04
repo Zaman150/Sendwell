@@ -30,6 +30,8 @@ var Categories = []Category{
 	cat("dentist", "Dentists", "Health", "dentist", "dentist", `["amenity"="dentist"]`, `["healthcare"="dentist"]`),
 	cat("doctor", "Doctors", "Health", "doctor", "doctor", `["amenity"="doctors"]`, `["healthcare"="doctor"]`),
 	cat("clinic", "Clinics", "Health", "medical clinic", "", `["amenity"="clinic"]`, `["healthcare"="clinic"]`),
+	cat("plastic_surgeon", "Plastic and cosmetic surgeons", "Health", "plastic surgeon", "", `["healthcare:speciality"~"plastic|cosmetic|aesthetic"]`,
+		`["amenity"~"^(doctors|clinic)$"]["name"~"plastic|cosmetic|aesthetic",i]`, `["healthcare"~"^(doctor|clinic)$"]["name"~"plastic|cosmetic|aesthetic",i]`),
 	cat("pharmacy", "Pharmacies", "Health", "pharmacy", "pharmacy", `["amenity"="pharmacy"]`),
 	cat("veterinary", "Veterinarians", "Health", "veterinarian", "veterinary_care", `["amenity"="veterinary"]`),
 	cat("physio", "Physiotherapists", "Health", "physiotherapist", "physiotherapist", `["healthcare"="physiotherapist"]`),
