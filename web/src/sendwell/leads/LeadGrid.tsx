@@ -123,6 +123,8 @@ const labelOf = (c: ColumnId) => (isEnrichment(c) ? ENRICHMENT_BY_ID[c].label : 
 export default function LeadGrid({
     leads,
     total,
+    hiddenOutsideICP = 0,
+    onShowOutsideICP,
     loading,
     error,
     onRetry,
@@ -148,6 +150,8 @@ export default function LeadGrid({
 }: {
     leads: Lead[];
     total: number;
+    hiddenOutsideICP?: number;
+    onShowOutsideICP?: () => void;
     loading: boolean;
     error?: string | null;
     onRetry?: () => void;
@@ -260,6 +264,16 @@ export default function LeadGrid({
                     {loading ? "Loading…" : `${total.toLocaleString()} row${total === 1 ? "" : "s"}`}
                     {selectedCount > 0 && <span className="text-slate-900"> · {selectedCount.toLocaleString()} selected</span>}
                 </span>
+                {!loading && hiddenOutsideICP > 0 && onShowOutsideICP && (
+                    <button
+                        type="button"
+                        onClick={onShowOutsideICP}
+                        title="Companies an enrichment found outside your ideal customer profile are hidden. Show them."
+                        className="whitespace-nowrap text-[11.5px] text-slate-500 hover:text-sky-700 hover:underline tabular-nums"
+                    >
+                        {hiddenOutsideICP.toLocaleString()} <span className="hidden sm:inline">outside ICP </span>hidden
+                    </button>
+                )}
                 {pageAll && !allMatching && total > leads.length && (
                     <button type="button" onClick={onSelectAllMatching} className="text-[11.5px] text-sky-700 hover:underline">
                         Select all {Math.min(total, 5000).toLocaleString()} matching

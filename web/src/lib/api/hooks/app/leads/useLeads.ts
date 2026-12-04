@@ -79,6 +79,21 @@ export function useLeadsList(filter: LeadFilter, sort: LeadSort, live = false) {
     return useInfiniteQuery({ ...leadsListQuery(filter, sort), refetchInterval: live ? 3_000 : false });
 }
 
+// How many leads the filter would show if it kept companies outside the ICP; null when it already does.
+export function useOutsideICPHidden(filter: LeadFilter, sort: LeadSort, shown: number, live = false) {
+    const wide = { ...filter, hide_outside_icp: false };
+    const q = useQuery({
+        queryKey: [...LEADS_KEY, "count", wide, sort],
+        queryFn: () => queryLeads({ filter: wide, sort, limit: 1 }),
+        enabled: !!filter.hide_outside_icp,
+        staleTime: 10_000,
+        refetchInterval: live ? 3_000 : false,
+        placeholderData: (prev) => prev,
+    });
+    if (!filter.hide_outside_icp || !q.data) return null;
+    return Math.max(q.data.pagination.total - shown, 0);
+}
+
 export function useLeadPoints(filter: LeadFilter) {
     return useQuery(leadPointsQuery(filter));
 }
