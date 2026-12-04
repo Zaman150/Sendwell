@@ -61,6 +61,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/leadfinder"
 	"github.com/warmbly/warmbly/internal/app/leadreview"
 	"github.com/warmbly/warmbly/internal/app/leadsync"
+	"github.com/warmbly/warmbly/internal/app/livesocket"
 	"github.com/warmbly/warmbly/internal/app/mailboxconnect"
 	"github.com/warmbly/warmbly/internal/app/mailboximport"
 	"github.com/warmbly/warmbly/internal/app/mailpush"
@@ -183,7 +184,9 @@ type Handler struct {
 
 	TzService     tz.TzService
 	SocketService socket.SocketService
-	TasksService  tasks.TasksService
+	// LiveSocket serves the dashboard socket in-process when no realtime service is configured. Nil disables it.
+	LiveSocket   *livesocket.Hub
+	TasksService tasks.TasksService
 	// LeadReview is the campaign Review tab: readiness, per-lead emails and approvals.
 	LeadReview          *leadreview.Service
 	NotificationService notification.Service
