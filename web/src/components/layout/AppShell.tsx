@@ -74,6 +74,17 @@ export function AppShell() {
     if (scrollFor.routeKey !== routeKey) setScrollFor({ routeKey, key: `${routeKey}@${entryKey}` });
     useScrollMemory(scrollRef, scrollFor.key, entryOffsets);
 
+    // Moving to another section fades the page in; opacity only, so fixed bars inside the page never shift.
+    const section = pathname.split("/")[2] ?? "";
+    const lastSection = useRef(section);
+    useEffect(() => {
+        if (lastSection.current === section) return;
+        lastSection.current = section;
+        const el = scrollRef.current;
+        if (!el?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    }, [section]);
+
     return (
         <div className="fixed inset-0 flex flex-col">
             <SkyChrome />

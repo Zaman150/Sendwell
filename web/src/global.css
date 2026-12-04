@@ -857,3 +857,38 @@ svg.loading circle {
 @media (max-width: 767px) {
   input, select, textarea, [contenteditable="true"] { font-size: max(16px, 1em) !important; }
 }
+
+/* Platform-wide interaction polish. Zero-specificity base rules, so any utility on an element still wins. */
+@layer base {
+  :where(button, a, summary, label, input, select, textarea, tr, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="row"], [role="switch"], [role="checkbox"], [class*="hover:bg-"], [class*="hover:text-"], [class*="hover:border-"], [class*="group-hover:bg-"], [class*="group-hover:text-"]) {
+    transition-property: color, background-color, border-color, box-shadow, text-decoration-color, fill, stroke, outline-color;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  /* Actions revealed on row hover fade in instead of popping. */
+  :where([class*="group-hover:opacity-"]) {
+    transition-property: opacity, color, background-color;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  :where(button, a, summary, [role="button"], [role="tab"], [role="menuitem"], [role="switch"]):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--wb-sky-500) 70%, transparent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background-color: color-mix(in srgb, var(--wb-sky-500) 22%, transparent);
+  }
+  * {
+    scrollbar-width: thin;
+  }
+  html {
+    scrollbar-color: color-mix(in srgb, var(--color-slate-400) 55%, transparent) transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @layer base {
+    :where(button, a, summary, label, input, select, textarea, tr, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="row"], [role="switch"], [role="checkbox"], [class*="hover:"]) {
+      transition-duration: 0ms;
+    }
+  }
+}

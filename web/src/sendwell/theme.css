@@ -143,6 +143,16 @@
 :is([class~="bg-sky-600"], [class~="bg-sky-500"])[class~="text-white"] svg {
   color: inherit;
 }
+/* Primary buttons settle under the press. */
+:is([class~="bg-sky-600"], [class~="bg-sky-500"])[class~="text-white"]:is(button, a, [role="button"]) {
+  transition: background-color 150ms ease-out, box-shadow 150ms ease-out, scale 120ms ease-out;
+}
+:is([class~="bg-sky-600"], [class~="bg-sky-500"])[class~="text-white"]:is(button, a, [role="button"]):active:not(:disabled) {
+  scale: 0.97;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is([class~="bg-sky-600"], [class~="bg-sky-500"])[class~="text-white"]:is(button, a, [role="button"]):active { scale: none; }
+}
 
 /* The text cursor follows the accent instead of the browser's blue. */
 :root {

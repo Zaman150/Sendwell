@@ -277,6 +277,7 @@ function NavRow({ item, collapsed = false }: { item: NavItem; collapsed?: boolea
     const [deniedOpen, setDeniedOpen] = useState(false);
     const upgradeDialog = useUpgradeDialog();
     const active = isNavItemActive(pathname, item);
+    const reduceMotion = useReducedMotion();
     const badge = item.badgeStoreKey === "unseenCount" ? unseen : undefined;
 
     // Role-gated items disappear from the sidebar for users that
@@ -394,13 +395,23 @@ function NavRow({ item, collapsed = false }: { item: NavItem; collapsed?: boolea
                 title={!collapsed && planBadge ? `${item.title} · ${planBadge.label} plan` : undefined}
                 className={cn(
                     rowClass(collapsed),
+                    "relative isolate",
                     active
-                        ? cn("wb-nav-active bg-slate-200/70 text-slate-900", !collapsed && "font-medium")
+                        ? cn("text-slate-900", !collapsed && "font-medium")
                         : locked
                             ? "text-slate-400 hover:text-slate-700 hover:bg-slate-200/40"
                             : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/40",
                 )}
             >
+                {/* One highlight that glides to the page just picked. */}
+                {active && (
+                    <motion.span
+                        layoutId="app-nav-active"
+                        aria-hidden
+                        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40, mass: 0.7 }}
+                        className="wb-nav-active absolute inset-0 -z-10 rounded-md bg-slate-200/70"
+                    />
+                )}
                 {icon}
                 {/* min-w-0 lets the label shrink/truncate so the count cluster (and its
                     separator) is never pushed off the row — longer labels like
