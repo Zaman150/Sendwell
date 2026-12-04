@@ -15,7 +15,7 @@ At the top of the search panel, **Describe your leads** takes the list you want 
 
 <Step>
 
-Pick one or more categories, type what you are looking for (for example `vegan bakery` or a business name), or both. Several categories are searched one after another into the same list.
+Pick one or more categories, type what you are looking for (for example `vegan bakery` or a business name), or both. Several categories are searched one after another into the same list. With a category picked, the words you type narrow it wherever a business mentions them: in its name, its medical speciality or its description. Words that only restate the category (`law firm` beside **Law firms**) are ignored, and a few words also match the names businesses use instead (`cosmetic` finds plastic and aesthetic practices). Without a category, every word you type has to be in the name or the speciality, in any order. **Plastic and cosmetic surgeons** has its own category under Health.
 
 </Step>
 
@@ -41,6 +41,10 @@ Press **Find leads**, pinned at the bottom of the search panel. A place you type
 
 Only businesses inside the area you searched are kept. When a source has more results than one page, **Load more** fetches the next page of the same search.
 
+The map does not list every business, so each place you search is also searched on the web straight after the map, paging through the results for up to a minute. A website the map already found joins that lead instead of adding a second row.
+
+Each lead says where it was found at the bottom of its drawer, linked to that public record: the OpenStreetMap entry, the Wikidata item, the GLEIF record, the company register's page, or for a web result the business's own website. An address read from a website links to the page it was read from, so anyone can check a lead against its source.
+
 ## Import a list you already have
 
 **Import list** in the lead finder's header takes a list you already have, so every enrichment runs on it like on a search. Paste a CSV with a header row (company, website, city, country, phone and email are recognised, in English, Dutch, German, French and Spanish), or one website, email or company name per line, or choose a CSV file. Up to 2,000 rows go in at a time. A row needs a company name, a website or a company email address (a personal Gmail or Outlook address does not name a company); rows naming the same website are imported once.
@@ -63,7 +67,7 @@ The search runs as a waterfall. It asks each free source in turn and keeps pagin
 4. The public register of legal entities (GLEIF).
 5. A web search for company websites, through the instance's SearXNG when it runs one and DuckDuckGo or Mojeek otherwise.
 
-Company filters (size and founding year) narrow the database and Wikidata. A company whose size or founding year is not recorded is kept, and the **ICP** column decides once its website is read. Leads from Wikidata, the registers and the web have no map position of their own, so the finder places them at their town when it knows one; those it cannot place show in the table only. A search with a place that finds nothing on the map also searches the web for that place.
+Company filters (size and founding year) narrow the database and Wikidata. A company whose size or founding year is not recorded is kept, and the **ICP** column decides once its website is read. Leads from Wikidata, the registers and the web have no map position of their own, so the finder places them at their town when it knows one; those it cannot place show in the table only. A search with a place also searches the web for that place, whatever the map found.
 
 **Only companies that are hiring**, when your instance runs the job search, finds companies with open jobs for what you type instead, in your places or anywhere.
 

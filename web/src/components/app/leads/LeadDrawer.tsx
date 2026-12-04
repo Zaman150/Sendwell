@@ -47,6 +47,7 @@ import { ScoreBar } from "./badges";
 import { WebSearchOption, type WebSearchChoice } from "./LeadSelectionBar";
 import { unreadDetail, unreadReason } from "./unread";
 import { STATUS_LABEL, emailVerdict, verdictHint } from "./verdict";
+import { sourceRecordURL } from "./sourceRecord";
 import ChannelMark from "@/components/app/social/ChannelMark";
 import {
   COMPANY_TYPE_LABEL,
@@ -669,10 +670,34 @@ function Overview({
           </div>
         </Section>
       )}
-      <p className="text-[11px] text-slate-400">
-        From {provider} · first found {timeAgo(lead.first_seen_at)}
-      </p>
+      <SourceLine lead={lead} provider={provider} />
     </>
+  );
+}
+
+// Where the lead came from, linked to that public record so it can be checked.
+function SourceLine({ lead, provider }: { lead: Lead; provider: string }) {
+  const url = sourceRecordURL(lead);
+  const name = lead.provider === "searxng" ? "a web search" : provider;
+  return (
+    <p className="text-[11px] text-slate-400">
+      Found on{" "}
+      {url ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          title={url}
+          className="inline-flex items-center gap-0.5 text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-sky-700"
+        >
+          {lead.provider === "searxng" ? `${name} (${lead.domain || "its website"})` : `${name}: view the record`}
+          <ExternalLinkIcon className="size-2.5" />
+        </a>
+      ) : (
+        name
+      )}{" "}
+      · first found {timeAgo(lead.first_seen_at)}
+    </p>
   );
 }
 
@@ -683,7 +708,21 @@ function EmailSource({
   email: LeadEmail;
   provider: string;
 }) {
-  if (email.source === "website") return <span>From the website</span>;
+  if (email.source === "website")
+    return email.url ? (
+      <a
+        href={email.url}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        title={email.url}
+        className="inline-flex items-center gap-0.5 hover:text-sky-700"
+      >
+        From the website
+        <ExternalLinkIcon className="size-2.5" />
+      </a>
+    ) : (
+      <span>From the website</span>
+    );
   if (email.source === "facebook") return <span>From the Facebook page</span>;
   if (email.source === "instagram") return <span>From the Instagram bio</span>;
   if (email.source === "harvester") return <span>From theHarvester</span>;

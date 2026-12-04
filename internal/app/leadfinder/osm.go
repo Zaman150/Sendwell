@@ -72,16 +72,16 @@ func overpassQuery(q Query) (string, error) {
 	if q.Category != nil {
 		selectors = q.Category.OSM
 	}
-	name := ""
-	if t := strings.TrimSpace(q.Text); t != "" {
-		name = `["name"~"` + overpassString(regexEscape(t)) + `",i]`
-	} else if q.Category == nil {
+	if strings.TrimSpace(q.Text) == "" && q.Category == nil {
 		return "", errors.New("pick a category or type what to look for")
 	}
+	filters := textFilters(q.Text, q.Category)
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "[out:json][timeout:25][bbox:%.6f,%.6f,%.6f,%.6f];\n(\n", b.South, b.West, b.North, b.East)
 	for _, sel := range selectors {
-		fmt.Fprintf(&sb, "  nwr%s[\"name\"]%s;\n", sel, name)
+		for _, f := range filters {
+			fmt.Fprintf(&sb, "  nwr%s[\"name\"]%s;\n", sel, f)
+		}
 	}
 	fmt.Fprintf(&sb, ");\nout center tags %d;\n", osmMaxResults)
 	return sb.String(), nil

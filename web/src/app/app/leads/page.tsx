@@ -121,6 +121,8 @@ const WATERFALL_PAGES = 60;
 // Time one source may keep paging, and the whole waterfall may run, before it settles for what it has.
 const WATERFALL_SOURCE_MS = 30_000;
 const WATERFALL_TOTAL_MS = 90_000;
+// Time the web search may keep paging for one place after the map, since the map misses many practices.
+const WEB_PASS_MS = 60_000;
 
 // A chosen location as a search area: its outline, or about 9 km around a point.
 function placeArea(r: GeocodeResult): LeadArea {
@@ -425,12 +427,15 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         // One source, paged until it finds something or has nothing left; a failure moves on to the next.
         // Found per kind, so the first kind filling the waterfall does not end the next one's.
         const foundFor = new Map<string, number>();
-        const runSource = async (target: (typeof runs)[number], untilFound: boolean) => {
+        const searchIds = new Set<string>();
+        // "all" pages one source to its end (or WEB_PASS_MS), whatever the others found.
+        const runSource = async (target: (typeof runs)[number], untilFound: boolean | "all") => {
             let searchId: string | null = null;
             let fromHere = 0;
             const startedAt = Date.now();
             for (let page = 0; page < WATERFALL_PAGES; page++) {
-                if (untilFound && page > 0 && (Date.now() - startedAt > WATERFALL_SOURCE_MS || Date.now() - waterfallStart > WATERFALL_TOTAL_MS * kinds.length)) return;
+                if (untilFound === "all" && page > 0 && Date.now() - startedAt > WEB_PASS_MS) return;
+                if (untilFound === true && page > 0 && (Date.now() - startedAt > WATERFALL_SOURCE_MS || Date.now() - waterfallStart > WATERFALL_TOTAL_MS * kinds.length)) return;
                 try {
                     const res = await search.mutateAsync(
                         searchId
@@ -446,12 +451,14 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                               },
                     );
                     searchId = lastId = res.search.id;
+                    searchIds.add(res.search.id);
                     charged += res.charged_usd;
                     found.push(...res.leads.map((l) => l.id));
                     fromHere += res.leads.length;
                     foundFor.set(target.category, (foundFor.get(target.category) ?? 0) + res.leads.length);
                     if (runs.length === 1 && target.area) setSearched(res.search.area);
-                    if (!untilFound || !res.search.has_more || (foundFor.get(target.category) ?? 0) >= WATERFALL_TARGET) return;
+                    if (!untilFound || !res.search.has_more) return;
+                    if (untilFound === true && (foundFor.get(target.category) ?? 0) >= WATERFALL_TARGET) return;
                 } catch (e) {
                     // A place the map source could not search is retried on the web below.
                     if (!untilFound && target.label && target.provider !== "searxng" && available("searxng")) failedPlaces.push(target);
@@ -480,12 +487,13 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                 await runSource({ provider: "searxng", label: t.label, area: t.area, category: t.category }, true);
                 if (found.length === before) toast.error(`${t.label}: nothing could be searched there right now. Try again in a minute.`);
             }
-            // A place the map knows nothing for still gets a web search for it.
-            if (!found.length && targets.length && !usesJobs && available("searxng")) {
+            // The map misses many practices, so every place also gets the web search, paged to its end.
+            if (targets.length && !usesJobs && mapProvider !== "searxng" && available("searxng")) {
                 for (const category of kinds) {
                     for (const t of targets) {
-                        setStep(`Nothing on the map; searching the web for ${t.label || lookingFor.toLowerCase()}…`);
-                        await runSource({ provider: "searxng", label: t.label, area: t.area, category }, true);
+                        if (failedPlaces.some((f) => f.label === t.label && f.category === category)) continue;
+                        setStep(`Searching the web for more ${lookingFor.toLowerCase()} in ${t.label.split(",")[0] || "this area"}…`);
+                        await runSource({ provider: "searxng", label: t.label, area: t.area, category }, "all");
                     }
                 }
             }
@@ -497,7 +505,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             return;
         }
         // One place opens that search; several show every lead, newest first.
-        if (runs.length === 1) setSearchId(lastId);
+        if (searchIds.size === 1) setSearchId(lastId);
         else {
             setSearchId(null);
             setSort("recent");

@@ -118,14 +118,13 @@ func (p *osmProvider) searchCountry(ctx context.Context, q Query) (*Page, error)
 	if q.Category != nil {
 		selectors = q.Category.OSM
 	}
-	name := ""
-	if t := strings.TrimSpace(q.Text); t != "" {
-		name = `["name"~"` + overpassString(regexEscape(t)) + `",i]`
-	}
+	filters := textFilters(q.Text, q.Category)
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "[out:json][timeout:50];\narea(id:%d)->.r;\n(\n", 3600000000+regions[i].ID)
 	for _, sel := range selectors {
-		fmt.Fprintf(&sb, "  nwr%s[\"name\"]%s(area.r);\n", sel, name)
+		for _, f := range filters {
+			fmt.Fprintf(&sb, "  nwr%s[\"name\"]%s(area.r);\n", sel, f)
+		}
 	}
 	fmt.Fprintf(&sb, ");\nout center tags %d;\n", osmMaxResults)
 	elements, err := p.hedged(ctx, sb.String())
@@ -162,20 +161,19 @@ func (p *osmProvider) searchNamedRegion(ctx context.Context, q Query) (*Page, er
 	if q.Category != nil {
 		selectors = q.Category.OSM
 	}
-	words := ""
-	if t := strings.TrimSpace(q.Text); t != "" && q.Category == nil {
-		words = `["name"~"` + overpassString(regexEscape(t)) + `",i]`
-	}
-	if q.Category == nil && words == "" {
+	if q.Category == nil && strings.TrimSpace(q.Text) == "" {
 		return nil, errors.New("pick a category or type what to look for")
 	}
+	filters := textFilters(q.Text, q.Category)
 	b := q.Area.Bounds
 	n := overpassString(name)
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "[out:json][timeout:50][bbox:%.6f,%.6f,%.6f,%.6f];\n", b.South, b.West, b.North, b.East)
 	fmt.Fprintf(&sb, "(rel[\"name\"=\"%s\"][\"boundary\"=\"administrative\"];rel[\"name:en\"=\"%s\"][\"boundary\"=\"administrative\"];);\nmap_to_area->.r;\n(\n", n, n)
 	for _, sel := range selectors {
-		fmt.Fprintf(&sb, "  nwr%s[\"name\"]%s(area.r);\n", sel, words)
+		for _, f := range filters {
+			fmt.Fprintf(&sb, "  nwr%s[\"name\"]%s(area.r);\n", sel, f)
+		}
 	}
 	fmt.Fprintf(&sb, ");\nout center tags %d;\n", osmMaxResults)
 	elements, err := p.hedged(ctx, sb.String())

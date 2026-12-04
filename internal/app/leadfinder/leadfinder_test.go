@@ -120,8 +120,8 @@ func TestOverpassQueryEscapesTypedText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(q, `["name"~"Joe's \"best\" \\(pizza\\)\\.\\*",i]`) {
-		t.Errorf("text not escaped for both regex and string:\n%s", q)
+	if !strings.Contains(q, `["name"~"joe|pizza",i]`) || strings.Contains(q, `\"best`) {
+		t.Errorf("typed words not reduced to a safe word pattern:\n%s", q)
 	}
 	if !strings.Contains(q, `nwr["amenity"="restaurant"]["name"]`) || !strings.Contains(q, "[bbox:30.200000,-97.800000,30.300000,-97.700000]") {
 		t.Errorf("query = %s", q)
