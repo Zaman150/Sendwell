@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -20,13 +21,16 @@ import (
 type stubReader struct {
 	html  string
 	err   error
+	mu    sync.Mutex
 	reads []string
 }
 
 func (r *stubReader) Name() string { return "stub" }
 
 func (r *stubReader) Read(_ context.Context, target string) (*webread.Page, error) {
+	r.mu.Lock()
 	r.reads = append(r.reads, target)
+	r.mu.Unlock()
 	if r.err != nil {
 		return nil, r.err
 	}

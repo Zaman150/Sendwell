@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -72,7 +74,7 @@ type Crawler struct {
 	// fallback reads a page the site turned a direct visit away from.
 	fallback webread.Reader
 	// readerLeft is how many reader requests the current site may still make.
-	readerLeft *int
+	readerLeft *atomic.Int64
 }
 
 // withFallback is the crawler reading blocked pages through r.
@@ -117,8 +119,9 @@ func (c *Crawler) Crawl(ctx context.Context, website string) (*CrawlResult, erro
 		return nil, errors.New("the website address is not valid")
 	}
 	if c.fallback != nil {
-		cp, left := *c, crawlMaxReaderPages
-		cp.readerLeft = &left
+		cp, left := *c, &atomic.Int64{}
+		left.Store(crawlMaxReaderPages)
+		cp.readerLeft = left
 		c = &cp
 	}
 	now := c.now()
@@ -173,14 +176,7 @@ func (c *Crawler) Crawl(ctx context.Context, website string) (*CrawlResult, erro
 	if viaReader {
 		limit = crawlMaxReaderPages
 	}
-	for _, target := range follow {
-		if len(pages) >= limit || ctx.Err() != nil {
-			break
-		}
-		if p, err := c.fetch(ctx, target, rules, viaReader); err == nil {
-			pages = append(pages, p)
-		}
-	}
+	pages = append(pages, c.fetchFirst(ctx, follow, rules, viaReader, limit-len(pages))...)
 	res.Site.Pages = len(pages)
 	res.Pages = readPages(pages)
 	if raw := home.raw; len(raw) > homeHTMLMax {
@@ -420,13 +416,37 @@ func (c *Crawler) httpRetry(err error) *Crawler {
 	return c
 }
 
+// fetchFirst reads the first want pages of targets that answer, a batch at a time, keeping their order.
+func (c *Crawler) fetchFirst(ctx context.Context, targets []string, rules *robotsRules, viaReader bool, want int) []*page {
+	var out []*page
+	for len(targets) > 0 && len(out) < want && ctx.Err() == nil {
+		n := min(want-len(out), len(targets))
+		batch := make([]*page, n)
+		var wg sync.WaitGroup
+		for i := range n {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				if p, err := c.fetch(ctx, targets[i], rules, viaReader); err == nil {
+					batch[i] = p
+				}
+			}(i)
+		}
+		wg.Wait()
+		for _, p := range batch {
+			if p != nil {
+				out = append(out, p)
+			}
+		}
+		targets = targets[n:]
+	}
+	return out
+}
+
 // read fetches a page through the reader service after the site answered status.
 func (c *Crawler) read(ctx context.Context, target string, status int) (*page, error) {
-	if c.readerLeft != nil {
-		if *c.readerLeft <= 0 {
-			return nil, &blockedError{status: status, reader: true}
-		}
-		*c.readerLeft--
+	if c.readerLeft != nil && c.readerLeft.Add(-1) < 0 {
+		return nil, &blockedError{status: status, reader: true}
 	}
 	rp, err := c.fallback.Read(ctx, target)
 	if err != nil {
