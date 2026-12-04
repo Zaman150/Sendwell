@@ -1,11 +1,14 @@
 package leadfinder
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -25,6 +28,7 @@ import (
 
 const (
 	npiURL     = "https://npiregistry.cms.hhs.gov/api/"
+	censusURL  = "https://geocoding.geo.census.gov/geocoder/locations/addressbatch"
 	npiPage    = 200
 	npiMaxSkip = 1000
 	// npiStateKM2 is an area wide enough to search its whole state rather than one city.
@@ -41,6 +45,7 @@ type areaPlace struct {
 	Country string // ISO code, upper case
 	State   string // US state code, empty elsewhere
 	City    string
+	Zip3    string // first three digits of a US postcode, the metro area NPI searches by
 }
 
 var placeAtCache sync.Map // "lat,lng" rounded -> areaPlace
@@ -63,7 +68,7 @@ func placeAt(ctx context.Context, ua string, c models.LatLng) (areaPlace, error)
 		}
 	}
 	v := url.Values{"lat": {strconv.FormatFloat(c.Lat, 'f', 5, 64)}, "lon": {strconv.FormatFloat(c.Lng, 'f', 5, 64)},
-		"format": {"jsonv2"}, "zoom": {"10"}, "accept-language": {"en"}}
+		"format": {"jsonv2"}, "zoom": {"18"}, "accept-language": {"en"}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, nominatimReverse+"?"+v.Encode(), nil)
 	if err != nil {
 		return areaPlace{}, err
@@ -87,6 +92,9 @@ func placeAt(ctx context.Context, ua string, c models.LatLng) (areaPlace, error)
 	p := areaPlace{Country: strings.ToUpper(a["country_code"]), City: firstNonEmpty(a["city"], a["town"], a["village"])}
 	if iso := a["ISO3166-2-lvl4"]; p.Country == "US" && strings.HasPrefix(iso, "US-") {
 		p.State = strings.TrimPrefix(iso, "US-")
+		if zip := a["postcode"]; len(zip) >= 5 && strings.Trim(zip[:5], "0123456789") == "" {
+			p.Zip3 = zip[:3]
+		}
 	}
 	if p.Country != "" {
 		n := 0
@@ -162,6 +170,18 @@ func (r npiResult) specialty() string {
 	return ""
 }
 
+// primaryIn reports whether the record's primary taxonomy is one searched, so a
+// practice that only lists the speciality beside its main one stays out.
+func (r npiResult) primaryIn(terms []string) bool {
+	desc := strings.ToLower(r.specialty())
+	for _, t := range terms {
+		if strings.Contains(desc, strings.ToLower(strings.TrimSuffix(t, "*"))) {
+			return true
+		}
+	}
+	return false
+}
+
 func npiCursor(c string) (term, skip int) {
 	if a, b, ok := strings.Cut(c, ":"); ok {
 		term, _ = strconv.Atoi(a)
@@ -182,15 +202,19 @@ func (n NPISource) Search(ctx context.Context, q Query) (*Page, error) {
 	if place.Country != "US" || place.State == "" {
 		return nil, ErrOutsideCoverage
 	}
-	city := place.City
-	if AreaKM2(q.Area.Bounds) > npiStateKM2 {
+	// A metro reads its ZIP prefix, so Miami Beach and Coral Gables count for Miami.
+	city, zip3 := place.City, place.Zip3
+	if zip3 != "" {
 		city = ""
+	}
+	if AreaKM2(q.Area.Bounds) > npiStateKM2 {
+		city, zip3 = "", ""
 	}
 	term, skip := npiCursor(q.Cursor)
 	if term >= len(q.Category.NPI) {
 		return &Page{}, nil
 	}
-	results, err := n.fetch(ctx, q.Category.NPI[term], city, place.State, skip)
+	results, err := n.fetch(ctx, q.Category.NPI[term], city, zip3, place.State, skip)
 	if err != nil {
 		return nil, err
 	}
@@ -201,14 +225,80 @@ func (n NPISource) Search(ctx context.Context, q Query) (*Page, error) {
 	case term+1 < len(q.Category.NPI):
 		next = fmt.Sprintf("%d:0", term+1)
 	}
-	return &Page{Leads: npiLeads(results, city, place.State, q.Category, center), NextCursor: next}, nil
+	leads := npiLeads(results, city, zip3, place.State, q.Category, center)
+	n.locate(ctx, leads)
+	return &Page{Leads: leads, NextCursor: next}, nil
 }
 
-func (n NPISource) fetch(ctx context.Context, taxonomy, city, state string, skip int) ([]npiResult, error) {
+// locate pins each lead at its street address with the free US Census batch
+// geocoder; a lead it cannot place keeps the area's centre.
+func (n NPISource) locate(ctx context.Context, leads []models.Lead) {
+	if len(leads) == 0 {
+		return
+	}
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, err := mw.CreateFormFile("addressFile", "addresses.csv")
+	if err != nil {
+		return
+	}
+	cw := csv.NewWriter(fw)
+	for i, l := range leads {
+		_ = cw.Write([]string{strconv.Itoa(i), l.Street, l.City, l.Region, l.Postcode})
+	}
+	cw.Flush()
+	_ = mw.WriteField("benchmark", "Public_AR_Current")
+	if mw.Close() != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, censusURL, &body)
+	if err != nil {
+		return
+	}
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("User-Agent", n.UA)
+	resp, err := providerHTTP.Do(req)
+	if err != nil {
+		log.Debug().Err(err).Msg("leadfinder: census geocoder did not answer")
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return
+	}
+	cr := csv.NewReader(io.LimitReader(resp.Body, 4<<20))
+	cr.FieldsPerRecord = -1
+	for {
+		rec, err := cr.Read()
+		if err != nil {
+			return
+		}
+		if len(rec) < 6 || rec[2] != "Match" {
+			continue
+		}
+		i, err := strconv.Atoi(rec[0])
+		lng, lat, ok := strings.Cut(rec[5], ",")
+		if err != nil || !ok || i < 0 || i >= len(leads) {
+			continue
+		}
+		x, ex := strconv.ParseFloat(lng, 64)
+		y, ey := strconv.ParseFloat(lat, 64)
+		if ex == nil && ey == nil {
+			leads[i].Latitude, leads[i].Longitude = y, x
+		}
+	}
+}
+
+func (n NPISource) fetch(ctx context.Context, taxonomy, city, zip3, state string, skip int) ([]npiResult, error) {
 	v := url.Values{"version": {"2.1"}, "taxonomy_description": {taxonomy}, "state": {state},
 		"limit": {strconv.Itoa(npiPage)}, "skip": {strconv.Itoa(skip)}}
 	if city != "" {
 		v.Set("city", city)
+	}
+	if zip3 != "" {
+		v.Set("postal_code", zip3+"*")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, npiURL+"?"+v.Encode(), nil)
 	if err != nil {
@@ -277,11 +367,12 @@ func npiPhone(s string) string {
 
 // npiLeads turns registry records into practices, each with the practitioners
 // registered at its address; a practitioner with no practice record is a lead of their own.
-func npiLeads(results []npiResult, city, state string, c *Category, at models.LatLng) []models.Lead {
+func npiLeads(results []npiResult, city, zip3, state string, c *Category, at models.LatLng) []models.Lead {
 	var leads []models.Lead
 	byAddr := map[string]int{}
 	inPlace := func(a npiAddress) bool {
-		return strings.EqualFold(a.State, state) && (city == "" || strings.EqualFold(a.City, city))
+		return strings.EqualFold(a.State, state) && (city == "" || strings.EqualFold(a.City, city)) &&
+			strings.HasPrefix(a.Postal, zip3)
 	}
 	base := func(r npiResult, a npiAddress, name string) models.Lead {
 		street := strings.TrimSpace(titleWords(strings.ToLower(a.Line1)) + " " + titleWords(strings.ToLower(a.Line2)))
@@ -297,7 +388,7 @@ func npiLeads(results []npiResult, city, state string, c *Category, at models.La
 	}
 	for _, r := range results {
 		a := r.location()
-		if r.Type != "NPI-2" || r.Basic.OrgName == "" || !inPlace(a) || (r.Basic.Status != "" && r.Basic.Status != "A") {
+		if r.Type != "NPI-2" || r.Basic.OrgName == "" || !inPlace(a) || !r.primaryIn(c.NPI) || (r.Basic.Status != "" && r.Basic.Status != "A") {
 			continue
 		}
 		l := base(r, a, titleWords(strings.ToLower(r.Basic.OrgName)))
@@ -317,7 +408,7 @@ func npiLeads(results []npiResult, city, state string, c *Category, at models.La
 	}
 	for _, r := range results {
 		a := r.location()
-		if r.Type != "NPI-1" || r.Basic.Last == "" || !inPlace(a) || (r.Basic.Status != "" && r.Basic.Status != "A") {
+		if r.Type != "NPI-1" || r.Basic.Last == "" || !inPlace(a) || !r.primaryIn(c.NPI) || (r.Basic.Status != "" && r.Basic.Status != "A") {
 			continue
 		}
 		name, first, last := npiPersonName(r.Basic.First, r.Basic.Middle, r.Basic.Last, r.Basic.Credential)
