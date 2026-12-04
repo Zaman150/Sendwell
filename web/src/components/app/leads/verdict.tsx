@@ -32,6 +32,8 @@ export function likelyHint(e?: LeadEmail): string {
 export function verdictHint(e?: LeadEmail): string | undefined {
     if (likelyValid(e)) return likelyHint(e);
     if (e?.status === "unknown") return "The mail server could not be asked about this mailbox, and nothing else confirms it.";
+    if (e?.sub_status === "mailbox_full") return "The mailbox exists but is full, so mail to it bounces until its owner makes room.";
+    if (e?.sub_status === "no_mx") return "The domain has no mail server, so this address cannot receive mail.";
     return e?.sub_status || undefined;
 }
 

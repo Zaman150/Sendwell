@@ -217,7 +217,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
 
     // Search form.
     const [query, setQuery] = useState("");
-    const [category, setCategory] = useState("");
+    const [categories, setCategories] = useState<string[]>([]);
     const [location, setLocation] = useState("");
     // The finder picks its sources: the best map source for places, a company
     // database for a search with no place, job boards for hiring companies.
@@ -306,7 +306,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const updateMany = useUpdateLeads();
     const remove = useDeleteLeads();
 
-    const lookingFor = query.trim() || config.categories.find((c) => c.id === category)?.label || "businesses";
+    const categoryLabels = categories.map((id) => config.categories.find((c) => c.id === id)?.label).filter(Boolean) as string[];
+    const lookingFor = query.trim() || categoryLabels.join(", ") || "businesses";
     // The source the waterfall is on, shown while it runs.
     const [step, setStep] = useState<string | null>(null);
     const searchingLabel = search.isPending || step ? (step ?? `Searching for ${lookingFor.toLowerCase()}…`) : null;
@@ -332,7 +333,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     // A typed place nobody picked from the list is looked up when the search runs.
     const typedPlace = !searchAreas.length && location.trim().length >= 2;
     const placeless = !searchAreas.length && !typedPlace;
-    const blocked: { field: SearchField; reason: string } | null = !query.trim() && !category
+    const blocked: { field: SearchField; reason: string } | null = !query.trim() && !categories.length
         ? { field: "type", reason: usesJobs ? "Type a job title they hire for." : "Pick a type of company or type what to look for." }
         : oversized
           ? { field: "location", reason: `${oversized.label || "This area"} is too large to search at once (2,500 km²). Add its cities or towns instead.` }
@@ -352,7 +353,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
               ? "the map view"
               : (countryName ?? "every country");
     const searchSummary = [
-        usesJobs ? `hiring ${query.trim() || "anyone"}` : query.trim() || config.categories.find((c) => c.id === category)?.label,
+        usesJobs ? `hiring ${query.trim() || "anyone"}` : query.trim() || categoryLabels.join(", "),
         where && `in ${where}`,
         prefs.autoFind !== false && "then enrich the first 10",
     ]
@@ -395,13 +396,16 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             }
         }
         // Each place with its source; no place searches companies anywhere, or in one country.
-        const runs: { provider: LeadProvider; label: string; area?: LeadArea; country?: string }[] = usesJobs
+        const placeRuns: { provider: LeadProvider; label: string; area?: LeadArea; country?: string }[] = usesJobs
             ? targets.length
                 ? targets.map((t) => ({ provider: "jobs" as LeadProvider, label: t.label, area: t.area }))
                 : [{ provider: "jobs", label: "", country }]
             : targets.length
               ? targets.map((t) => ({ provider: mapProvider, label: t.label, area: t.area }))
               : placelessProviders.map((p) => ({ provider: p, label: "", country }));
+        // Each kind of company is its own search of every place; the job board takes no category.
+        const kinds = usesJobs || !categories.length ? [""] : categories;
+        const runs = kinds.flatMap((category) => placeRuns.map((r) => ({ ...r, category })));
         const found: string[] = [];
         let charged = 0;
         let lastId: string | null = null;
@@ -419,12 +423,14 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         const waterfallStart = Date.now();
         const failedPlaces: (typeof runs)[number][] = [];
         // One source, paged until it finds something or has nothing left; a failure moves on to the next.
+        // Found per kind, so the first kind filling the waterfall does not end the next one's.
+        const foundFor = new Map<string, number>();
         const runSource = async (target: (typeof runs)[number], untilFound: boolean) => {
             let searchId: string | null = null;
             let fromHere = 0;
             const startedAt = Date.now();
             for (let page = 0; page < WATERFALL_PAGES; page++) {
-                if (untilFound && page > 0 && (Date.now() - startedAt > WATERFALL_SOURCE_MS || Date.now() - waterfallStart > WATERFALL_TOTAL_MS)) return;
+                if (untilFound && page > 0 && (Date.now() - startedAt > WATERFALL_SOURCE_MS || Date.now() - waterfallStart > WATERFALL_TOTAL_MS * kinds.length)) return;
                 try {
                     const res = await search.mutateAsync(
                         searchId
@@ -432,7 +438,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             : {
                                   provider: target.provider,
                                   query: query.trim(),
-                                  category,
+                                  category: target.category,
                                   location_label: target.label,
                                   area: target.area,
                                   country: target.country || undefined,
@@ -443,8 +449,9 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     charged += res.charged_usd;
                     found.push(...res.leads.map((l) => l.id));
                     fromHere += res.leads.length;
+                    foundFor.set(target.category, (foundFor.get(target.category) ?? 0) + res.leads.length);
                     if (runs.length === 1 && target.area) setSearched(res.search.area);
-                    if (!untilFound || !res.search.has_more || found.length >= WATERFALL_TARGET) return;
+                    if (!untilFound || !res.search.has_more || (foundFor.get(target.category) ?? 0) >= WATERFALL_TARGET) return;
                 } catch (e) {
                     // A place the map source could not search is retried on the web below.
                     if (!untilFound && target.label && target.provider !== "searxng" && available("searxng")) failedPlaces.push(target);
@@ -461,7 +468,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         try {
             for (const target of runs) {
                 if (waterfall) {
-                    if (found.length >= WATERFALL_TARGET || (found.length > 0 && Date.now() - waterfallStart > WATERFALL_TOTAL_MS)) break;
+                    const got = foundFor.get(target.category) ?? 0;
+                    if (got >= WATERFALL_TARGET || (got > 0 && Date.now() - waterfallStart > WATERFALL_TOTAL_MS * kinds.length)) continue;
                     setStep(`Searching ${sourceName(target.provider)}…`);
                 }
                 await runSource(target, waterfall);
@@ -469,14 +477,16 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             for (const t of failedPlaces) {
                 setStep(`The map is busy for ${t.label}; searching the web for it…`);
                 const before = found.length;
-                await runSource({ provider: "searxng", label: t.label, area: t.area }, true);
+                await runSource({ provider: "searxng", label: t.label, area: t.area, category: t.category }, true);
                 if (found.length === before) toast.error(`${t.label}: nothing could be searched there right now. Try again in a minute.`);
             }
             // A place the map knows nothing for still gets a web search for it.
             if (!found.length && targets.length && !usesJobs && available("searxng")) {
-                for (const t of targets) {
-                    setStep(`Nothing on the map; searching the web for ${t.label || lookingFor.toLowerCase()}…`);
-                    await runSource({ provider: "searxng", label: t.label, area: t.area }, true);
+                for (const category of kinds) {
+                    for (const t of targets) {
+                        setStep(`Nothing on the map; searching the web for ${t.label || lookingFor.toLowerCase()}…`);
+                        await runSource({ provider: "searxng", label: t.label, area: t.area, category }, true);
+                    }
                 }
             }
         } finally {
@@ -539,7 +549,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
         setArea(s.area);
         setSearched(null);
         setQuery(s.query);
-        setCategory(s.category);
+        setCategories(s.category ? [s.category] : []);
         setLocation(s.location_label);
         setHiring(s.provider === "jobs");
         setCountry(s.country ?? "");
@@ -552,7 +562,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const applyPlan = async (plan: LeadSearchPlan) => {
         // Without a job-board source, a hiring plan searches for the kind of company instead.
         setQuery((plan.hiring && !canHire ? plan.company_query || plan.query : plan.query) ?? "");
-        setCategory(plan.category ?? "");
+        setCategories(plan.category ? [plan.category] : []);
         setHiring(!!plan.hiring && canHire);
         setArea(null);
         setSearched(null);
@@ -721,8 +731,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                             config={config}
                             query={query}
                             onQuery={setQuery}
-                            category={category}
-                            onCategory={setCategory}
+                            categories={categories}
+                            onCategories={setCategories}
                             location={location}
                             onLocation={setLocation}
                             onPlace={onPlace}

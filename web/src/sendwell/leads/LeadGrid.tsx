@@ -952,7 +952,7 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
             const e = primaryEmail(lead);
             const v = emailVerdict(e);
             const likely = likelyValid(e);
-            const label = likely ? "Likely valid" : v.label === "Valid" ? "Verified" : e?.status === "unknown" ? "Unknown" : e?.status === "risky" && e.sub_status === "catch_all" ? "Catch-all" : v.label;
+            const label = likely ? "Likely valid" : v.label === "Valid" ? "Verified" : e?.status === "unknown" ? "Unknown" : e?.status === "risky" && e.sub_status === "catch_all" ? "Catch-all" : e?.sub_status === "mailbox_full" ? "Mailbox full" : e?.status === "invalid" && e.sub_status === "no_mx" ? "No mail server" : v.label;
             const tone = likely
                 ? "bg-sky-50 text-sky-700"
                 : v.label === "Valid"

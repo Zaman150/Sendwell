@@ -356,6 +356,11 @@ func (v *SMTPVerifier) Verify(ctx context.Context, email string) Result {
 		res.Status = StatusInvalid
 		res.Reason = probe.reason
 		return res
+	case probeFull:
+		res.Status = StatusRisky
+		res.SubStatus = SubStatusMailboxFull
+		res.Reason = probe.reason
+		return res
 	default: // probeUnknown
 		res.Status = StatusUnknown
 		res.Reason = probe.reason
@@ -422,6 +427,9 @@ func (v *SMTPVerifier) lookupMXHosts(ctx context.Context, domain string) ([]stri
 	ac, acancel := context.WithTimeout(ctx, v.cfg.MXTimeout)
 	defer acancel()
 	if addrs, aerr := v.resolver.LookupHost(ac, domain); aerr == nil && len(addrs) > 0 {
+		if onlyWebProxy(addrs) {
+			return nil, nil
+		}
 		return []string{domain}, nil
 	}
 	// "No such domain" is only believed from a resolver that can find a domain
@@ -467,6 +475,8 @@ const (
 	probeUnknown probeOutcome = iota
 	probeAccepted
 	probeRejected
+	// probeFull is a temporary refusal because the mailbox is full, so it exists.
+	probeFull
 )
 
 type probeResult struct {
@@ -573,8 +583,8 @@ func (v *SMTPVerifier) probe(ctx context.Context, host, localpart, domain string
 
 	realOutcome, realReason := classifyRcpt(client.Rcpt(localpart + "@" + domain))
 	switch realOutcome {
-	case probeRejected:
-		return probeResult{outcome: probeRejected, reason: realReason}
+	case probeRejected, probeFull:
+		return probeResult{outcome: realOutcome, reason: realReason}
 	case probeUnknown:
 		return probeResult{outcome: probeUnknown, reason: realReason}
 	}
@@ -605,6 +615,8 @@ func classifyRcpt(err error) (probeOutcome, string) {
 			// A 5xx here may reject the RECIPIENT or reject our probe; only the
 			// former may become a permanent "invalid" verdict.
 			return classifyPermanentRcpt(code, protoErr.Msg)
+		case code >= 400 && code < 500 && mailboxFullReply.MatchString(protoErr.Msg):
+			return probeFull, "mailbox full (" + strconv.Itoa(code) + "): " + protoErr.Msg
 		case code >= 400 && code < 500:
 			return probeUnknown, "transient/greylisted (" + strconv.Itoa(code) + "): " + protoErr.Msg
 		}
