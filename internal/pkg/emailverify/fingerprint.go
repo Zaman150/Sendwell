@@ -95,13 +95,11 @@ type mxFingerprint struct {
 }
 
 // undisclosingMX lists MX suffixes of providers whose RCPT answer is not a
-// verdict. Microsoft 365 answers 250 for any address on a tenant and bounces
-// later; Yahoo/AOL tarpit and accept. Google, by contrast, answers truthfully
-// (550 5.1.1) and is left to the probe.
+// verdict: Outlook.com, Yahoo and AOL tarpit and accept. Microsoft 365 tenants
+// are probed: most reject an unknown recipient (550 5.4.1), and one that
+// accepts everything is caught by the catch-all control.
 var undisclosingMX = []struct{ suffix, name string }{
-	{".mail.protection.outlook.com", "Microsoft 365"},
 	{".olc.protection.outlook.com", "Outlook.com"},
-	{".mail.eo.outlook.com", "Microsoft 365"},
 	{".yahoodns.net", "Yahoo"},
 	{".mx.aol.com", "AOL"},
 }

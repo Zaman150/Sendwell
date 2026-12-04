@@ -37,7 +37,7 @@ func (h *Handler) RelayPendingEmails(c *gin.Context) {
 		return
 	}
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "50"))
-	list, err := h.LeadFinderService.RelayPending(c.Request.Context(), limit)
+	list, err := h.LeadFinderService.RelayPending(c.Request.Context(), limit, c.Query("recheck") == "1")
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "could not list pending addresses"})
 		return

@@ -50,7 +50,7 @@ for. Prefer parsing that over reasoning from the prose.
 | See what the database is busy with: connections by service, costliest queries, largest tables | `warmblyctl db load [--limit N] [--json]` |
 | Move secrets onto a new primary key | `warmblyctl keys reseal` (dry run), then `keys reseal --apply` |
 | Mint replacement keys and tokens | `warmblyctl keys generate [NAME...]` |
-| Check lead mailboxes for an instance whose host blocks port 25, from a machine that can reach it (needs `VERIFY_RELAY_TOKEN` set on both) | `VERIFY_RELAY_TOKEN=... warmblyctl verify-relay --api https://api.example.com [--once]` |
+| Check lead mailboxes for an instance whose host blocks port 25, from a machine that can reach it (needs `VERIFY_RELAY_TOKEN` set on both) | `VERIFY_RELAY_TOKEN=... warmblyctl verify-relay --api https://api.example.com [--once] [--recheck]` |
 | Load the company directory lead searches without a location read (an open dataset such as People Data Labs' free company dataset, or a UK, France or Norway company register, which is recognised by its header; CSV, pipe-separated or JSON lines, optionally .gz or .zip) | `warmblyctl companies import --file /data/blobs/companies.csv.gz [--country NL] [--source pdl]` |
 | See what the company directory holds | `warmblyctl companies status` |
 | Load the company directory without a shell (a download link, in the background) | admin panel, Configuration > Company data, or `POST /admin/company-directory/import` with `{"url": "...", "country": "NL"}` |

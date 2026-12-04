@@ -18,7 +18,7 @@ import (
 
 // relayStore is the part of the repository the relay needs.
 type relayStore interface {
-	RelayPendingEmails(ctx context.Context, limit int) ([]repository.RelayEmail, error)
+	RelayPendingEmails(ctx context.Context, limit int, recheck bool) ([]repository.RelayEmail, error)
 	UpdateLeadEmails(ctx context.Context, orgID, id uuid.UUID, email string, emails any) error
 }
 
@@ -34,12 +34,12 @@ type RelayVerdict struct {
 var errNoRelayStore = errors.New("this repository cannot serve a verify relay")
 
 // RelayPending lists addresses waiting for a relay, at most limit.
-func (s *Service) RelayPending(ctx context.Context, limit int) ([]repository.RelayEmail, error) {
+func (s *Service) RelayPending(ctx context.Context, limit int, recheck bool) ([]repository.RelayEmail, error) {
 	st, ok := s.Repo.(relayStore)
 	if !ok {
 		return nil, errNoRelayStore
 	}
-	return st.RelayPendingEmails(ctx, min(max(limit, 1), 200))
+	return st.RelayPendingEmails(ctx, min(max(limit, 1), 200), recheck)
 }
 
 // ApplyRelayVerdicts records what a relay found and re-picks each lead's primary address.
@@ -68,8 +68,8 @@ func (s *Service) ApplyRelayVerdicts(ctx context.Context, verdicts []RelayVerdic
 				case string(emailverify.StatusValid), string(emailverify.StatusRisky), string(emailverify.StatusInvalid):
 					e.Status, e.SubStatus = v.Status, v.SubStatus
 				default:
-					// Still undecided from the relay too: never offered again.
-					e.Status, e.SubStatus = string(emailverify.StatusUnknown), firstNonEmpty(v.SubStatus, "relay_unknown")
+					// Still undecided from the relay too: never offered again, not even on a recheck.
+					e.Status, e.SubStatus = string(emailverify.StatusUnknown), "relay_unknown"
 				}
 				applied++
 			}

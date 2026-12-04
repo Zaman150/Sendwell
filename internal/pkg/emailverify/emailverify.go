@@ -82,7 +82,7 @@ const (
 	SubStatusMailboxFull SubStatus = "mailbox_full"
 	SubStatusNoMX        SubStatus = "no_mx"
 	SubStatusSyntax      SubStatus = "syntax"
-	// SubStatusUndisclosed marks a provider (Microsoft, Yahoo) that answers
+	// SubStatusUndisclosed marks a provider (Outlook.com, Yahoo) that answers
 	// every RCPT the same way, so an SMTP probe cannot judge the mailbox.
 	SubStatusUndisclosed SubStatus = "undisclosed"
 )
@@ -299,7 +299,7 @@ func (v *SMTPVerifier) Verify(ctx context.Context, email string) Result {
 	}
 	res.HasMX = true
 
-	// Providers that accept every RCPT and bounce later (Microsoft 365,
+	// Providers that accept every RCPT and bounce later (Outlook.com,
 	// Yahoo) make a probe meaningless: say so instead of spending a
 	// connection and calling the result "valid".
 	if fp := fingerprintMX(hosts); fp.undisclosed {
@@ -487,6 +487,44 @@ type probeResult struct {
 //	5xx          -> rejected ONLY when the reply names the recipient; a 5xx
 //	               that rejects our HELO / sender / IP / relay policy is unknown
 //	4xx / timeout/ dial error -> unknown (greylist, blocked :25, transient)
+//
+// dialFirst dials every address at once and keeps the first to connect, so a
+// family whose port 25 is filtered (often IPv4 at home) does not stall the other.
+func (v *SMTPVerifier) dialFirst(ctx context.Context, ips []net.IP) (net.Conn, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	type dialed struct {
+		conn net.Conn
+		err  error
+	}
+	results := make(chan dialed, len(ips))
+	dialer := net.Dialer{Timeout: v.cfg.DialTimeout}
+	for _, ip := range ips {
+		go func(ip net.IP) {
+			conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(ip.String(), v.smtpPort))
+			results <- dialed{conn, err}
+		}(ip)
+	}
+	var winner net.Conn
+	var lastErr error
+	for range ips {
+		r := <-results
+		switch {
+		case r.err != nil:
+			lastErr = r.err
+		case winner == nil:
+			winner = r.conn
+			cancel()
+		default:
+			_ = r.conn.Close()
+		}
+	}
+	if winner != nil {
+		return winner, nil
+	}
+	return nil, lastErr
+}
+
 func (v *SMTPVerifier) probe(ctx context.Context, host, localpart, domain string) probeResult {
 	// The host is an MX name resolved from an address the user typed, so where
 	// it points is the user's choice. Publishing `MX 169.254.169.254` or
@@ -506,19 +544,7 @@ func (v *SMTPVerifier) probe(ctx context.Context, host, localpart, domain string
 		}
 	}
 
-	// Try each address rather than only the first. LookupIP returns A and AAAA
-	// mixed, so on an IPv4-only host a domain whose first record is AAAA would
-	// always report unknown, which is a silent accuracy loss rather than an
-	// error anyone would notice.
-	dialer := net.Dialer{Timeout: v.cfg.DialTimeout}
-	var conn net.Conn
-	var err error
-	for _, ip := range ips {
-		conn, err = dialer.DialContext(ctx, "tcp", net.JoinHostPort(ip.String(), v.smtpPort))
-		if err == nil {
-			break
-		}
-	}
+	conn, err := v.dialFirst(ctx, ips)
 	if err != nil {
 		// Most commonly: outbound :25 blocked by the cloud provider, or the MX is
 		// firewalled/tarpitting. Either way we cannot conclude invalid.

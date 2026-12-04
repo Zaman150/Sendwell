@@ -38,6 +38,7 @@ func runVerifyRelay(ctx context.Context, args []string) error {
 	batch := fs.Int("batch", 25, "addresses to take per round")
 	workers := fs.Int("workers", 4, "addresses checked at once")
 	once := fs.Bool("once", false, "stop when nothing is left instead of waiting for more")
+	recheck := fs.Bool("recheck", false, "also check addresses an earlier check skipped as undisclosed (Microsoft 365 before it was probed)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -61,7 +62,7 @@ func runVerifyRelay(ctx context.Context, args []string) error {
 	client := &http.Client{Timeout: 60 * time.Second}
 	total := 0
 	for ctx.Err() == nil {
-		pending, err := relayFetch(ctx, client, base, token, *batch)
+		pending, err := relayFetch(ctx, client, base, token, *batch, *recheck)
 		if err != nil {
 			return err
 		}
@@ -99,8 +100,12 @@ func runVerifyRelay(ctx context.Context, args []string) error {
 	return ctx.Err()
 }
 
-func relayFetch(ctx context.Context, client *http.Client, base, token string, limit int) ([]relayEmail, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("%s/api/v1/internal/verify-relay/pending?limit=%d", base, limit), nil)
+func relayFetch(ctx context.Context, client *http.Client, base, token string, limit int, recheck bool) ([]relayEmail, error) {
+	u := fmt.Sprintf("%s/api/v1/internal/verify-relay/pending?limit=%d", base, limit)
+	if recheck {
+		u += "&recheck=1"
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
 	}
