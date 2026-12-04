@@ -9,6 +9,8 @@ export function sourceRecordURL(lead: Pick<Lead, "provider" | "external_id" | "w
             return /^(node|way|relation)\/\d+$/.test(id) ? `https://www.openstreetmap.org/${id}` : null;
         case "wikidata":
             return /^Q\d+$/.test(id) ? `https://www.wikidata.org/wiki/${id}` : null;
+        case "npi":
+            return /^\d{10}$/.test(id) ? `https://npiregistry.cms.hhs.gov/provider-view/${id}` : null;
         case "gleif":
             return /^[A-Z0-9]{20}$/.test(id) ? `https://search.gleif.org/#/record/${id}` : null;
         case "foursquare":

@@ -36,8 +36,8 @@ const POINTS: Point[] = [
     step: "Finding",
     title: "Open data sources with their licences",
     summary:
-      "OpenStreetMap, Wikidata and GLEIF, used under their open licences.",
-    body: "Businesses come from OpenStreetMap (Open Database License, attributed on the map), Wikidata (CC0) and the GLEIF register of legal entities (CC0). Optional sources (Google Places, Foursquare, Outscraper) are only used with a key you add, under that provider's own terms.",
+      "OpenStreetMap, Wikidata, GLEIF and the US NPI registry, used under their open licences.",
+    body: "Businesses come from OpenStreetMap (Open Database License, attributed on the map), Wikidata (CC0), the GLEIF register of legal entities (CC0) and, for US healthcare, the CMS NPI registry (public data released under the Freedom of Information Act). Optional sources (Google Places, Foursquare, Outscraper) are only used with a key you add, under that provider's own terms.",
     sources: [
       {
         label: "OpenStreetMap licence",
@@ -50,6 +50,10 @@ const POINTS: Point[] = [
       {
         label: "GLEIF CC0",
         href: "https://www.gleif.org/en/meta/lei-data-terms-of-use",
+      },
+      {
+        label: "NPI registry",
+        href: "https://npiregistry.cms.hhs.gov/",
       },
       {
         label: "Google Maps Platform terms",

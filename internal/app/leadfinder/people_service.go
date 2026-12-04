@@ -76,7 +76,7 @@ func mergeFound(existing []models.LeadPerson, found []FoundPerson) (people, stal
 	}
 	var out []models.LeadPerson
 	for _, p := range existing {
-		if !seen[p.NameKey] && p.Source != models.LeadPersonManual && p.EmailSource != models.LeadEmailManual && p.ContactID == nil {
+		if !seen[p.NameKey] && p.Source != models.LeadPersonManual && p.Source != models.LeadPersonRegistry && p.EmailSource != models.LeadEmailManual && p.ContactID == nil {
 			stale = append(stale, p)
 			continue
 		}

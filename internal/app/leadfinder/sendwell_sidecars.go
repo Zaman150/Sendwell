@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -230,7 +231,9 @@ var skipHosts = []string{"google.", "facebook.com", "instagram.com", "linkedin.c
 	// Marketplaces, review sites and business directories list companies; they are not one.
 	"amazon.", "bol.com", "ebay.", "etsy.", "aliexpress.", "trustpilot.", "kieskeurig.", "beslist.", "tweakers.", "webwinkelkeur.",
 	"thuiswinkel.", "yellowpages.", "bbb.org", "indeed.", "glassdoor.", "crunchbase.com", "zoominfo.", "dnb.com", "opencorporates.",
-	"bizapedia.", "manta.com", "reddit.com", "quora.com", "medium.com", "tiktok.com", "pinterest.", "funda.nl", "jameda.", "gelbeseiten."}
+	"bizapedia.", "manta.com", "reddit.com", "quora.com", "medium.com", "tiktok.com", "pinterest.", "funda.nl", "jameda.", "gelbeseiten.",
+	// Doctor directories and review sites.
+	"realself.", "healthgrades.", "zocdoc.", "vitals.com", "webmd.", "doximity.", "castleconnolly.", "ratemds.", "plasticsurgery.org"}
 
 // listTitle marks a result that is a list of companies rather than a company.
 var listTitle = regexp.MustCompile(`(?i)^(top ?\d+|the \d+ best|\d+ best|best |beste |de beste|overzicht|lijst|list of|directory|vergelijk|compare |alle |all the )`)
@@ -244,21 +247,82 @@ var listHosts = []string{"overzicht", "index", "gids", "directory", "vergelijk",
 // fillerWords carry no name in a page title ("Dakdekker in Utrecht").
 var fillerWords = toSet("in de het een van voor uw je the a an of for your and en und der die das le la les et y el los")
 
-// webLeadName names a web result: its title's first part, or its domain when
-// that part is only the searched words and the place.
-func webLeadName(title, domain, term, where string) string {
-	name := strings.TrimSpace(strings.SplitN(strings.SplitN(title, " | ", 2)[0], " - ", 2)[0])
-	known := toSet(strings.ToLower(term + " " + where))
-	for _, w := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
-		if !known[w] && !fillerWords[w] {
-			return firstNonEmpty(name, domain)
+// pageWords name a page or praise a business rather than naming it ("Home", "Top rated").
+var pageWords = toSet("home homepage welcome about contact official site website page best top expert experts affordable premier leading trusted board certified rated")
+
+// titleParts splits a page title at the separators sites put between page and site name.
+var titleParts = regexp.MustCompile(`\s+[|\-–—:·•]\s+|\s*\|\s*`)
+
+// nameKnown are the searched words, the place and their synonyms, which name no business.
+func nameKnown(text string) map[string]bool {
+	known := toSet(strings.ToLower(text))
+	for _, w := range osmWords(text) {
+		known[w] = true
+		for _, g := range osmSynonyms {
+			for _, syn := range g {
+				if strings.HasPrefix(w, syn) {
+					for _, x := range g {
+						known[x] = true
+					}
+				}
+			}
 		}
 	}
+	return known
+}
+
+// genericTitle reports whether a title part is only searched words, the place and page words.
+func genericTitle(part string, known map[string]bool) bool {
+	for _, w := range strings.FieldsFunc(strings.ToLower(part), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if known[w] || fillerWords[w] || pageWords[w] || (len([]rune(w)) <= 2 && w != "dr" && w != "md") {
+			continue
+		}
+		stem := false
+		for k := range known {
+			if len(k) >= 5 && len(w) >= 5 && k[:5] == w[:5] {
+				stem = true
+				break
+			}
+		}
+		if !stem {
+			return false
+		}
+	}
+	return true
+}
+
+// domainName is a domain's label with the known words it is made of spaced out ("prestigeplasticsurgery").
+func domainName(domain string, known map[string]bool) string {
 	label := domain
 	if i := strings.Index(label, "."); i > 0 {
 		label = label[:i]
 	}
-	return titleWords(strings.NewReplacer("-", " ", "_", " ").Replace(label))
+	label = strings.NewReplacer("-", " ", "_", " ").Replace(strings.ToLower(label))
+	words := make([]string, 0, len(known))
+	for k := range known {
+		if len(k) >= 4 {
+			words = append(words, k)
+		}
+	}
+	sort.Slice(words, func(i, j int) bool { return len(words[i]) > len(words[j]) })
+	for _, k := range words {
+		if strings.Contains(label, k) && !strings.Contains(" "+label+" ", " "+k+" ") {
+			label = strings.ReplaceAll(label, k, " "+k+" ")
+		}
+	}
+	return titleWords(strings.Join(strings.Fields(label), " "))
+}
+
+// webLeadName names a web result: the first part of its title that names something
+// beyond the searched words and the place, or its domain when no part does.
+func webLeadName(title, domain, term, where string) string {
+	known := nameKnown(term + " " + where)
+	for _, part := range titleParts.Split(title, -1) {
+		if part = strings.TrimSpace(part); part != "" && !genericTitle(part, known) {
+			return part
+		}
+	}
+	return domainName(domain, known)
 }
 
 // listResult reports whether a web result lists companies of the kind searched
@@ -279,6 +343,9 @@ func listResult(title, host, term string) bool {
 		return false
 	}
 	kind := words[len(words)-1]
+	if len(kind) > 4 && strings.HasSuffix(kind, "s") && !strings.HasSuffix(kind, "ss") {
+		kind = strings.TrimSuffix(kind, "s")
+	}
 	plurals := []string{kind + "s", kind + "en"}
 	if strings.HasSuffix(kind, "y") {
 		plurals = append(plurals, strings.TrimSuffix(kind, "y")+"ies")
@@ -365,7 +432,7 @@ func (s *SearXNGSidecar) Search(ctx context.Context, q Query) (*Page, error) {
 func isSidecar(id models.LeadProvider) bool {
 	switch id {
 	case models.LeadProviderGMapsSidecar, models.LeadProviderSearXNG, models.LeadProviderJobs,
-		models.LeadProviderDirectory, models.LeadProviderGLEIF, models.LeadProviderWikidata:
+		models.LeadProviderDirectory, models.LeadProviderGLEIF, models.LeadProviderWikidata, models.LeadProviderNPI:
 		return true
 	}
 	return false
@@ -397,6 +464,8 @@ func (s *Service) sidecar(id models.LeadProvider) Provider {
 		if !s.GLEIFOff {
 			return GLEIFSource{Base: GLEIFBase, Client: providerHTTP}
 		}
+	case models.LeadProviderNPI:
+		return NPISource{UA: s.geocoder.userAgent}
 	case models.LeadProviderWikidata:
 		if s.Wikidata != nil {
 			return WikidataSource{W: s.Wikidata}

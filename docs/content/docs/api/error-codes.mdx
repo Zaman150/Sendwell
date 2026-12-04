@@ -643,6 +643,7 @@ The [lead finder](/guides/lead-finder/) endpoints answer with their own codes.
 | `lead_search_empty` | 400 | `POST /leads/search` named neither a `query` nor a `category` |
 | `lead_search_area` | 400 | The search `area` is not a usable rectangle, circle (50 m to 50 km) or shape (3 to 200 points), or it is larger than the source searches at once |
 | `lead_search_exhausted` | 400 | `POST /leads/search` asked for the next page of a search that has no more results |
+| `lead_search_outside_source` | 400 | The chosen source does not cover the place or kind of business searched (`npi` covers health categories in the United States only) |
 | `lead_provider_not_connected` | 400 | The chosen source needs an API key and neither the workspace nor the instance has one (connect it under Integrations), or it is a source the operator runs as a container (`gmaps_sidecar`, `searxng`, `jobs`) and this instance does not |
 | `lead_search_country` | 400 | `POST /leads/search` named a `country` that is not a known ISO code or country name |
 | `lead_search_refresh` | 400 | `PATCH /leads/searches/:id` gave a `refresh` that is not `daily`, `weekly`, `monthly` or `off`, or asked an imported list to refresh |

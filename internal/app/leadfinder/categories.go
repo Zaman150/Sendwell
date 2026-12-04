@@ -12,6 +12,33 @@ type Category struct {
 	OSM []string `json:"-"`
 	// GoogleType is a Places (New) Table A type, empty to search by Term only.
 	GoogleType string `json:"-"`
+	// NPI are taxonomy descriptions (a trailing * matches by prefix) the US NPI registry lists them under.
+	NPI []string `json:"-"`
+	// NPIOrgsOnly keeps only organizations, for kinds whose individual listings are staff.
+	NPIOrgsOnly bool `json:"-"`
+	// Registry is true when the NPI registry lists this kind of business.
+	Registry bool `json:"registry,omitempty"`
+}
+
+// npiTaxonomies are the NPI registry taxonomies of each health category.
+var npiTaxonomies = map[string][]string{
+	"dentist":         {"Dent*"},
+	"doctor":          {"Family Medicine", "Internal Medicine", "Pediatrics"},
+	"clinic":          {"Clinic/Center"},
+	"plastic_surgeon": {"Plastic*", "Facial Plastic Surgery"},
+	"pharmacy":        {"Pharmacy"},
+	"physio":          {"Physical Therapist"},
+	"chiropractor":    {"Chiropractor"},
+	"optician":        {"Optometrist"},
+}
+
+func init() {
+	for i := range Categories {
+		if t := npiTaxonomies[Categories[i].ID]; len(t) > 0 {
+			Categories[i].NPI, Categories[i].Registry = t, true
+			Categories[i].NPIOrgsOnly = Categories[i].ID == "pharmacy" || Categories[i].ID == "clinic"
+		}
+	}
 }
 
 func cat(id, label, group, term, googleType string, osm ...string) Category {

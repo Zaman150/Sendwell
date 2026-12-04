@@ -11,6 +11,8 @@ export type LeadProvider =
   | "directory"
   | "gleif"
   | "wikidata"
+  // The US NPI registry of healthcare providers.
+  | "npi"
   // A list the workspace imported itself; never a search source.
   | "import";
 export type LeadStatus = "new" | "saved" | "contacted" | "dismissed";
@@ -184,7 +186,8 @@ export type LeadPersonSource =
   | "imprint"
   | "email"
   | "linkedin"
-  | "manual";
+  | "manual"
+  | "registry";
 export type LeadPersonEmailSource = "" | "website" | "pattern" | "manual";
 
 export interface LeadPerson {
@@ -376,6 +379,8 @@ export interface LeadCategory {
   id: string;
   label: string;
   group: string;
+  // The US NPI registry lists this kind of business.
+  registry?: boolean;
 }
 
 export interface LeadExportColumn {

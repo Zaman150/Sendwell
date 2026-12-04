@@ -417,6 +417,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             osm: "OpenStreetMap",
             wikidata: "Wikidata",
             gleif: "the company registers",
+            npi: "the NPI registry",
             searxng: "the web",
             jobs: "job boards",
         };
@@ -460,6 +461,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     if (!untilFound || !res.search.has_more) return;
                     if (untilFound === true && (foundFor.get(target.category) ?? 0) >= WATERFALL_TARGET) return;
                 } catch (e) {
+                    // A registry that does not cover this place or kind has nothing to add.
+                    if ((e as AppError).code === "lead_search_outside_source") return;
                     // A place the map source could not search is retried on the web below.
                     if (!untilFound && target.label && target.provider !== "searxng" && available("searxng")) failedPlaces.push(target);
                     // One source of several failing is not worth a toast when another answers.
@@ -484,8 +487,18 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
             for (const t of failedPlaces) {
                 setStep(`The map is busy for ${t.label}; searching the web for it…`);
                 const before = found.length;
-                await runSource({ provider: "searxng", label: t.label, area: t.area, category: t.category }, true);
+                await runSource({ provider: "searxng", label: t.label, area: t.area, category: t.category }, "all");
                 if (found.length === before) toast.error(`${t.label}: nothing could be searched there right now. Try again in a minute.`);
+            }
+            // Health practices in the US are all in the NPI registry, which lists far more than the map.
+            if (targets.length && !usesJobs && available("npi")) {
+                for (const category of kinds) {
+                    if (!config.categories.find((c) => c.id === category)?.registry) continue;
+                    for (const t of targets) {
+                        setStep(`Reading the NPI registry for ${lookingFor.toLowerCase()} in ${t.label.split(",")[0] || "this area"}…`);
+                        await runSource({ provider: "npi", label: t.label, area: t.area, category }, "all");
+                    }
+                }
             }
             // The map misses many practices, so every place also gets the web search, paged to its end.
             if (targets.length && !usesJobs && mapProvider !== "searxng" && available("searxng")) {

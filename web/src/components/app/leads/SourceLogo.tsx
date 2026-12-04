@@ -14,6 +14,7 @@ const GLYPH: Record<LeadProvider, string> = {
     directory: "directory",
     gleif: "gleif",
     wikidata: "wikidata",
+    npi: "npi",
     import: "directory",
 };
 

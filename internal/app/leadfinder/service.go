@@ -519,10 +519,12 @@ func (s *Service) Search(ctx context.Context, orgID, userID uuid.UUID, req Searc
 		keep = append(keep, sanitizeLead(l))
 	}
 	s.placeLeads(ctx, keep)
+	s.fillAreaCountry(ctx, search, keep)
 	ids, err := s.Repo.UpsertLeads(ctx, orgID, &search.ID, keep)
 	if err != nil {
 		return nil, err
 	}
+	s.saveListedPeople(ctx, orgID, keep, ids)
 	search.PagesFetched++
 	search.NextCursor = page.NextCursor
 	if search.PagesFetched >= providerMeta[search.Provider].MaxPages {
@@ -666,6 +668,8 @@ func providerErr(id models.LeadProvider, err error) error {
 		return errx.NewWithIdentifier(errx.BadRequest, "lead_provider_key", name+" refused the API key. Check it under Integrations.")
 	case errors.Is(err, ErrProviderQuota):
 		return errx.NewWithIdentifier(errx.TooManyRequests, "lead_provider_quota", name+" is rate limiting or out of quota. Try again later.")
+	case errors.Is(err, ErrOutsideCoverage):
+		return errx.NewWithIdentifier(errx.BadRequest, "lead_search_outside_source", name+" does not cover that place or kind of business.")
 	case errors.Is(err, ErrAreaTooLarge):
 		return errx.NewWithIdentifier(errx.BadRequest, "lead_search_area", "Zoom in: the area is too large to search at once.")
 	case errors.Is(err, context.DeadlineExceeded):

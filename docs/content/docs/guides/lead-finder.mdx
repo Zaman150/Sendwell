@@ -41,9 +41,11 @@ Press **Find leads**, pinned at the bottom of the search panel. A place you type
 
 Only businesses inside the area you searched are kept. When a source has more results than one page, **Load more** fetches the next page of the same search.
 
-The map does not list every business, so each place you search is also searched on the web straight after the map, paging through the results for up to a minute. A website the map already found joins that lead instead of adding a second row.
+The map does not list every business, so each place you search is also searched on the web straight after the map, paging through the results for up to a minute. When the map is busy for a place, the web search takes its turn and pages just as far. A website the map already found joins that lead instead of adding a second row. A web result is named after its business, not its page: a title part that only repeats your search, the place or page words such as "Home" gives way to the next part of the title, then to the website's own name (`prestigeplasticsurgery.com` becomes Prestige Plastic Surgery). Review and doctor directories such as RealSelf, Healthgrades and Zocdoc, and pages listing the top practices in a city, are left out, since they list businesses rather than being one. A lead the web found takes the country of the place searched, so its phone number is checked as a number from there.
 
-Each lead says where it was found at the bottom of its drawer, linked to that public record: the OpenStreetMap entry, the Wikidata item, the GLEIF record, the company register's page, or for a web result the business's own website. An address read from a website links to the page it was read from, so anyone can check a lead against its source.
+Health categories in the United States (dentists, doctors, clinics, plastic and cosmetic surgeons, pharmacies, physiotherapists, chiropractors and opticians) are also read from the [NPI registry](https://npiregistry.cms.hhs.gov/), the public CMS register of every US practice and practitioner, after the map and before the web. Each practice becomes a lead with its address, phone and specialty, and the practitioners registered at its address and the person responsible for it are added to its **People**. A practitioner with no practice record of their own becomes a lead under their own name. The registry searches the city at the centre of the area (the whole state for an area larger than 20,000 km²), up to 1,200 records for each kind of practitioner. It is free and needs no key.
+
+Each lead says where it was found at the bottom of its drawer, linked to that public record: the OpenStreetMap entry, the Wikidata item, the GLEIF record, the NPI registry entry, the company register's page, or for a web result the business's own website. An address read from a website links to the page it was read from, so anyone can check a lead against its source.
 
 ## Import a list you already have
 
@@ -81,6 +83,7 @@ The finder picks where businesses come from by itself: the best map source your 
 | Google Places | Ratings, review counts, price level, hours, phone numbers, websites and whether a business has closed. Up to 60 results a search | Your Google Maps Platform key, billed by Google |
 | Foursquare | Categories, chains, socials, ratings and hours, paged 50 at a time | Your Foursquare key, billed by Foursquare |
 | Outscraper | Google Maps listings, plus emails and social profiles Outscraper finds from each business's domain | Your Outscraper key, billed by Outscraper |
+| NPI registry | US healthcare practices and practitioners with address, phone, specialty and the people registered there. Read beside the map for health categories in the United States | Free, no key |
 
 Connect a key under **Integrations**, in the Data group. The key is checked with one small search before it is saved, encrypted with your workspace's key and never shown again. A Warmbly instance can also provide a source with its own key; searching through it then charges a price per page to your [balance](/guides/ai-credits/) ($0.04 at the default prices), refunded when the search fails. The source menu shows the price next to each source the instance pays for. Your own key always takes precedence over the instance's.
 
@@ -146,6 +149,8 @@ Reading a website also finds the people who work there, from:
 - the legal notice (Impressum) that German, Austrian, Swiss and several other sites must carry, naming the owner or managing director
 - structured data the site publishes for search engines (schema.org `Person`)
 - a mailto link whose text is a name, a personal address such as `jane.doe@` on the business's own domain, and LinkedIn profiles linked from the site
+
+A practice found in the NPI registry also lists the practitioners registered at its address and the person responsible for it, each marked **Listed in the NPI registry**. Reading the website later keeps them.
 
 Each person is placed as an owner, executive, manager or staff member from their title, and the most senior are listed and worked on first. A lead's **People** tab lists them; the list shows how many each lead has, and **Has people** filters to leads with someone found.
 

@@ -36,6 +36,7 @@ const SOURCE: Record<LeadPersonSource, string> = {
     email: "From an address on the website",
     linkedin: "Linked from the website",
     manual: "Added by your team",
+    registry: "Listed in the NPI registry",
 };
 
 function initials(p: LeadPerson) {

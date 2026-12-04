@@ -39,10 +39,12 @@ const (
 	LeadProviderGLEIF LeadProvider = "gleif"
 	// LeadProviderWikidata is companies on Wikidata by industry.
 	LeadProviderWikidata LeadProvider = "wikidata"
+	// LeadProviderNPI is the US CMS NPI registry of healthcare providers. Free, no key.
+	LeadProviderNPI LeadProvider = "npi"
 )
 
 var LeadProviders = []LeadProvider{LeadProviderOSM, LeadProviderGooglePlaces, LeadProviderFoursquare, LeadProviderOutscraper, LeadProviderGMapsSidecar, LeadProviderSearXNG, LeadProviderJobs,
-	LeadProviderDirectory, LeadProviderGLEIF, LeadProviderWikidata}
+	LeadProviderDirectory, LeadProviderGLEIF, LeadProviderWikidata, LeadProviderNPI}
 
 // LeadProviderImport is a list the workspace brought itself (Sendwell); it is
 // never offered as a search source.
@@ -368,6 +370,8 @@ const (
 	LeadPersonLinkedIn LeadPersonSource = "linkedin"
 	// LeadPersonManual is someone a teammate typed in.
 	LeadPersonManual LeadPersonSource = "manual"
+	// LeadPersonRegistry is someone a public register lists at the business (the NPI registry).
+	LeadPersonRegistry LeadPersonSource = "registry"
 )
 
 // LeadEmailSource says how a person's address was arrived at. Mirrors the CHECK
