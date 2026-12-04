@@ -163,6 +163,28 @@ func scanLead(row pgx.Row) (models.Lead, error) {
 	return l, nil
 }
 
+// leadNameKey is a name without titles, credentials or legal forms ("Dr. Jane Roe, MD" -> "jane roe"),
+// empty when fewer than two words remain to match on.
+func leadNameKey(name string) string {
+	var words []string
+	for _, w := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r > 127)
+	}) {
+		switch w {
+		case "dr", "md", "do", "pa", "llc", "inc", "pllc", "facs", "phd", "the":
+			continue
+		}
+		if len(w) == 1 {
+			continue
+		}
+		words = append(words, w)
+	}
+	if len(words) < 2 {
+		return ""
+	}
+	return strings.Join(words, " ")
+}
+
 func jsonOr(v any, empty string) []byte {
 	b, err := json.Marshal(v)
 	if err != nil || string(b) == "null" {
@@ -213,12 +235,43 @@ func (r *leadFinderRepository) UpsertLeads(ctx context.Context, orgID uuid.UUID,
 			return nil, err
 		}
 	}
+	// A web result named like a lead this search already found (a registry practitioner) joins it too.
+	byName := map[string]uuid.UUID{}
+	if searchID != nil {
+		rows, err := tx.Query(ctx, `
+			SELECT l.id, l.name FROM leads l JOIN lead_search_hits h ON h.lead_id = l.id
+			WHERE h.search_id = $1 AND l.organization_id = $2 AND l.provider <> $3
+			ORDER BY l.created_at`, *searchID, orgID, models.LeadProviderSearXNG)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var id uuid.UUID
+			var name string
+			if err := rows.Scan(&id, &name); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			if k := leadNameKey(name); k != "" {
+				if _, dup := byName[k]; !dup {
+					byName[k] = id
+				}
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+	}
 	existing := func(l *models.Lead) (uuid.UUID, bool) {
-		if l.Provider != models.LeadProviderSearXNG || l.Domain == "" {
+		if l.Provider != models.LeadProviderSearXNG {
 			return uuid.Nil, false
 		}
-		id, ok := known[strings.ToLower(l.Domain)]
-		return id, ok
+		if id, ok := known[strings.ToLower(l.Domain)]; ok && l.Domain != "" {
+			return id, true
+		}
+		id, ok := byName[leadNameKey(l.Name)]
+		return id, ok && leadNameKey(l.Name) != ""
 	}
 
 	batch := &pgx.Batch{}
@@ -272,8 +325,16 @@ func (r *leadFinderRepository) UpsertLeads(ctx context.Context, orgID uuid.UUID,
 	}
 	res := tx.SendBatch(ctx, batch)
 	ids := make([]uuid.UUID, 0, len(leads))
+	type join struct {
+		id              uuid.UUID
+		website, domain string
+	}
+	var joined []join
 	for i := range leads {
 		if id, ok := existing(&leads[i]); ok {
+			if leads[i].Domain != "" {
+				joined = append(joined, join{id, leads[i].Website, leads[i].Domain})
+			}
 			ids = append(ids, id)
 			continue
 		}
@@ -287,13 +348,20 @@ func (r *leadFinderRepository) UpsertLeads(ctx context.Context, orgID uuid.UUID,
 	if err := res.Close(); err != nil {
 		return nil, err
 	}
+	// A lead a web result joined takes its website when it had none.
+	for _, j := range joined {
+		if _, err := tx.Exec(ctx, `UPDATE leads SET website = $2, domain = $3, updated_at = NOW()
+			WHERE id = $1 AND COALESCE(domain, '') = ''`, j.id, j.website, j.domain); err != nil {
+			return nil, err
+		}
+	}
 	if _, err := tx.Exec(ctx, `UPDATE leads SET score = `+leadScoreSQL+` WHERE id = ANY($1)`, ids); err != nil {
 		return nil, err
 	}
 	if searchID != nil {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO lead_search_hits (search_id, lead_id)
-			SELECT $1, UNNEST($2::uuid[])
+			SELECT DISTINCT $1::uuid, UNNEST($2::uuid[])
 			ON CONFLICT (search_id, lead_id) DO UPDATE SET seen_at = NOW()`, *searchID, ids); err != nil {
 			return nil, err
 		}
