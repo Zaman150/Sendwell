@@ -26,8 +26,8 @@ export interface LeadSearchPlan {
 
 const EXAMPLES = [
     "Dutch Shopify stores selling skincare, 10 to 50 employees, the owner or marketing manager",
-    "Real estate agencies in Amsterdam and Rotterdam, owners",
-    "Software companies in Germany that are hiring sales people",
+    "Plastic surgeons in Miami and Los Angeles, the lead surgeon or practice manager",
+    "Software companies in Tokyo that are hiring sales people",
 ];
 
 export default function AISearchBox({ onApply, ready = true }: { onApply: (plan: LeadSearchPlan) => Promise<void>; ready?: boolean }) {
