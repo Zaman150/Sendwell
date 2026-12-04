@@ -209,27 +209,11 @@ func (s *Service) enrich(ctx context.Context, run *models.LeadEnrichmentRun) err
 }
 
 // companyThenOwners searches the company and then, when owners are wanted and nobody found runs it, who owns it.
-// With free search the owner search starts beside the company search; its people count only when still needed.
+// Keyless engines are paced, so an owner search nobody needs would only queue in front of other leads' searches.
 func (s *Service) companyThenOwners(ctx context.Context, l *models.Lead, tools webTools, search func(query, key string) []generation.SearchResult, companyPeople, owners bool, people *[]FoundPerson) {
-	if !owners || hasDecisionMaker(*people) || tools.paidSearch() {
-		s.searchCompany(ctx, l, companyPeople, search, people)
-		if owners && !hasDecisionMaker(*people) {
-			*people = append(*people, s.searchOwners(ctx, l, tools, search)...)
-		}
-		return
-	}
-	// The owner search reads a copy, since the company search writes the lead's facts.
-	lc := *l
-	var found []FoundPerson
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		found = s.searchOwners(ctx, &lc, tools, search)
-	}()
 	s.searchCompany(ctx, l, companyPeople, search, people)
-	<-done
-	if !hasDecisionMaker(*people) {
-		*people = append(*people, found...)
+	if owners && !hasDecisionMaker(*people) {
+		*people = append(*people, s.searchOwners(ctx, l, tools, search)...)
 	}
 }
 
@@ -342,7 +326,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 		// Who runs it may still be on pages about the business (LinkedIn, directories).
 		var named []FoundPerson
 		if len(tools.searches) > 0 {
-			s.companyThenOwners(lctx, l, tools, search, run.People, run.People, &named)
+			s.companyThenOwners(lctx, l, tools, search, run.People, run.People && !s.registryNamesHead(lctx, l), &named)
 			steps.mark("company_owners")
 		}
 		s.finishEmails(lctx, run, l, socialEmails)
@@ -446,7 +430,7 @@ func (s *Service) enrichLead(ctx context.Context, run *models.LeadEnrichmentRun,
 	// What the site left out, search results about the company may say.
 	// An unreadable site still has a domain: search for its people and work out their addresses.
 	if len(tools.searches) > 0 {
-		s.companyThenOwners(lctx, l, tools, search, run.People && len(res.People) < s.peopleLimit(lctx, run.OrganizationID), run.People, &res.People)
+		s.companyThenOwners(lctx, l, tools, search, run.People && len(res.People) < s.peopleLimit(lctx, run.OrganizationID), run.People && !s.registryNamesHead(lctx, l), &res.People)
 		steps.mark("company_owners")
 	}
 	// A company the profile's company filters rule out costs no people search.

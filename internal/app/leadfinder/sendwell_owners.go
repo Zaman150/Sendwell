@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/warmbly/warmbly/internal/models"
 	"github.com/warmbly/warmbly/internal/pkg/generation"
 )
@@ -127,6 +129,24 @@ func searchEach(search func(query, key string) []generation.SearchResult, querie
 	}
 	wg.Wait()
 	return out
+}
+
+// registryNamesHead reports whether a register already named who runs the lead: a practice's
+// authorised official with an owner or executive title, or the practitioner whose own listing it is.
+func (s *Service) registryNamesHead(ctx context.Context, l *models.Lead) bool {
+	known, err := s.Repo.PeopleForLeads(ctx, l.OrganizationID, []uuid.UUID{l.ID})
+	if err != nil {
+		return false
+	}
+	for _, p := range known[l.ID] {
+		if p.Source != models.LeadPersonRegistry {
+			continue
+		}
+		if p.Seniority == models.LeadSeniorityOwner || p.Seniority == models.LeadSeniorityExecutive || strings.EqualFold(p.Name, l.Name) {
+			return true
+		}
+	}
+	return false
 }
 
 // hasDecisionMaker reports whether someone found runs the business.

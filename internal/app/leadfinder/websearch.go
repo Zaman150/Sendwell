@@ -45,19 +45,6 @@ type webTools struct {
 	workspaceJina bool
 }
 
-// paidSearch reports whether a search may cost money: a metered instance search or the workspace's own Jina key.
-func (t webTools) paidSearch() bool {
-	if t.workspaceJina {
-		return true
-	}
-	for _, src := range t.searches {
-		if src.charged {
-			return true
-		}
-	}
-	return false
-}
-
 // webTools resolves the workspace's readers and searches. The instance's
 // reader goes first because a read costs the same whoever fetches it; the
 // workspace's own searches go before the instance's, which is charged.
