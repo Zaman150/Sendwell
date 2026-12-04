@@ -58,6 +58,7 @@ import {
     useLeadPoints,
     useLeadSearches,
     useLeadsList,
+    useOutsideICPHidden,
     useSearchLeads,
     useUpdateLeads,
 } from "@/lib/api/hooks/app/leads/useLeads";
@@ -292,6 +293,7 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
     const facets = useLeadFacets(searchId ? { search_id: searchId } : {});
     const leads = useMemo(() => list.data?.pages.flatMap((p) => p.data) ?? [], [list.data]);
     const total = list.data?.pages[0]?.pagination.total ?? 0;
+    const hiddenOutsideICP = useOutsideICPHidden(filter, sort, total, runList.some(runActive));
 
     // A new filter starts a new selection.
     useEffect(() => {
@@ -966,6 +968,8 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                                 selectedCount={selectedCount}
                                 leads={leads}
                                 total={total}
+                                hiddenOutsideICP={hiddenOutsideICP ?? 0}
+                                onShowOutsideICP={() => setRefine((r) => ({ ...r, hideOutsideICP: false }))}
                                 loading={list.isPending || (list.isError && list.isFetching && !leads.length)}
                                 error={list.isError && !leads.length ? buildError(list.error as unknown as AppError) : null}
                                 onRetry={() => list.refetch()}
