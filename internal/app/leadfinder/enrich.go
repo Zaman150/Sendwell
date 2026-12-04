@@ -396,12 +396,16 @@ func (s *Service) finishEmails(ctx context.Context, run *models.LeadEnrichmentRu
 	byEmail := map[string]bool{}
 	var list []models.LeadEmail
 	for _, e := range l.Emails {
+		if fixed := unglueDomain(e.Email, l.Domain); fixed != e.Email {
+			e = models.LeadEmail{Email: fixed, Source: e.Source, URL: e.URL, DomainMatch: true}
+		}
 		if e.Email != "" && !byEmail[e.Email] {
 			list = append(list, e)
 			byEmail[e.Email] = true
 		}
 	}
 	for _, f := range found {
+		f.Email = unglueDomain(f.Email, l.Domain)
 		if byEmail[f.Email] {
 			continue
 		}
