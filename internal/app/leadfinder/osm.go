@@ -369,6 +369,22 @@ func emailDomainMatches(email, domain string) bool {
 	return host == domain || strings.HasSuffix(host, "."+domain)
 }
 
+// unglueDomain trims text the page ran straight into an address on the business's own
+// domain ("info@shop.comcontact" becomes "info@shop.com").
+func unglueDomain(email, domain string) string {
+	at := strings.LastIndexByte(email, '@')
+	if domain == "" || at < 0 {
+		return email
+	}
+	host := email[at+1:]
+	if len(host) > len(domain) && strings.HasPrefix(host, domain) {
+		if c := host[len(domain)]; c >= 'a' && c <= 'z' {
+			return email[:at+1] + domain
+		}
+	}
+	return email
+}
+
 // genericName reports a place named only for its kind ("Dentist", "Bakery"),
 // which says nothing about which business it is.
 func genericName(name string, c *Category) bool {

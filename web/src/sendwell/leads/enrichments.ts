@@ -146,6 +146,11 @@ export function primaryEmail(l: Lead): LeadEmail | undefined {
     return l.emails.find((e) => e.email === l.email);
 }
 
+// The address the verify cell reports: the primary one, or when every address proved undeliverable, the first checked.
+export function checkedEmail(l: Lead): LeadEmail | undefined {
+    return l.email ? primaryEmail(l) : l.emails.find((e) => e.status && e.status !== "unknown");
+}
+
 export function cellState(id: EnrichmentId, l: Lead): CellState {
     // A phone is checked as soon as the lead has one; it never needs the website.
     if (id === "phone") {
@@ -155,8 +160,8 @@ export function cellState(id: EnrichmentId, l: Lead): CellState {
     }
     if (l.enrichment_status === "queued") return "running";
     if (id === "verify") {
-        if (!l.email) return l.enrichment_status === "none" ? "empty" : "blocked";
-        const s = primaryEmail(l)?.status;
+        const s = checkedEmail(l)?.status;
+        if (!l.email && !s) return l.enrichment_status === "none" ? "empty" : "blocked";
         return s ? "done" : "empty";
     }
     // People and addresses are searched for even when the site could not be read or there is none.

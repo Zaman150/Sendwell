@@ -242,7 +242,7 @@ func searchedEmails(results []generation.SearchResult, domain string) []FoundEma
 	for _, r := range results {
 		text := obfuscDot.ReplaceAllString(obfuscAt.ReplaceAllString(r.Title+" "+r.Snippet, "@"), ".")
 		for _, m := range emailInText.FindAllString(text, 20) {
-			e := acceptEmail(m)
+			e := unglueDomain(acceptEmail(m), domain)
 			if e == "" || seen[e] || !emailDomainMatches(e, domain) {
 				continue
 			}

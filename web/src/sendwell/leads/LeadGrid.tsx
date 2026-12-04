@@ -45,6 +45,7 @@ import {
     ENRICHMENT_BY_ID,
     FIRMO_SOURCE_LABEL,
     cellState,
+    checkedEmail,
     primaryEmail,
     rangeText,
     rowsToRun,
@@ -949,7 +950,7 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
             );
         }
         case "verify": {
-            const e = primaryEmail(lead);
+            const e = checkedEmail(lead);
             const v = emailVerdict(e);
             const likely = likelyValid(e);
             const label = likely ? "Likely valid" : v.label === "Valid" ? "Verified" : e?.status === "unknown" ? "Unknown" : e?.status === "risky" && e.sub_status === "catch_all" ? "Catch-all" : e?.sub_status === "mailbox_full" ? "Mailbox full" : e?.status === "invalid" && e.sub_status === "no_mx" ? "No mail server" : v.label;
@@ -962,7 +963,7 @@ function CellValue({ id, lead }: { id: EnrichmentId; lead: Lead }) {
                     : v.label === "Invalid"
                       ? "bg-rose-50 text-rose-700"
                       : "bg-slate-100 text-slate-600";
-            const why = verdictHint(e);
+            const why = e && e.email !== lead.email ? `${e.email}: ${verdictHint(e) ?? v.label}` : verdictHint(e);
             return (
                 <span className={cn("inline-flex h-5 items-center gap-1 rounded px-1.5 text-[10.5px] font-medium", tone)} title={why}>
                     {v.icon}
