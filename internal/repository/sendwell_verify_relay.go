@@ -14,14 +14,17 @@ type RelayEmail struct {
 }
 
 // RelayPendingEmails lists lead addresses never checked, or left unknown by the
-// server's own check, that no relay has settled yet, newest leads first.
-func (r *leadFinderRepository) RelayPendingEmails(ctx context.Context, limit int) ([]RelayEmail, error) {
+// server's own check, that no relay has settled yet, newest leads first. With
+// recheck, addresses an earlier check skipped as undisclosed are offered again.
+func (r *leadFinderRepository) RelayPendingEmails(ctx context.Context, limit int, recheck bool) ([]RelayEmail, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT l.organization_id, l.id, e->>'email'
 		FROM leads l, jsonb_array_elements(COALESCE(l.emails, '[]'::jsonb)) e
-		WHERE COALESCE(e->>'status', '') IN ('', 'unknown') AND COALESCE(e->>'sub_status', '') NOT IN ('relay_unknown', 'undisclosed')
+		WHERE COALESCE(e->>'status', '') IN ('', 'unknown')
+		  AND COALESCE(e->>'sub_status', '') <> 'relay_unknown'
+		  AND ($2 OR COALESCE(e->>'sub_status', '') <> 'undisclosed')
 		ORDER BY l.updated_at DESC
-		LIMIT $1`, limit)
+		LIMIT $1`, limit, recheck)
 	if err != nil {
 		return nil, err
 	}

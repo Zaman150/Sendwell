@@ -67,8 +67,11 @@ func TestIsStatusHeader(t *testing.T) {
 }
 
 func TestFingerprintMXNamesUndisclosingProviders(t *testing.T) {
-	if fp := fingerprintMX([]string{"acme-com.mail.protection.outlook.com"}); !fp.undisclosed || fp.name != "Microsoft 365" {
-		t.Fatalf("m365 = %+v", fp)
+	if fp := fingerprintMX([]string{"mta5.am0.yahoodns.net"}); !fp.undisclosed || fp.name != "Yahoo" {
+		t.Fatalf("yahoo = %+v", fp)
+	}
+	if fp := fingerprintMX([]string{"acme-com.mail.protection.outlook.com"}); fp.undisclosed {
+		t.Fatalf("m365 must be probed: %+v", fp)
 	}
 	if fp := fingerprintMX([]string{"aspmx.l.google.com"}); fp.undisclosed {
 		t.Fatalf("google must be probed: %+v", fp)
