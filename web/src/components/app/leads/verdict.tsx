@@ -28,6 +28,13 @@ export function likelyHint(e?: LeadEmail): string {
     return `${where}, ${domain}. The mailbox itself was not checked.`;
 }
 
+// Why an address reads the way it does, for a tooltip; empty when the label says it all.
+export function verdictHint(e?: LeadEmail): string | undefined {
+    if (likelyValid(e)) return likelyHint(e);
+    if (e?.status === "unknown") return "The mail server could not be asked about this mailbox, and nothing else confirms it.";
+    return e?.sub_status || undefined;
+}
+
 export function emailVerdict(e?: LeadEmail): { label: string; tone: string; icon: React.ReactNode } {
     if (likelyValid(e)) return { label: "Likely valid", tone: "text-sky-700", icon: <CircleCheckIcon className="size-3" /> };
     switch (e?.status) {
@@ -39,6 +46,8 @@ export function emailVerdict(e?: LeadEmail): { label: string; tone: string; icon
             return { label: "Invalid", tone: "text-rose-700", icon: <CircleXIcon className="size-3" /> };
         case "suppressed":
             return { label: "Suppressed", tone: "text-slate-500", icon: <ShieldAlertIcon className="size-3" /> };
+        case "unknown":
+            return { label: "Unknown", tone: "text-slate-500", icon: <CircleHelpIcon className="size-3" /> };
         default:
             return { label: "Unchecked", tone: "text-slate-500", icon: <CircleHelpIcon className="size-3" /> };
     }
