@@ -30,7 +30,7 @@ import LeadFilterBar from "@/components/app/leads/LeadFilterBar";
 import { EMPTY_REFINE, refineFilter, type Refine } from "@/components/app/leads/refine";
 import { LEGEND } from "@/components/app/leads/legend";
 import LeadDrawer from "@/components/app/leads/LeadDrawer";
-import LeadMap, { type ColorBy, type FlyTarget, type MapControls, type MapLayerMode, type MapTool, type MapView } from "@/components/app/leads/LeadMap";
+import type { ColorBy, FlyTarget, MapControls, MapLayerMode, MapTool, MapView } from "@/components/app/leads/LeadMap";
 import LeadSelectionBar from "@/components/app/leads/LeadSelectionBar";
 import PushSupabaseDialog from "@/sendwell/leadgen/PushSupabaseDialog";
 import LeadGrid from "@/sendwell/leads/LeadGrid";
@@ -93,6 +93,8 @@ const PREFS_KEY = "wb.leadFinder.prefs";
 const SOURCE_KEY = "wb.leadFinder.source";
 type FinderSourceKind = "places" | "linkedin";
 const LinkedInFinder = lazy(() => import("@/components/app/leads/linkedin/LinkedInFinder"));
+// MapLibre loads only once the map is shown; the list is the default view.
+const LeadMap = lazy(() => import("@/components/app/leads/LeadMap"));
 
 function readSource(): FinderSourceKind {
     try {
@@ -931,30 +933,32 @@ function Finder({ config, onLinkedIn }: { config: LeadFinderConfig; onLinkedIn?:
                     {!showList && <EnrichmentProgress runs={runList} searching={searchingLabel} />}
                     {showMap && (
                         <div className={cn("relative min-h-0", showList ? "h-[48%] lg:h-[56%] border-b border-slate-200" : "flex-1")}>
-                            <LeadMap
-                                styleUrl={styleUrl}
-                                dark={darkMap}
-                                themed={prefs.style !== "streets"}
-                                controls={controls}
-                                points={points.data?.data ?? []}
-                                selected={highlight}
-                                activeId={activeId}
-                                colorBy={prefs.colorBy}
-                                layer={prefs.layer}
-                                area={shownArea}
-                                tool={tool}
-                                tilt={prefs.tilt}
-                                initialView={prefs.view}
-                                fly={fly}
-                                onToolDone={() => setTool("pan")}
-                                onArea={setArea}
-                                onLasso={onLasso}
-                                onPick={pickPoint}
-                                onView={(v) => {
-                                    setView(v);
-                                    patchPrefs({ view: { center: v.center, zoom: v.zoom } });
-                                }}
-                            />
+                            <Suspense fallback={null}>
+                                <LeadMap
+                                    styleUrl={styleUrl}
+                                    dark={darkMap}
+                                    themed={prefs.style !== "streets"}
+                                    controls={controls}
+                                    points={points.data?.data ?? []}
+                                    selected={highlight}
+                                    activeId={activeId}
+                                    colorBy={prefs.colorBy}
+                                    layer={prefs.layer}
+                                    area={shownArea}
+                                    tool={tool}
+                                    tilt={prefs.tilt}
+                                    initialView={prefs.view}
+                                    fly={fly}
+                                    onToolDone={() => setTool("pan")}
+                                    onArea={setArea}
+                                    onLasso={onLasso}
+                                    onPick={pickPoint}
+                                    onView={(v) => {
+                                        setView(v);
+                                        patchPrefs({ view: { center: v.center, zoom: v.zoom } });
+                                    }}
+                                />
+                            </Suspense>
                             <MapToolbar tool={tool} onTool={setTool} />
                             <MapControlsBar
                                 prefs={prefs}
