@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/warmbly/warmbly/internal/api/middleware"
 	"github.com/warmbly/warmbly/internal/app/socket"
+	"github.com/warmbly/warmbly/internal/app/token"
 	"github.com/warmbly/warmbly/internal/config"
 	"github.com/warmbly/warmbly/internal/errx"
 )
@@ -57,7 +58,7 @@ func (h *Handler) GenerateWebsocket(c *gin.Context) {
 		"url":        wsURL,
 		"expires_in": socket.SocketTTL.Seconds(),
 	}
-	if endpoint != "" {
+	if endpoint != "" || h.LiveSocket != nil {
 		response["proxy_path"] = "/realtime/socket/websocket?token=" + url.QueryEscape(token)
 	}
 	c.JSON(http.StatusOK, response)
@@ -120,7 +121,7 @@ func splitHostPort(hostport string) (string, string) {
 func (h *Handler) ProxyWebsocket(c *gin.Context) {
 	endpoint := h.websocketEndpoint(c)
 	if endpoint == "" {
-		c.Status(http.StatusServiceUnavailable)
+		h.serveLiveSocket(c)
 		return
 	}
 	if !strings.EqualFold(c.GetHeader("Upgrade"), "websocket") {
@@ -163,6 +164,29 @@ func (h *Handler) ProxyWebsocket(c *gin.Context) {
 		},
 	}
 	proxy.ServeHTTP(c.Writer, c.Request)
+}
+
+// serveLiveSocket answers the socket from this backend when no realtime service is configured.
+func (h *Handler) serveLiveSocket(c *gin.Context) {
+	if h.LiveSocket == nil {
+		c.Status(http.StatusServiceUnavailable)
+		return
+	}
+	if !strings.EqualFold(c.GetHeader("Upgrade"), "websocket") {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+	claims, xerr := h.TokenService.VerifyWebsocketTicket(c.Query("token"))
+	if xerr != nil || claims.Purpose != token.PurposeWebSocket {
+		c.Status(http.StatusUnauthorized)
+		return
+	}
+	sessionID, err := uuid.Parse(claims.TicketSession)
+	if err != nil {
+		c.Status(http.StatusUnauthorized)
+		return
+	}
+	h.LiveSocket.Serve(c.Writer, c.Request, claims.UserID, sessionID)
 }
 
 func websocketProxyTransport(target *url.URL) http.RoundTripper {

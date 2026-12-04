@@ -9,6 +9,7 @@ import (
 	"github.com/warmbly/warmbly/internal/app/fleetmetrics"
 	"github.com/warmbly/warmbly/internal/app/fleetscale"
 	"github.com/warmbly/warmbly/internal/app/leadreview"
+	"github.com/warmbly/warmbly/internal/app/livesocket"
 	"github.com/warmbly/warmbly/internal/app/mailpush"
 	"log"
 	"net/http"
@@ -221,6 +222,7 @@ func main() {
 	var addr string
 	var ginMode string
 	var websocketURI string
+	var liveSocket *livesocket.Hub
 	var allowedOrigins []string
 	var systemChecker *sysstatus.Checker
 
@@ -839,6 +841,20 @@ func main() {
 		workerRepository := repository.NewWorkerRepository(primaryDB.Pool)
 		organizationRepository := repository.NewOrganizationRepository(primaryDB.Pool)
 		organizationRepoForHandler = organizationRepository
+		// Opt-in: the backend serves the dashboard socket itself when no realtime service runs.
+		if os.Getenv("REALTIME_BUILTIN") == "true" {
+			liveSocket = livesocket.New(cache.Client, pubsub.DefaultRedisEventChannel,
+				func(ctx context.Context, id uuid.UUID) (bool, error) {
+					session, xerr := tokenRepostory.GetSession(ctx, id)
+					if xerr != nil {
+						return false, xerr
+					}
+					return session.Live(time.Now()), nil
+				},
+				organizationRepository.GetMember)
+			go liveSocket.Run(ctx)
+			log.Println("Built-in live socket enabled (REALTIME_BUILTIN=true)")
+		}
 		taskRepository := repository.NewTaskRepository(primaryDB.Pool)
 		warmupDispatchRepository = taskRepository.(repository.WarmupDispatchRepository)
 		apiKeyRepository := repository.NewAPIKeyRepository(primaryDB)
@@ -3290,6 +3306,7 @@ func main() {
 		LeadFinderService: leadFinderServiceForHandler,
 
 		WebsocketURI: websocketURI,
+		LiveSocket:   liveSocket,
 
 		// Object storage + direct repository handles for handlers
 		// without a dedicated service layer (avatars, etc.).

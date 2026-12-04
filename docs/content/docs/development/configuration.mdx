@@ -162,6 +162,7 @@ Every emailed link (password reset, invitation, the first-run claim link) is bui
 | `CORS_ALLOW_ORIGINS` | Comma separated origins allowed to call the API. Anything not listed gets `403` on preflight | derived from `PUBLIC_HOST` under compose | yes |
 | `ADMIN_URL` | The admin panel's origin. The API always accepts requests from it (it is added to the CORS origins, so `CORS_ALLOW_ORIGINS` need not repeat it). The dashboard links an instance admin to it, for example to [add the GraphKit API key](#adding-the-key-in-the-admin-panel), and `warmblyctl` prints it | guessed from the `CORS_ALLOW_ORIGINS` entry on an `admin.` host or port `5174`, else unset (no link) | no (read per request) |
 | `WEBSOCKET_URL` | The websocket URL the dashboard connects to | derived under compose | yes (container start) |
+| `REALTIME_BUILTIN` | `true` lets the backend serve the dashboard's live socket itself when no realtime service is reachable (`WEBSOCKET_URL` naming the backend itself). See [Built-in live socket](#built-in-live-socket) | `false` | yes |
 | `PHX_HOST` | The realtime service's own hostname | `localhost` | yes |
 | `TRACKING_DOMAIN` | The host that serves open pixels, click links and the unsubscribe pages for workspaces that verified their own domain against it, and the `CNAME` value those customers point their tracking subdomain at. Use a separate, neutral domain in production. Unset means campaign mail ships with no pixel and unwrapped links, no custom tracking domain can verify, and every opt-out is served from `API_PUBLIC_URL` | `localhost:3000` under compose, otherwise unset | no |
 | `TRACKING_SERVICE_URL` | Where the backend reaches the tracking service internally | unset | yes |
@@ -487,6 +488,12 @@ Existing `WEBSOCKET_URL` values ending at the host, `/socket`, or `/socket/webso
 The dashboard can connect through `/v1/realtime/socket/websocket` on the API origin. No new environment variable, CSP allowlist entry or data migration is required. The API forwards only to the configured realtime gateway and keeps the browser Origin intact. Legacy Docker installs advertising a loopback gateway can fall back to the existing `realtime` service on the same port when the API container cannot reach its own loopback address.
 
 Upgrade the backend, realtime and dashboard images together to the same release; the realtime update preserves per-client IP limits for API-proxied connections. Existing direct clients and older dashboard/backend combinations retain the direct URL. A custom reverse proxy should allow WebSocket upgrades on the API route as well as the direct realtime route; direct connections remain a retry fallback. Keep `CHECK_ORIGIN_HOSTS` and the shared `AUTH_SECRET`/`JWT_SECRET` consistent. A retry label does not prove recovery: **Live** means the socket is open, while **Reconnecting** means it is still retrying.
+
+### Built-in live socket
+
+Some hosts allow only a fixed number of services, so the realtime service cannot run. Set `REALTIME_BUILTIN=true` on the backend and point `WEBSOCKET_URL` at the backend's own address. The dashboard then connects to `/v1/realtime/socket/websocket` on the API origin and the backend answers it, reading the same Redis channel the realtime service would.
+
+It carries the audit events that refresh every dashboard list, a member's own account and notification events, and the signals that end a socket when its session is revoked or the member is removed. An organization topic is joined only after a membership check, repeated every two minutes, and a restricted member sees only audit entries about their own membership. Presence, typing indicators and the developer websocket need the realtime service. With the realtime service configured the setting has no effect.
 
 ## Cache
 
